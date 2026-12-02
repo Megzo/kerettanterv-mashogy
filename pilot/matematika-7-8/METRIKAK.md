@@ -24,6 +24,16 @@ A sorozat 2026-12-02-én indult, a heti keret resetje előtti maradékból.
 | T11 | 10-pitagorasz-kor | 43 p 23 mp | kimenet 143 875; cache-írás 580 443; cache-olvasás 13 094 532 | kész: 9 lépés, QA hibátlan (--states --det); MatGeo bájtra azonosan |
 | T12 | 09-negyszogek | 51 p 2 mp | kimenet 151 082; cache-írás 489 420; cache-olvasás 17 091 635 | kész: 9 lépés, QA hibátlan (--states --det); MatGeo, MatDarab bájtra azonosan; a családdiagram saját kód (a MatVenn csak 2–3 kört tud) |
 | T13 | 13-diagramok | 32 p 5 mp | kimenet 126 562; cache-írás 404 288; cache-olvasás 15 113 351 | kész: 9 lépés, QA hibátlan (--states --det); MatChart, MatPlot bájtra azonosan |
+| T14 | 11-kozeppontos-tukrozes | 52 p 11 mp | kimenet 138 797; cache-írás 635 580; cache-olvasás 18 445 445 | kész: 9 lépés, QA hibátlan (--states --det, ugrópróba); MatGeo, MatSzerk, MatCon, MatTrans bájtra azonosan |
+| T15 | 14-cinkelt-kocka | 40 p 10 mp | kimenet 138 061; cache-írás 547 423; cache-olvasás 21 092 739 | kész: 9 lépés, QA hibátlan (--states --det); MatRand, MatChart bájtra azonosan |
+
+## Összesítés
+
+- 15 al-ügynök (1 terv, 14 lecke); a reset előtt legfeljebb 3, utána legfeljebb 5 párhuzamosan.
+- Kimeneti tokenek összesen: **2 013 600**; al-ügynök-munkaidő: **9,2 óra**; falióra a terv indításától az utolsó commitig kb. 2,5 óra.
+- Egy lecke átlagosan: **~39 perc**, **~140 ezer** kimeneti token.
+- Minden lecke a meglévő matekmodulokat bájtra azonosan vette át, javítás nélkül; két új modul született (MatTiles – 06, MatEdeny – 08).
+- **A tervben (koordinátori brief) talált hibák**, amelyeket az ügynökök kijavítottak: a 10-esben fordított relációk (hegyes-/tompaszög) és egy sehol nem illő tévhit (c = a + b − 1); a 05-ösben sósvíz dl-ben tömegszázalékhoz; a 11-esben ellentmondó kezdőjátékos; a 04-ben a csúszka tartománya; a 02-ben kézfogás tiltva és kérve. A tanári review-nak ezeket érdemes elsőként látnia.
 
 ## Leckék
 
@@ -41,3 +51,5 @@ A sorozat 2026-12-02-én indult, a heti keret resetje előtti maradékból.
 | 10-pitagorasz-kor | 9 | 43 perc, kimenet ~144 ezer | 0 JS-hiba, 0 túlcsordulás | a 4. lépés (hegyes / derék / tompa szög: 13 + 16 > 13, 9 + 16 = 25, 18 + 16 < 58) képe átnézve és utánaszámolva; a kötélhúzók története hagyományként jelölve | a 4. lépés sávmagasságai; √0,99 ≈ 0,99 kerekítés; átfedés a 9–10/09-cel; **a brief hibás volt**: a 4. lépés relációi fordítva, a „c = a + b − 1” tévhit helyett „c = b + 1” (ellenpélda 8–15–17) |
 | 09-negyszogek | 9 | 51 perc, kimenet ~151 ezer | 0 JS-hiba, 0 túlcsordulás | a 3. lépés (családdiagram: négyzet = rombusz ∩ téglalap, rombusz = paralelogramma ∩ deltoid, téglalap = paralelogramma ∩ húrtrapéz) képe átnézve | **lektor**: bővítő definíciók (trapéz: legalább egy párhuzamos oldalpár; a deltoid lehet konkáv; a téglalap húrtrapéz) – tankönyvenként eltér, a panel jelzi; a paralelogramma és a trapéz kerete egy élen osztozik |
 | 13-diagramok | 9 | 32 perc, kimenet ~127 ezer | 0 JS-hiba, 0 túlcsordulás | a 7. lépés (cipőméret–olvasási sebesség: együtt nő, de a harmadik tényező, az életkor okozza; „kitalált adat” bélyeggel) képe átnézve | a panel számai fixek a pöttyök húzásakor; az ok-okozati ábra egyszerűsítés; a pontdiagram tengelye 140-nél kezdődik; „pontdiagram” kétértelmű (szórás- vagy pöttydiagram), az .md jelzi |
+| 11-kozeppontos-tukrozes | 9 | 52 perc, kimenet ~139 ezer | 0 JS-hiba, 0 túlcsordulás | a 9. lépés (pohárjáték, 23 hely) képe átnézve: a tábla középpontosan szimmetrikus; az ügynök teljes kereséssel ellenőrizte, hogy a tükörválasz mindig szabályos | a „lámpa és árnyék” mint egypontos nagyítás; **a brief hibás volt**: „Te kezdesz… a gép mindig nyer” ellentmondott a középre tett első lépésnek – az 1. lépésben a gép kezd |
+| 14-cinkelt-kocka | 9 | 40 perc, kimenet ~138 ezer | 0 JS-hiba, 0 túlcsordulás | számok utánaszámolva: 12 oldalú kocka 5 prím, 6 összetett (az 1 egyik sem); 5/20 = 0,25 > 8/50 = 0,16; 10 000 : 6 nem egész, így pontosan 1/6 nem jöhet ki | a bemutatók magjait úgy választották, hogy a leírt eredmény jöjjön ki (az .md felsorolja); a „Nem hiszem!” játékszabályai a tanárra vannak bízva |
