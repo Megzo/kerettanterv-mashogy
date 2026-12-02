@@ -1,0 +1,1271 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kirakható-e négyzetbe 50 csempe? — Matematika</title>
+<link rel="stylesheet" href="../../shared/lesson.css">
+<style>
+  .lp-text b { color: var(--ink); }
+</style>
+<!-- A lecke által várt tartalomkulcsok. A tools/build_lesson.py ez alapján ellenőrzi a .md-t. -->
+<script type="application/json" id="lesson-spec">
+{
+  "steps": 9,
+  "maxWords": 50,
+  "math": true,
+  "labels": {
+    "tippelj": 20, "tévhit": 12, "csempe sablon": 20, "négyzetszám jel": 24, "nem négyzetszám jel": 24, "véletlenül": 30,
+    "kérdés 1": 48, "igen gomb": 30, "nem gomb": 30, "tipped igen": 32, "tipped nem": 32, "jó tipp": 16, "rossz tipp": 16,
+    "kimarad": 24, "teli négyzet": 20,
+    "kérdés 2": 48, "csempe csúszka": 26, "hiányzik": 40, "négyzetszámok sor": 18,
+    "kérdés 3": 48, "réteg csúszka": 26, "réteg sablon": 22, "összeg felirat": 30, "következő réteg": 34,
+    "kérdés 4": 48, "oldal csúszka": 26, "terület sablon": 26, "oldal sablon": 26, "oldal kártya": 14, "terület kártya": 14,
+    "négyzetre emelés": 22, "négyzetgyökvonás": 22,
+    "kérdés 5": 48, "becslés csúszka": 26, "fele négyzete": 34, "a valódi": 28, "nem a fele": 30, "két egész közé": 36,
+    "négyzetszámok skála": 16, "gyökök skála": 16,
+    "kérdés 6": 48, "kitevő csúszka": 26, "tényező sablon": 18, "nem ugyanaz": 20, "páros kitevő": 30, "alap szor kitevő": 20,
+    "kérdés 7": 48, "szám csúszka": 26, "páros kitevő jel": 20, "páratlan kitevő jel": 20, "pár nélkül": 16,
+    "nincs egész oldal": 24, "oldal felirat": 12,
+    "kérdés 8": 52, "méter oldal": 20, "dm nagyító": 20, "százasok": 14, "tízesek": 14, "egyesek": 14, "helyiérték csúszka": 26,
+    "kérdés 9": 48, "kártya négyzetszám": 20, "kártya gyök": 20, "kártya becslés": 20, "kártya hatvány": 20
+  },
+  "data": {
+    "csempék száma": {"int": true, "min": 2, "max": 200},
+    "legnagyobb négyzet oldala": {"int": true, "min": 1, "max": 14},
+    "a legnagyobb négyzet": {"int": true, "min": 1, "max": 196},
+    "kimaradó csempék": {"int": true, "min": 0, "max": 28},
+    "négyzet területe": {"int": true, "min": 1, "max": 225},
+    "vizsgált gyök": {"type": "expr", "vars": []},
+    "a gyök értéke": {"int": true, "min": 1, "max": 15},
+    "nagy négyzetszám": {"int": true, "min": 1, "max": 1000000},
+    "felezett oldal": {"min": 1, "max": 100},
+    "a felezett oldal négyzete": {"min": 1, "max": 10000},
+    "a gyök közelítő értéke": {"min": 1, "max": 15},
+    "vizsgált hatvány": {"type": "expr", "vars": []},
+    "a hatvány értéke": {"int": true, "min": 2, "max": 1024},
+    "vizsgált szám": {"int": true, "min": 2, "max": 3600},
+    "vizsgált szám felbontása": {"type": "expr", "vars": []},
+    "a vizsgált szám gyöke": {"int": true, "min": 1, "max": 60},
+    "egy négyzetméter": {"unit": "cm²", "int": true, "min": 1, "max": 1000000},
+    "helyiérték-példa": {"int": true, "min": 1, "max": 999}
+  }
+}
+</script>
+</head>
+<body>
+<script src="04-negyzetgyok.content.js"></script>
+<script src="../../shared/lesson.js"></script>
+<script src="../../shared/matek/mtext.js"></script>
+<script>
+(function () {
+'use strict';
+const U = Lesson.U, { clamp, lerp, smooth } = U, TAU = Math.PI * 2;
+const F = Lesson.FONTS;
+
+/* ── MODUL: Síkgeometria (MatGeo) · forrás: matematika-5-6/14-haromszogek, 2026-11-23 ── */
+/* API  (v1.0) – húzható, mérő síkgeometria a lecke-motor (shared/lesson.js) fölött.
+   Nem hivatkozik a lecke kódjára; a MatText-et (shared/matek/mtext.js) csak akkor használja, ha be van töltve.
+   Minden vászonszöveget L.tx ír (a QA és a review mód látja), a 'k' opció a .md-kulcs.
+   Minden rajzoló save/restore-ral dolgozik: a vászon állapota (alfa, vonalstílus, szaggatás) változatlan marad.
+
+   const G = MatGeo.create(L, {origin: [x, y], unit: 40, yUp: true, hitR: 28, handleR: 12, keyStep: .25,
+                               clip: [0, 0, 1360, 1080]})
+     Világkoordináták egységben (unit px = 1 egység, pl. 1 cm). yUp: true → az y felfelé nő, a szög pozitív
+     iránya az óramutatóval ellentétes (matematikai). G.op: a jelenet átlátszósága (minden rajzolót szoroz).
+     Az opciók közös mezői: op (átlátszóság 0..1), c (szín; null → nincs körvonal), w (vonalvastagság), dash.
+   Koordináták:  G.X(x) · G.Y(y) · G.s(p) → [px, py] · G.w(px, py) → {x, y} · G.P(p) → {x, y}
+                 Minden rajzoló és mérő pontként elfogad: 'A' (pont-id), [x, y] vagy {x, y}.
+   Pontok:       G.pt(id, x, y, {name, c, off, drag: {snap, box: [x0, y0, x1, y1], constrain(p, G, pt) → p | null,
+                                                    onDrag(pt, G)}})  → pont-objektum (újrahívva felülírja)
+                 G.p(id) · G.set(id, x, y | p) (szabály nélkül) · G.move(id, x, y | p) (húzás-szabályokkal → bool) ·
+                 G.ids() · G.setHome() (a mostani hely lesz az alap) · G.reset() · G.save() → {id: [x, y]} · G.load(s)
+   Húzás:        G.update()  minden képkockán, amíg a jelenet aktív – enélkül a húzás nem él (több G is élhet egy
+                 leckében; mindig csak az aktív reagál). Egér/érintés: a fogantyú 28 px-ről megfogható.
+                 G.drag (épp húzott id | null) · G.touched (húzták-e a G.reset óta) · G.ver (változásszámláló)
+                 G.key(e) → true, ha kezelte: Tab (Shift+Tab) a következő pont, W/A/S/D mozgat (Shift: 4×) –
+                 a lecke cfg.onKey-éből hívd. G.handles({ids, c, op, pulse}) – fogantyúk (látható r 12);
+                 pulse: 0..1 fázis (pl. L.st · 0,7) → hívogató gyűrű.
+   Rajz:         G.seg(A, B, {t, ticks}) · G.line(A, B) · G.ray(A, B) (a clip-téglalapig) ·
+                 G.circle(O, r, {fill}) · G.arc(O, r, a0, a1, {t, px}) (fok, a0 ≤ a1, pozitív irány; px: r képpontban) ·
+                 G.sector(O, rPx, a0, a1, {fill, jag: {seed, n, amp}}) körcikk (jag: tépett ív) ·
+                 G.sectorPath(O, rPx, a0, a1, jag) (csak útvonal, beginPath nélkül – kivágáshoz) ·
+                 G.poly(pts, {fill, open, rule}) · G.dot(P, {r, hollow}) · G.ticks(A, B, n, {len, gap}) egyenlőségjel ·
+                 G.angle(A, O, B, {r, reflex, t, show, name, d, fs, lr, tc, fill, k, right, rightStyle, arc})
+                   → {deg, a0, a1, mid, lx, ly, lw, lh}. A felirat helye (lr nélkül) a doboz méretéből jön: nem ér
+                   az ívhez, szűk szögnél a szárakhoz sem. Az ív OA-tól OB-ig; reflex: false → a kisebbik (≤ 180°), true →
+                   pozitív irányban OA-tól OB-ig (konvex sokszög belső szöge: G.angle(next, V, prev, {reflex: true}),
+                   ha a csúcsok pozitív körüljárásúak). show: 'value' | 'name' | 'both' | 'none'. bg: szín → a felirat mögé
+                   lekerekített folt (vonalakon átlógó feliratnál). Az érték a rajzolt
+                   geometriából jön (d tizedes, alap 0). right: 'auto' (alap) → 90°-nál derékszögjel
+                   (rightStyle: 'dot' ív ponttal – magyar szokás; 'square' négyzet). dry: true → semmit sem rajzol,
+                   csak kiszámolja (pl. a felirat helyét, ütközésvizsgálathoz).
+                 G.right(A, O, B, o) derékszögjel mindenképp · G.name(P, s, {from, dir, off, k}) pontnév (Fraunces dőlt;
+                 'from' ponttól kifelé vagy 'dir' fokban, off px) · G.label(s, P, {dx, dy, …L.tx-opciók}) ·
+                 G.beside(P, fok, w, h, gap) → [px, py]: egy w×h px-es felirat középpontja P mellett, fok irányban
+                   (pl. oldalhossz a szakasz felezőpontjától kifelé) ·
+                 G.grid({x0, y0, x1, y1, step, every, c, strong}) ·
+                 G.protractor(O, dir, {r, read, nums, c, fill, op}) szögmérő: középpont O, a 0° iránya dir (fok),
+                   0…180° pozitív irányban; read: kiemelt érték (fok) · G.piece(poly, {m | from, to, t, ghost, …poly})
+                   sokszög merev mozgással → az elmozdított csúcsok
+   Mérés:        G.dist · G.dir(A, B) (fok) · G.deg(A, O, B) (0…180) · G.ccw(A, O, B) (0…360) · G.mid · G.lerp ·
+                 G.polar(O, fok, r, px?) · G.centroid(pts) · G.sarea(pts) (előjeles; + = pozitív körüljárás) ·
+                 G.area · G.perim · G.inner(pts) → belső szögek (homorú csúcsnál > 180°) · G.convex · G.simple
+                 (nem metszi önmagát) · G.foot(P, A, B)
+   Metszés:      G.meet.ll(A, B, C, D) → p | null (egyenesek) · G.meet.ss (szakaszok) · G.meet.lc(A, B, O, r) → [p…] ·
+                 G.meet.cc(O1, r1, O2, r2) → [p…]
+   Mozgatás:     G.reflect(P, A, B) · G.rotate(P, O, fok) · G.shift(P, v) · G.scale(P, O, k) ·
+                 G.cut(poly, A, B) → [bal, jobb] (konvex sokszög kettévágása) ·
+                 MatGeo.motion(m, P) (m = {O: forgáspont, rot: fok, dx, dy}) · MatGeo.lerpMotion(m0, m1, t)
+   Ugrás:        MatGeo.snapGrid(p, step) ·
+                 G.snapLoci(p, [{pt}, {line: [A, B]}, {circle: [O, r]}], rPx) → {p, hit} (metszéspont előnyben) ·
+                 G.snapAngles(p, [Q, Qr], [S, Sr], {step: 1, min, max, ok(k1, k2), prefer(k1, k2), preferR: px, win: 2})
+                   → p | null: a p-hez legközelebbi pont, amelynél a Q-ban (QQr és Qp) és az S-ben (SSr és Sp) mért
+                   szög a step egész többszöröse (prefer → ezeket preferR px-en belül előnyben részesíti). Háromszögnél
+                   (Q, S a másik két csúcs) így mindhárom szög egész fok, és a kiírt összeg pontosan 180°.
+   Formázás:     MatGeo.fmtDeg(v, d) '50°' · MatGeo.fmtLen(v, d, 'cm') '4,2 cm' ·
+                 MatGeo.fmtSet(vals, d, dmax, eps) → szövegek: az egyenlők egyformán, a különbözők (szükség esetén
+                 több tizedessel) különbözőnek látszanak
+   Egyéb:        MatGeo.C {ink, mut, red, teal, okr, card, good, bad} · MatGeo.V {sub, add, mul, dot, cross, len, rot,
+                 dir, polar} vektor-segédek ({x, y}) · MatGeo.rgba(hex, a)
+   ──────────────────────────────────────────────────────────────────────────────── */
+const MatGeo = (() => {
+  const D = Math.PI / 180;
+  const C = { ink: '#1c2440', mut: '#565d72', red: '#c8401c', teal: '#0a6f86', okr: '#8f5a0c', card: '#fffaf1', good: '#1d7a45', bad: '#b3261e' };
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+  const n360 = (a) => ((a % 360) + 360) % 360;
+  const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y }), add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y });
+  const mul = (a, k) => ({ x: a.x * k, y: a.y * k }), dot = (a, b) => a.x * b.x + a.y * b.y, cross = (a, b) => a.x * b.y - a.y * b.x;
+  const len = (a) => Math.hypot(a.x, a.y);
+  const rot = (v, deg) => { const co = Math.cos(deg * D), si = Math.sin(deg * D); return { x: v.x * co - v.y * si, y: v.x * si + v.y * co }; };
+  const dirOf = (v) => n360(Math.atan2(v.y, v.x) / D);
+  const polar = (O, deg, r) => ({ x: O.x + Math.cos(deg * D) * r, y: O.y + Math.sin(deg * D) * r });
+  const toP = (a) => Array.isArray(a) ? { x: a[0], y: a[1] } : a;
+  const llx = (A, B, P, Q) => { const r = sub(B, A), s = sub(Q, P), den = cross(r, s); if (Math.abs(den) < 1e-12) return null; const t = cross(sub(P, A), s) / den; return add(A, mul(r, t)); };
+  const fmt = (v, d = 0) => window.Lesson.U.fmt(v, d);
+  const fmtDeg = (v, d = 0) => fmt(v, d) + '°';
+  const fmtLen = (v, d = 1, u = 'cm') => fmt(v, d) + (u ? ' ' + u : '');
+  function fmtSet(vals, d = 1, dmax = 3, eps = 1e-6) {
+    const rep = vals.map((v, i) => { for (let j = 0; j < i; j++) if (Math.abs(vals[j] - v) <= eps) return vals[j]; return v; });
+    let k = d;
+    for (; k < dmax; k++) {
+      const s = rep.map((v) => fmt(v, k)); let ok = true;
+      for (let i = 0; i < s.length && ok; i++) for (let j = i + 1; j < s.length; j++) if (Math.abs(rep[i] - rep[j]) > eps && s[i] === s[j]) { ok = false; break; }
+      if (ok) break;
+    }
+    return rep.map((v) => fmt(v, k));
+  }
+  function motion(m, p) {
+    p = toP(p); let q = { x: p.x, y: p.y };
+    if (m.rot) { const O = toP(m.O || [0, 0]); q = add(O, rot(sub(q, O), m.rot)); }
+    return { x: q.x + (m.dx || 0), y: q.y + (m.dy || 0) };
+  }
+  function lerpMotion(a, b, t) {
+    a = a || {}; b = b || {}; const Oa = toP(a.O || b.O || [0, 0]), Ob = toP(b.O || a.O || [0, 0]);
+    return { O: { x: lerp(Oa.x, Ob.x, t), y: lerp(Oa.y, Ob.y, t) }, rot: lerp(a.rot || 0, b.rot || 0, t), dx: lerp(a.dx || 0, b.dx || 0, t), dy: lerp(a.dy || 0, b.dy || 0, t) };
+  }
+  const snapGrid = (p, step) => ({ x: Math.round(p.x / step) * step, y: Math.round(p.y / step) * step });
+  const hash = (seed, i) => { let h = (Math.imul(seed | 0, 374761393) + Math.imul(i | 0, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const segX = (a, b, p, q) => {   // zárt szakaszok metszik-e egymást
+    const o = (u, v, w) => { const k = cross(sub(v, u), sub(w, u)); return Math.abs(k) < 1e-12 ? 0 : Math.sign(k); };
+    const on = (u, v, w) => Math.min(u.x, v.x) - 1e-12 <= w.x && w.x <= Math.max(u.x, v.x) + 1e-12 && Math.min(u.y, v.y) - 1e-12 <= w.y && w.y <= Math.max(u.y, v.y) + 1e-12;
+    const o1 = o(a, b, p), o2 = o(a, b, q), o3 = o(p, q, a), o4 = o(p, q, b);
+    if (o1 !== o2 && o3 !== o4) return true;
+    return (!o1 && on(a, b, p)) || (!o2 && on(a, b, q)) || (!o3 && on(p, q, a)) || (!o4 && on(p, q, b));
+  };
+
+  function create(L, o = {}) {
+    const ctx = () => L.ctx, F = window.Lesson.FONTS;
+    const G = {
+      L, ox: (o.origin || [0, 0])[0], oy: (o.origin || [0, 0])[1], u: o.unit || 40, yUp: o.yUp !== false,
+      hitR: o.hitR || 28, handleR: o.handleR || 12, clip: o.clip || [0, 0, L.VW, L.H], keyStep: o.keyStep || .25,
+      pts: {}, order: [], op: 1, drag: null, hover: null, sel: null, touched: false, ver: 0, _live: -1e9, C,
+    };
+    const sg = G.yUp ? -1 : 1;
+    G.X = (x) => G.ox + x * G.u; G.Y = (y) => G.oy + sg * y * G.u;
+    G.P = (a) => typeof a === 'string' ? G.pts[a] : toP(a);
+    G.s = (a) => { const p = G.P(a); return [G.X(p.x), G.Y(p.y)]; };
+    G.w = (px, py) => ({ x: (px - G.ox) / G.u, y: (py - G.oy) / (sg * G.u) });
+    const SA = (deg) => sg * deg * D;                                          // világ-szög → vászon-szög (rad)
+    const scr = (deg) => ({ x: Math.cos(deg * D), y: sg * Math.sin(deg * D) }); // képernyő-irányvektor
+    const alpha = (q) => { ctx().globalAlpha = clamp(G.op * (q && q.op != null ? q.op : 1)); };
+    const stroke = (q, dc, dw) => { const c = ctx(); c.strokeStyle = q.c || dc; c.lineWidth = q.w || dw; c.setLineDash(q.dash || []); c.lineCap = q.cap || 'round'; c.lineJoin = 'round'; c.stroke(); };
+
+    // ── pontok ──
+    G.pt = (id, x, y, po = {}) => { if (!G.pts[id]) G.order.push(id); const p = Object.assign({ id, home: [x, y] }, po); p.x = x; p.y = y; G.pts[id] = p; G.ver++; return p; };
+    G.p = (id) => G.pts[id];
+    G.ids = () => G.order.slice();
+    G.set = (id, x, y) => { const p = G.pts[id]; if (typeof x === 'object') { const q = toP(x); x = q.x; y = q.y; } if (p.x !== x || p.y !== y) { p.x = x; p.y = y; G.ver++; } return p; };
+    G.move = (id, x, y) => {
+      const p = G.pts[id], d = p.drag || {}; let r = typeof x === 'object' ? Object.assign({}, toP(x)) : { x, y };
+      if (d.snap) r = snapGrid(r, d.snap);
+      if (d.box) r = { x: clamp(r.x, d.box[0], d.box[2]), y: clamp(r.y, d.box[1], d.box[3]) };
+      if (d.constrain) { r = d.constrain(r, G, p); if (!r) return false; }
+      if (d.box && (r.x < d.box[0] - 1e-9 || r.y < d.box[1] - 1e-9 || r.x > d.box[2] + 1e-9 || r.y > d.box[3] + 1e-9)) return false;
+      G.set(id, r.x, r.y); G.touched = true; if (d.onDrag) d.onDrag(p, G); return true;
+    };
+    G.setHome = () => { for (const id of G.order) G.pts[id].home = [G.pts[id].x, G.pts[id].y]; };
+    G.reset = () => { for (const id of G.order) { const p = G.pts[id]; p.x = p.home[0]; p.y = p.home[1]; } G.drag = null; G.sel = null; G.touched = false; G.ver++; };
+    G.save = () => { const s = {}; for (const id of G.order) s[id] = [G.pts[id].x, G.pts[id].y]; return s; };
+    G.load = (s) => { for (const id in s) if (G.pts[id]) G.set(id, s[id][0], s[id][1]); };
+
+    // ── húzás: mutató + billentyű ──
+    const now = () => (window.performance ? performance.now() : Date.now());
+    const live = () => now() - G._live < 250;
+    const draggable = () => G.order.filter((id) => G.pts[id].drag && !G.pts[id].off);
+    const hitTest = (sx, sy) => { let best = null, bd = G.hitR; for (const id of draggable()) { const [x, y] = G.s(id), dd = Math.hypot(x - sx, y - sy); if (dd < bd) { bd = dd; best = id; } } return best; };
+    const stage = L.stage;
+    if (L.canvas) L.canvas.style.touchAction = 'none';
+    if (L.layer) L.layer.style.touchAction = 'none';
+    stage.addEventListener('pointerdown', (e) => {
+      if (!live() || (e.target && e.target.closest && e.target.closest('#lesson-panel'))) return;
+      const q = L.toStage(e); if (q.x > L.VW) return;
+      const id = hitTest(q.x, q.y); if (!id) return;
+      const [x, y] = G.s(id); G.drag = id; G.sel = null; G._off = { x: x - q.x, y: y - q.y };
+      stage.style.cursor = 'grabbing'; e.preventDefault();
+    });
+    window.addEventListener('pointermove', (e) => {
+      const q = L.toStage(e);
+      if (G.drag) { G.move(G.drag, G.w(q.x + G._off.x, q.y + G._off.y)); e.preventDefault(); return; }
+      if (!live()) return;
+      const h = q.x <= L.VW ? hitTest(q.x, q.y) : null;
+      if (h !== G.hover) { G.hover = h; stage.style.cursor = h ? 'grab' : ''; }
+    });
+    const up = () => { if (G.drag) { G.drag = null; stage.style.cursor = G.hover ? 'grab' : ''; } };
+    window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    G.update = () => { G._live = now(); return G; };
+    G.key = (e) => {
+      if (!live()) return false;
+      const ids = draggable(); if (!ids.length) return false;
+      if (e.key === 'Tab') {
+        const i = ids.indexOf(G.sel), n = ids.length;
+        G.sel = ids[i < 0 ? (e.shiftKey ? n - 1 : 0) : (i + (e.shiftKey ? n - 1 : 1)) % n]; e.preventDefault(); return true;
+      }
+      const mv = { w: [0, 1], s: [0, -1], a: [-1, 0], d: [1, 0] }[(e.key || '').toLowerCase()];
+      if (mv && G.sel) { const p = G.pts[G.sel], st = G.keyStep * (e.shiftKey ? 4 : 1); G.move(G.sel, p.x + mv[0] * st, p.y + mv[1] * st * (G.yUp ? 1 : -1)); e.preventDefault(); return true; }
+      return false;
+    };
+    G.handles = (ho = {}) => {
+      const c = ctx(); c.save();
+      for (const id of (ho.ids || draggable())) {
+        const p = G.pts[id]; if (!p) continue;
+        const [x, y] = G.s(id), col = ho.c || p.c || C.red, act = G.drag === id || G.hover === id;
+        alpha(ho);
+        if (act) { c.beginPath(); c.arc(x, y, G.handleR + 9, 0, Math.PI * 2); c.fillStyle = rgba(col, .2); c.fill(); }
+        if (ho.pulse) { const q = ho.pulse % 1; c.globalAlpha = clamp(G.op * (ho.op == null ? 1 : ho.op) * (1 - q) * .8); c.beginPath(); c.arc(x, y, G.handleR + 4 + q * 22, 0, Math.PI * 2); c.strokeStyle = col; c.lineWidth = 2.5; c.setLineDash([]); c.stroke(); alpha(ho); }
+        c.beginPath(); c.arc(x, y, G.handleR, 0, Math.PI * 2); c.fillStyle = act ? col : 'rgba(255,250,241,.92)'; c.fill();
+        c.lineWidth = 3; c.strokeStyle = col; c.setLineDash([]); c.stroke();
+        if (G.sel === id) { c.setLineDash([5, 4]); c.beginPath(); c.arc(x, y, G.handleR + 10, 0, Math.PI * 2); c.lineWidth = 2; c.stroke(); c.setLineDash([]); }
+      }
+      c.restore();
+    };
+
+    // ── rajzolók ──
+    G.seg = (A, B, so = {}) => {
+      A = G.P(A); B = G.P(B); const t = so.t == null ? 1 : clamp(so.t); if (t <= 0) return;
+      const [x1, y1] = G.s(A), [x2, y2] = G.s(B), c = ctx();
+      c.save(); alpha(so); c.beginPath(); c.moveTo(x1, y1); c.lineTo(lerp(x1, x2, t), lerp(y1, y2, t)); stroke(so, C.ink, 3); c.restore();
+      if (so.ticks) G.ticks(A, B, so.ticks, { c: so.tc || so.c, op: so.op });
+    };
+    const clipT = (x1, y1, dx, dy, t0, t1) => {
+      const [X0, Y0, X1, Y1] = G.clip;
+      for (const [p, q] of [[-dx, x1 - X0], [dx, X1 - x1], [-dy, y1 - Y0], [dy, Y1 - y1]]) {
+        if (Math.abs(p) < 1e-12) { if (q < 0) return null; continue; }
+        const r = q / p; if (p < 0) t0 = Math.max(t0, r); else t1 = Math.min(t1, r);
+      }
+      return t0 <= t1 ? [t0, t1] : null;
+    };
+    const lineish = (A, B, lo, tmin) => {
+      const [x1, y1] = G.s(A), [x2, y2] = G.s(B), dx = x2 - x1, dy = y2 - y1, r = clipT(x1, y1, dx, dy, tmin, 1e9); if (!r) return;
+      const c = ctx(); c.save(); alpha(lo); c.beginPath(); c.moveTo(x1 + dx * r[0], y1 + dy * r[0]); c.lineTo(x1 + dx * r[1], y1 + dy * r[1]); stroke(lo, C.ink, 2.5); c.restore();
+    };
+    G.line = (A, B, lo = {}) => lineish(A, B, lo, -1e9);
+    G.ray = (A, B, lo = {}) => lineish(A, B, lo, 0);
+    G.circle = (O, r, co = {}) => {
+      const [x, y] = G.s(O), c = ctx(); c.save(); alpha(co); c.beginPath(); c.arc(x, y, co.px ? r : r * G.u, 0, Math.PI * 2);
+      if (co.fill) { c.fillStyle = co.fill; c.fill(); } if (co.c !== null) stroke(co, C.ink, 2.5); c.restore();
+    };
+    G.arc = (O, r, a0, a1, ao = {}) => {
+      const t = ao.t == null ? 1 : clamp(ao.t); if (t <= 0) return; const [x, y] = G.s(O), c = ctx();
+      c.save(); alpha(ao); c.beginPath(); c.arc(x, y, ao.px ? r : r * G.u, SA(a0), SA(a0 + (a1 - a0) * t), G.yUp); stroke(ao, C.ink, 2.5); c.restore();
+    };
+    G.sectorPath = (O, r, a0, a1, jag) => {
+      const [x, y] = G.s(O), c = ctx();
+      c.moveTo(x, y);
+      if (jag) {
+        const n = jag.n || Math.max(4, Math.ceil((a1 - a0) / 7)), amp = jag.amp == null ? 5 : jag.amp, seed = jag.seed || 1;
+        for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, rr = r + (i === 0 || i === n ? 0 : (i % 2 ? 1 : -1) * amp * (.5 + hash(seed, i))), v = scr(a); c.lineTo(x + v.x * rr, y + v.y * rr); }
+      } else c.arc(x, y, r, SA(a0), SA(a1), G.yUp);
+      c.closePath();
+    };
+    G.sector = (O, r, a0, a1, so = {}) => {
+      const c = ctx(); c.save(); alpha(so); c.beginPath(); G.sectorPath(O, r, a0, a1, so.jag);
+      if (so.fill) { c.fillStyle = so.fill; c.fill(); } if (so.c) stroke(so, C.ink, 2.5); c.restore();
+    };
+    G.poly = (pts, po = {}) => {
+      const q = pts.map((p) => G.s(p)), c = ctx(); if (q.length < 2) return;
+      c.save(); alpha(po); c.beginPath(); q.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); if (!po.open) c.closePath();
+      if (po.fill) { c.fillStyle = po.fill; c.fill(po.rule || 'nonzero'); } if (po.c !== null) stroke(po, C.ink, 3); c.restore();
+    };
+    G.dot = (P, d = {}) => {
+      const [x, y] = G.s(P), c = ctx(); c.save(); alpha(d); c.beginPath(); c.arc(x, y, d.r || 6, 0, Math.PI * 2);
+      c.fillStyle = d.hollow ? (d.bg || C.card) : (d.c || C.ink); c.fill(); if (d.hollow) { c.lineWidth = 2.5; c.strokeStyle = d.c || C.ink; c.setLineDash([]); c.stroke(); } c.restore();
+    };
+    G.ticks = (A, B, n, to = {}) => {
+      const [x1, y1] = G.s(A), [x2, y2] = G.s(B), l0 = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / l0, uy = (y2 - y1) / l0;
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, h = (to.len || 18) / 2, gap = to.gap || 8, c = ctx();
+      c.save(); alpha(to); c.beginPath();
+      for (let i = 0; i < n; i++) { const off = (i - (n - 1) / 2) * gap, px = mx + ux * off, py = my + uy * off; c.moveTo(px - uy * h, py + ux * h); c.lineTo(px + uy * h, py - ux * h); }
+      stroke(Object.assign({ w: 3 }, to), C.ink, 3); c.restore();
+    };
+    G.label = (s, P, lo = {}) => {
+      const [x, y] = G.s(P), c = ctx(); c.save(); alpha(lo);
+      const b = L.tx(s, x + (lo.dx || 0), y + (lo.dy || 0), Object.assign({ a: 'center', b: 'middle' }, lo)); c.restore(); return b;
+    };
+    G.name = (P, s, no = {}) => {
+      P = G.P(P); let d = no.dir == null ? 90 : no.dir;
+      if (no.from) { const v = sub(P, G.P(no.from)); if (len(v) > 1e-9) d = dirOf(v); }
+      const u = scr(d), off = no.off || 30;
+      return G.label(s, P, Object.assign({ f: F.D, i: true, s: 32, w: 500, c: C.ink }, no, { dx: u.x * off + (no.dx || 0), dy: u.y * off + (no.dy || 0) }));
+    };
+    G.angle = (A, O, B, ao = {}) => {
+      A = G.P(A); O = G.P(O); B = G.P(B);
+      let a0 = dirOf(sub(A, O)), deg = n360(dirOf(sub(B, O)) - a0);
+      if (!ao.reflex && deg > 180) { a0 = dirOf(sub(B, O)); deg = 360 - deg; }
+      const mid = a0 + deg / 2, col = ao.c || C.red, r = ao.r || 44, t = ao.t == null ? 1 : clamp(ao.t);
+      const [x, y] = G.s(O), c = ctx(), right = ao.right !== false && Math.abs(deg - 90) < (ao.rightTol || 1e-6);
+      const res = { deg, a0, a1: a0 + deg, mid };
+      if (t > 0 && ao.arc !== false && !ao.dry) {
+        c.save(); alpha(ao);
+        if (right && ao.rightStyle === 'square') {
+          const s = ao.size || Math.min(r * .6, 30), u0 = scr(a0), u1 = scr(a0 + 90);
+          c.beginPath(); c.moveTo(x, y); c.lineTo(x + u0.x * s, y + u0.y * s); c.lineTo(x + (u0.x + u1.x) * s, y + (u0.y + u1.y) * s); c.lineTo(x + u1.x * s, y + u1.y * s); c.closePath();
+          c.fillStyle = ao.fill || rgba(col, .18); c.fill();
+          c.beginPath(); c.moveTo(x + u0.x * s, y + u0.y * s); c.lineTo(x + (u0.x + u1.x) * s, y + (u0.y + u1.y) * s); c.lineTo(x + u1.x * s, y + u1.y * s); stroke(ao, col, 3);
+        } else {
+          c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, SA(a0), SA(a0 + deg * t), G.yUp); c.closePath(); c.fillStyle = ao.fill || rgba(col, .18); c.fill();
+          c.beginPath(); c.arc(x, y, r, SA(a0), SA(a0 + deg * t), G.yUp); stroke(ao, col, 3);
+          if (right) { const u = scr(mid); c.beginPath(); c.arc(x + u.x * r * .48, y + u.y * r * .48, Math.max(3, r * .09), 0, Math.PI * 2); c.fillStyle = col; c.fill(); }
+        }
+        c.restore();
+      }
+      const show = ao.show || 'value';
+      if (show !== 'none' && t > .999) {
+        const val = fmtDeg(deg, ao.d || 0), nm = ao.name || '', fs = ao.fs || 24;
+        const txt = ao.text != null ? ao.text : show === 'value' ? val : show === 'name' ? nm : [['i', nm], ' = ' + val];
+        const to = { s: fs, a: 'center', b: 'middle', c: ao.tc || col, k: ao.k, qa: ao.qa };
+        const fo = show === 'name' ? { f: F.D, i: true, w: 500 } : { f: F.M, w: 600 };
+        const box = show === 'both' && window.MatText ? window.MatText.measure(L, txt, Object.assign({ math: true }, fo, to)) : L.measure(txt, Object.assign({}, fo, to));
+        const u = scr(mid), hw = box.w / 2 + 3, hh = (box.h || fs) / 2 + 2;
+        let lr = ao.lr;
+        if (lr == null) {                     // a felirat doboza ne érjen az ívhez, és szűk szögnél a szárakhoz se
+          lr = r + 8 + Math.abs(u.x) * hw + Math.abs(u.y) * hh;
+          if (deg < 179) for (const ad of [a0, a0 + deg]) { const nv = scr(ad + 90), ext = Math.abs(nv.x) * hw + Math.abs(nv.y) * hh; lr = Math.max(lr, (ext + 6) / Math.sin(deg / 2 * D)); }
+        }
+        const lx = x + u.x * lr, ly = y + u.y * lr;
+        res.lx = lx; res.ly = ly; res.lw = box.w; res.lh = box.h || fs; res.txt = txt;
+        if (ao.dry) return res;
+        c.save(); alpha(ao);
+        if (ao.bg) { c.beginPath(); c.roundRect(lx - hw - 3, ly - hh - 1, 2 * hw + 6, 2 * hh + 2, 8); c.fillStyle = ao.bg; c.fill(); }
+        if (show === 'both' && window.MatText) window.MatText.draw(L, txt, lx, ly, Object.assign({ math: true }, fo, to));
+        else L.tx(Array.isArray(txt) ? nm + ' = ' + val : txt, lx, ly, Object.assign({}, fo, to));
+        c.restore();
+        res.lx = lx; res.ly = ly; res.lw = box.w; res.lh = box.h || fs;
+      }
+      return res;
+    };
+    G.beside = (P, dir, w, h, gap = 10) => {   // w×h doboz középpontja P mellett, dir irányban, hogy ne érjen P-hez
+      const [x, y] = G.s(P), u = scr(dir), off = gap + Math.abs(u.x) * w / 2 + Math.abs(u.y) * h / 2;
+      return [x + u.x * off, y + u.y * off];
+    };
+    G.right = (A, O, B, ro = {}) => G.angle(A, O, B, Object.assign({ show: 'none', rightTol: 400 }, ro));
+    G.grid = (go = {}) => {
+      const st = go.step || 1, c = ctx(); c.save(); alpha(go); c.lineWidth = go.w || 1.5; c.setLineDash([]);
+      const col = (i) => go.every && i % go.every === 0 ? (go.strong || 'rgba(28,36,64,.3)') : (go.c || 'rgba(28,36,64,.14)');
+      for (let i = Math.ceil(go.x0 / st - 1e-9); i * st <= go.x1 + 1e-9; i++) { const X = G.X(i * st); c.strokeStyle = col(i); c.beginPath(); c.moveTo(X, G.Y(go.y0)); c.lineTo(X, G.Y(go.y1)); c.stroke(); }
+      for (let j = Math.ceil(go.y0 / st - 1e-9); j * st <= go.y1 + 1e-9; j++) { const Y = G.Y(j * st); c.strokeStyle = col(j); c.beginPath(); c.moveTo(G.X(go.x0), Y); c.lineTo(G.X(go.x1), Y); c.stroke(); }
+      c.restore();
+    };
+    G.protractor = (O, dir = 0, po = {}) => {
+      const [ox, oy] = G.s(O), r = po.r || 190, col = po.c || C.ink, c = ctx(), e = (a, rr) => { const v = scr(a); return [ox + v.x * rr, oy + v.y * rr]; };
+      c.save(); alpha(po);
+      c.beginPath(); c.arc(ox, oy, r, SA(dir), SA(dir + 180), G.yUp); c.closePath();
+      c.fillStyle = po.fill || 'rgba(255,250,241,.62)'; c.fill(); c.strokeStyle = col; c.lineWidth = 2.5; c.setLineDash([]); c.stroke();
+      c.beginPath(); c.arc(ox, oy, r * .42, SA(dir), SA(dir + 180), G.yUp); c.lineWidth = 1.5; c.strokeStyle = rgba(col.length === 7 ? col : C.ink, .45); c.stroke();
+      c.strokeStyle = col;
+      for (let k = 0; k <= 180; k++) {
+        const big = k % 10 === 0, mid = k % 5 === 0, [x1, y1] = e(dir + k, r), [x2, y2] = e(dir + k, r - (big ? 20 : mid ? 13 : 7));
+        c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.lineWidth = big ? 2 : 1.2; c.stroke();
+      }
+      const step = po.nums || 30;
+      for (let k = 0; k <= 180; k += step) {
+        const [px, py] = e(dir + clamp(k, 9, 171), r - 48);
+        L.tx(String(k), px, py, { s: 22, f: F.M, w: 600, a: 'center', b: 'middle', c: col });
+      }
+      const [b1x, b1y] = e(dir, r), [b2x, b2y] = e(dir + 180, r); c.beginPath(); c.moveTo(b1x, b1y); c.lineTo(b2x, b2y); c.lineWidth = 2; c.stroke();
+      c.beginPath(); c.arc(ox, oy, 5, 0, Math.PI * 2); c.lineWidth = 2; c.stroke();
+      if (po.read != null) {
+        const rc = po.rc || C.red; c.beginPath(); c.arc(ox, oy, r - 28, SA(dir), SA(dir + po.read), G.yUp); c.strokeStyle = rc; c.lineWidth = 5; c.lineCap = 'round'; c.stroke();
+        const [x1, y1] = e(dir + po.read, r - 36), [x2, y2] = e(dir + po.read, r + 6); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.lineWidth = 3.5; c.stroke();
+      }
+      c.restore();
+    };
+    G.piece = (poly, po = {}) => {
+      const m = po.m || lerpMotion(po.from, po.to, po.t == null ? 1 : po.t), q = poly.map((p) => motion(m, G.P(p)));
+      if (po.ghost) G.poly(poly, { c: C.mut, w: 2, dash: [7, 6], op: po.op }); G.poly(q, po); return q;
+    };
+
+    // ── mérés ──
+    G.dist = (A, B) => len(sub(G.P(B), G.P(A)));
+    G.dir = (A, B) => dirOf(sub(G.P(B), G.P(A)));
+    G.deg = (A, O, B) => { const u = sub(G.P(A), G.P(O)), v = sub(G.P(B), G.P(O)); return Math.acos(clamp(dot(u, v) / (len(u) * len(v)), -1, 1)) / D; };
+    G.ccw = (A, O, B) => n360(G.dir(O, B) - G.dir(O, A));
+    G.mid = (A, B) => { A = G.P(A); B = G.P(B); return { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }; };
+    G.lerp = (A, B, t) => { A = G.P(A); B = G.P(B); return { x: lerp(A.x, B.x, t), y: lerp(A.y, B.y, t) }; };
+    G.polar = (O, deg, r, px) => polar(G.P(O), deg, px ? r / G.u : r);
+    G.centroid = (pts) => { const q = pts.map(G.P); return { x: q.reduce((s, p) => s + p.x, 0) / q.length, y: q.reduce((s, p) => s + p.y, 0) / q.length }; };
+    G.sarea = (pts) => { const q = pts.map(G.P); let s = 0; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; s += a.x * b.y - b.x * a.y; } return s / 2; };
+    G.area = (pts) => Math.abs(G.sarea(pts));
+    G.perim = (pts, open) => { const q = pts.map(G.P); let s = 0; for (let i = 0; i < q.length - (open ? 1 : 0); i++) s += len(sub(q[(i + 1) % q.length], q[i])); return s; };
+    G.inner = (pts) => {
+      const q = pts.map(G.P), n = q.length, sgn = Math.sign(G.sarea(q)) || 1;
+      return q.map((v, i) => { const d = n360(dirOf(sub(q[(i + n - 1) % n], v)) - dirOf(sub(q[(i + 1) % n], v))); return sgn > 0 ? d : 360 - d; });
+    };
+    G.convex = (pts) => G.inner(pts).every((a) => a < 180 - 1e-9);
+    G.simple = (pts) => {
+      const q = pts.map(G.P), n = q.length;
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        if (j === i + 1 || (i === 0 && j === n - 1)) continue;
+        if (segX(q[i], q[(i + 1) % n], q[j], q[(j + 1) % n])) return false;
+      }
+      return true;
+    };
+    G.foot = (P, A, B) => { P = G.P(P); A = G.P(A); B = G.P(B); const d = sub(B, A), t = dot(sub(P, A), d) / dot(d, d); return add(A, mul(d, t)); };
+    G.meet = {
+      ll: (A, B, P, Q) => llx(G.P(A), G.P(B), G.P(P), G.P(Q)),
+      ss: (A, B, P, Q) => { A = G.P(A); B = G.P(B); P = G.P(P); Q = G.P(Q); const X = llx(A, B, P, Q); if (!X) return null; const t = dot(sub(X, A), sub(B, A)) / dot(sub(B, A), sub(B, A)), u = dot(sub(X, P), sub(Q, P)) / dot(sub(Q, P), sub(Q, P)); return t >= -1e-9 && t <= 1 + 1e-9 && u >= -1e-9 && u <= 1 + 1e-9 ? X : null; },
+      lc: (A, B, O, r) => { A = G.P(A); B = G.P(B); O = G.P(O); const d = sub(B, A), f = sub(A, O), a = dot(d, d), b = 2 * dot(f, d), cc = dot(f, f) - r * r, disc = b * b - 4 * a * cc; if (disc < 0) return []; const s = Math.sqrt(disc); return (s < 1e-12 ? [-b / (2 * a)] : [(-b - s) / (2 * a), (-b + s) / (2 * a)]).map((t) => add(A, mul(d, t))); },
+      cc: (O1, r1, O2, r2) => { O1 = G.P(O1); O2 = G.P(O2); const d = len(sub(O2, O1)); if (d < 1e-12 || d > r1 + r2 + 1e-12 || d < Math.abs(r1 - r2) - 1e-12) return []; const a = (r1 * r1 - r2 * r2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, r1 * r1 - a * a)), u = mul(sub(O2, O1), 1 / d), M = add(O1, mul(u, a)), nrm = { x: -u.y, y: u.x }; return h < 1e-12 ? [M] : [add(M, mul(nrm, h)), sub(M, mul(nrm, h))]; },
+    };
+    G.reflect = (P, A, B) => { const F2 = G.foot(P, A, B), p = G.P(P); return { x: 2 * F2.x - p.x, y: 2 * F2.y - p.y }; };
+    G.rotate = (P, O, deg) => { O = G.P(O); return add(O, rot(sub(G.P(P), O), deg)); };
+    G.shift = (P, v) => add(G.P(P), toP(v));
+    G.scale = (P, O, k) => { O = G.P(O); return add(O, mul(sub(G.P(P), O), k)); };
+    G.cut = (poly, A, B) => {
+      A = G.P(A); B = G.P(B); const q = poly.map(G.P), d = sub(B, A), side = (p) => cross(d, sub(p, A));
+      const clip = (keep) => { const out = []; for (let i = 0; i < q.length; i++) { const p = q[i], n = q[(i + 1) % q.length], sp = side(p) * keep, sn = side(n) * keep; if (sp >= 0) out.push(p); if ((sp >= 0) !== (sn >= 0)) { const X = llx(p, n, A, B); if (X) out.push(X); } } return out; };
+      return [clip(1), clip(-1)];
+    };
+
+    // ── ugrás ──
+    G.snapAngles = (p, qa, sa, so = {}) => {
+      p = toP(p); const Q = G.P(qa[0]), Qr = G.P(qa[1]), S = G.P(sa[0]), Sr = G.P(sa[1]);
+      const step = so.step || 1, mn = so.min == null ? step : so.min, mx = so.max == null ? 180 - step : so.max, W = so.win == null ? 2 : so.win;
+      const vq = sub(Qr, Q), vs = sub(Sr, S), pq = sub(p, Q), ps = sub(p, S);
+      if (len(pq) < 1e-9 || len(ps) < 1e-9) return null;
+      const sq = Math.sign(cross(vq, pq)) || 1, ss = Math.sign(cross(vs, ps)) || 1;
+      const ang = (v, w) => Math.acos(clamp(dot(v, w) / (len(v) * len(w)), -1, 1)) / D;
+      const r1 = Math.round(ang(vq, pq) / step) * step, r2 = Math.round(ang(vs, ps) / step) * step;
+      let best = null, bd = Infinity, pb = null, pd = Infinity;
+      for (let i = -W; i <= W; i++) for (let j = -W; j <= W; j++) {
+        const k1 = r1 + i * step, k2 = r2 + j * step;
+        if (k1 < mn - 1e-9 || k1 > mx + 1e-9 || k2 < mn - 1e-9 || k2 > mx + 1e-9 || (so.ok && !so.ok(k1, k2))) continue;
+        const d1 = rot(vq, sq * k1), d2 = rot(vs, ss * k2), X = llx(Q, add(Q, d1), S, add(S, d2));
+        if (!X || dot(sub(X, Q), d1) <= 0 || dot(sub(X, S), d2) <= 0) continue;
+        const dd = len(sub(X, p));
+        if (dd < bd) { bd = dd; best = X; }
+        if (so.prefer && so.prefer(k1, k2) && dd < pd) { pd = dd; pb = X; }
+      }
+      if (pb && pd * G.u <= (so.preferR || 14)) return pb;
+      return best;
+    };
+    G.snapLoci = (p, loci, rPx = 14) => {
+      p = toP(p); const R = rPx / G.u, cands = [];
+      const proj = (l) => l.pt ? G.P(l.pt) : l.line ? G.foot(p, l.line[0], l.line[1]) : (() => { const O = G.P(l.circle[0]), v = sub(p, O), d = len(v) || 1; return add(O, mul(v, l.circle[1] / d)); })();
+      for (let i = 0; i < loci.length; i++) for (let j = i + 1; j < loci.length; j++) {
+        const a = loci[i], b = loci[j]; let xs = [];
+        if (a.pt || b.pt) continue;
+        if (a.line && b.line) { const X = G.meet.ll(a.line[0], a.line[1], b.line[0], b.line[1]); xs = X ? [X] : []; }
+        else if (a.circle && b.circle) xs = G.meet.cc(a.circle[0], a.circle[1], b.circle[0], b.circle[1]);
+        else { const l = a.line ? a : b, cc = a.circle ? a : b; xs = G.meet.lc(l.line[0], l.line[1], cc.circle[0], cc.circle[1]); }
+        for (const X of xs) cands.push({ p: X, hit: [i, j], pri: 0 });
+      }
+      loci.forEach((l, i) => cands.push({ p: proj(l), hit: [i], pri: l.pt ? 0 : 1 }));
+      let best = null;
+      for (const cd of cands) { const d = len(sub(cd.p, p)); if (d <= R && (!best || cd.pri < best.pri || (cd.pri === best.pri && d < best.d))) best = Object.assign({ d }, cd); }
+      return best ? { p: best.p, hit: best.hit } : { p, hit: null };
+    };
+    return G;
+  }
+
+  return { create, C, rgba, fmtDeg, fmtLen, fmtSet, motion, lerpMotion, snapGrid, V: { sub, add, mul, dot, cross, len, rot, dir: dirOf, polar }, version: '1.0' };
+})();
+/* ── MODUL VÉGE ── */
+
+/* ════════════════════════ a lecke ════════════════════════
+   Lecke-saját rajzoló kód (nem modul): csempe-rács, „hagymahéj” sorrend, prímrudak, helyiérték-kockák.
+   Minden csempe a közös MatGeo-rácson ül (G: origó = a rács bal alsó sarka, egység = a csempe mérete px-ben).
+   A csempék „hagymahéj” sorrendben (onion) állnak: az i-edik csempe helye nem függ a csempék számától, így az
+   első k² csempe mindig a k oldalú négyzet, a többi a következő L alakú réteg eleje. A rajz és az L.checks()
+   ugyanezt a sorrendet használja. */
+const INK = '#1c2440', MUT = '#565d72', RED = '#c8401c', TEAL = '#0a6f86', OCHRE = '#8f5a0c', GOOD = '#1d7a45', BAD = '#b3261e',
+  CARD = '#fffaf1', PAPER = '#f7f1e6';
+let L, c, G, GA = 1;
+const al = (a = 1) => { c.globalAlpha = GA * clamp(a); };
+const gop = (a = 1) => { G.op = GA * clamp(a); };
+const lab = (k) => L.lab(k), num = (k) => L.num(k);
+/* névelő a szám kiejtése szerint: az 1, az 5, az 50, az 1000 – a többi „a” */
+const azN = (n) => { const t = String(n); return n === 1 || t[0] === '5' || (t[0] === '1' && t.length === 4); };
+const KN = (k, ...ns) => {
+  let s = lab(k); ns.forEach((n) => { s = s.replace('#', n); });
+  return s.replace(/(^|[\s(„])([Aa]) (\d+)/g, (m, p, a, n) => p + (azN(+n) ? a + 'z' : a) + ' ' + n);
+};
+const T = (k, x, y, o = {}) => L.tx(lab(k), x, y, Object.assign({ k }, o));
+const TN = (k, ns, x, y, o = {}) => L.tx(KN(k, ...ns), x, y, Object.assign({ k }, o));
+const PN = (k, ns, x, y, o = {}) => L.pill(KN(k, ...ns), x, y, Object.assign({ k }, o));
+const MT = (s, x, y, o = {}) => MatText.draw(L, s, x, y, Object.assign({ math: true }, o));
+const MW = (s, o = {}) => MatText.measure(L, s, Object.assign({ math: true }, o)).w;
+const fm = (v) => { const r = Math.round(v * 100) / 100, d = Math.abs(r - Math.round(r)) < 1e-9 ? 0 : Math.abs(r * 10 - Math.round(r * 10)) < 1e-9 ? 1 : 2; return U.fmt(r, d); };
+const sT = [];   // a jelenetek utolsó ideje (áttűnéshez)
+const CK = {};   // az ellenőrzésekhez (L.checks) a jelenetek ide írják, mit rajzoltak
+
+/* ── számelmélet ── */
+const isqrt = (n) => { let k = Math.floor(Math.sqrt(n)); while (k * k > n) k--; while ((k + 1) * (k + 1) <= n) k++; return k; };
+const isPrime = (n) => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
+const factor = (n) => { const r = []; let m = n; for (let p = 2; p * p <= m; p++) while (m % p === 0) { r.push(p); m /= p; } if (m > 1) r.push(m); return r; };
+const groupsOf = (fs) => { const m = new Map(); fs.forEach((p) => m.set(p, (m.get(p) || 0) + 1)); return [...m.entries()].sort((a, b) => a[0] - b[0]).map(([p, k]) => ({ p, k })); };
+const gStr = (g) => (g.k > 1 ? g.p + '^' + g.k : String(g.p));
+const powStr = (fs) => (fs.length ? groupsOf(fs).map(gStr).join(' · ') : '1');
+const prod = (fs) => fs.reduce((s, p) => s * p, 1);
+/* hagymahéj-sorrend: az i-edik csempe (0-tól) helye; az m-edik réteg (0-tól) előbb a jobb oszlop alulról, aztán a felső sor */
+const onion = (i) => { const m = isqrt(i), r = i - m * m; return r < m ? [m, r] : [r - m, m]; };
+
+/* ── háttér, közös rajzelemek ── */
+function background() {
+  c.globalAlpha = 1;
+  const g = c.createRadialGradient(680, 480, 100, 680, 540, 1300); g.addColorStop(0, '#f7f1e6'); g.addColorStop(1, '#efe6d6');
+  c.fillStyle = g; c.fillRect(0, 0, 1920, 1080);
+  c.strokeStyle = 'rgba(28,36,64,.045)'; c.lineWidth = 1; c.beginPath();
+  for (let x = 0; x <= 1920; x += 40) { c.moveTo(x + .5, 0); c.lineTo(x + .5, 1080); }
+  for (let y = 0; y <= 1080; y += 40) { c.moveTo(0, y + .5); c.lineTo(1920, y + .5); }
+  c.stroke();
+}
+function title(s, k, a) { al(a); L.tx(s, 680, 92, { k, f: F.D, i: true, s: 44, w: 500, a: 'center', max: 1260 }); }
+function mark(ok, x, y, s, col) {
+  c.save(); c.strokeStyle = col || (ok ? GOOD : BAD); c.lineWidth = Math.max(4, s * .16); c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath();
+  if (ok) { c.moveTo(x - s * .45, y); c.lineTo(x - s * .1, y + s * .35); c.lineTo(x + s * .5, y - s * .4); }
+  else { c.moveTo(x - s * .4, y - s * .4); c.lineTo(x + s * .4, y + s * .4); c.moveTo(x + s * .4, y - s * .4); c.lineTo(x - s * .4, y + s * .4); }
+  c.stroke(); c.restore();
+}
+function verdict(k, ok, x, y, a, o = {}) {
+  if (a <= .005) return null;
+  al(a); const col = o.c || (ok ? GOOD : BAD);
+  const b = L.pill(lab(k), x + 22, y, { k, s: o.s || 26, w: 700, f: F.B, a: o.a || 'center', c: col, bg: CARD, bd: col, bw: 2.5, pad: 12, max: o.max });
+  al(a); mark(ok, b.x - 24, y, 28, col);
+  return b;
+}
+function dashLine(x0, y0, x1, y1, col, a, w = 2) {
+  if (a <= .005) return;
+  c.save(); al(a); c.strokeStyle = col; c.lineWidth = w; c.setLineDash([7, 6]); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.restore();
+}
+function errBar(msg) {
+  console.error(msg);
+  let e = document.getElementById('lesson-error');
+  if (!e) { e = document.createElement('div'); e.id = 'lesson-error'; (L.stage || document.body).append(e); }
+  if (!e.textContent.includes(msg)) e.textContent += (e.textContent ? '\n' : '') + msg;
+}
+const fly = (p, q, t, lift = 60) => { const u = U.inOut(t); return [lerp(p[0], q[0], u), lerp(p[1], q[1], u) - Math.sin(Math.PI * u) * lift]; };
+/* matematikai felirat dobozban (a MatText méretéhez igazodik) */
+function mpill(s, x, y, a, o = {}) {
+  if (a <= .005) return null;
+  const sz = o.s || 34, m = MatText.measure(L, s, { s: sz, math: true }), pad = o.pad || 14, w = m.w + pad * 2, h = m.asc + m.desc + pad * 1.6;
+  const x0 = o.a === 'right' ? x - w : o.a === 'left' ? x : x - w / 2;
+  c.save(); al(a); c.beginPath(); c.roundRect(x0, y - h / 2, w, h, 12); c.fillStyle = o.bg || CARD; c.fill();
+  c.strokeStyle = o.bd || INK; c.lineWidth = o.bw || 2.5; c.stroke(); c.restore();
+  al(a); MT(s, x0 + pad, y, { s: sz, c: o.c || INK, a: 'left', b: 'middle', k: o.k });
+  return { x: x0, y: y - h / 2, w, h };
+}
+/* két színű képlet: bal része tinta, a vége (eredmény) cinóber; középre igazítva */
+function formula2(s1, s2, x, y, a, o = {}) {
+  if (a <= .005) return;
+  const sz = o.s || 46, w1 = MW(s1, { s: sz }), w2 = MW(s2, { s: sz }), x0 = o.a === 'left' ? x : x - (w1 + w2) / 2;
+  al(a); MT(s1, x0, y, { s: sz, a: 'left', b: 'middle', c: o.c1 || INK });
+  al(a); MT(s2, x0 + w1, y, { s: sz, a: 'left', b: 'middle', c: o.c2 || RED });
+}
+function strike(x0, y, x1, u, a) {
+  if (u <= 0 || a <= .005) return;
+  c.save(); al(a); c.strokeStyle = BAD; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath();
+  c.moveTo(x0, y + 6); c.lineTo(lerp(x0, x1, clamp(u)), y + 6 - 12 * clamp(u)); c.stroke(); c.restore();
+}
+
+/* ══ csempék a MatGeo rácsán ══ */
+const TK = {
+  sq: [U.mix(TEAL, PAPER, .55), U.mix(TEAL, '#000000', .15)],
+  rest: [U.mix(RED, PAPER, .1), U.mix(RED, '#000000', .32)],
+  b0: [U.mix(TEAL, PAPER, .62), U.mix(TEAL, '#000000', .15)],
+  b1: [U.mix(OCHRE, PAPER, .55), U.mix(OCHRE, '#000000', .1)],
+  nw: [U.mix(RED, PAPER, .3), U.mix(RED, '#000000', .3)],
+  dup: [U.mix(OCHRE, PAPER, .45), U.mix(OCHRE, '#000000', .15)],
+};
+function setGrid(ox, oy, u) { G.ox = ox; G.oy = oy; G.u = u; }
+/* egy csempe: (i, j) a bal alsó sarka rácsegységben */
+function tileAt(i, j, kind, a = 1) {
+  if (a <= .004) return;
+  const s = G.u, col = TK[kind] || TK.sq, g = Math.max(.8, s * .06), w = s - 2 * g;
+  al(a); c.beginPath(); c.roundRect(G.X(i) + g, G.Y(j + 1) + g, w, w, Math.max(1, s * .14)); c.fillStyle = col[0]; c.fill();
+  if (s >= 10) { c.strokeStyle = col[1]; c.lineWidth = s >= 30 ? 2.5 : s >= 16 ? 1.8 : 1.2; c.setLineDash([]); c.stroke(); }
+}
+/* szabad helyzetű (repülő, forgatott) csempe: középpont px-ben */
+function tileFree(x, y, s, rot, kind, a = 1) {
+  if (a <= .004) return;
+  const col = TK[kind] || TK.sq, g = Math.max(.8, s * .06), w = s - 2 * g;
+  c.save(); al(a); c.translate(x, y); c.rotate(rot); c.beginPath(); c.roundRect(-w / 2, -w / 2, w, w, Math.max(1, s * .14));
+  c.fillStyle = col[0]; c.fill(); c.strokeStyle = col[1]; c.lineWidth = s >= 30 ? 2.5 : 1.8; c.stroke(); c.restore();
+}
+function ghostAt(i, j, a) {
+  if (a <= .004) return;
+  const s = G.u, g = Math.max(.8, s * .06);
+  c.save(); al(a); c.setLineDash([6, 5]); c.strokeStyle = MUT; c.lineWidth = 2; c.beginPath();
+  c.roundRect(G.X(i) + g, G.Y(j + 1) + g, s - 2 * g, s - 2 * g, Math.max(1, s * .14)); c.stroke(); c.restore();
+}
+/* cols × rows csempe (i0, j0)-tól; apró csempénél kitöltés + rácsvonal (gyors) */
+function block(i0, j0, cols, rows, kind, a = 1) {
+  if (a <= .004 || cols <= 0 || rows <= 0) return;
+  if (G.u >= 9) { for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) tileAt(i0 + i, j0 + j, kind, a); return; }
+  const col = TK[kind] || TK.sq;
+  al(a); c.fillStyle = col[0]; c.fillRect(G.X(i0), G.Y(j0 + rows), cols * G.u, rows * G.u);
+  gop(a); G.grid({ x0: i0, y0: j0, x1: i0 + cols, y1: j0 + rows, step: 1, c: 'rgba(255,250,241,.75)', w: 1 });
+  gop(a); G.poly([[i0, j0], [i0 + cols, j0], [i0 + cols, j0 + rows], [i0, j0 + rows]], { c: col[1], w: 2 });
+}
+const sqPts = (s, x = 0, y = 0) => [[x, y], [x + s, y], [x + s, y + s], [x, y + s]];
+
+/* ════════ 1. Kirakható-e négyzetbe? (Tippelj előbb!) ════════ */
+const S1 = { guess: null, gt: -99, row: null };
+let P1 = null;   // a kupac és a cél (a csempék számából, init)
+function plan1(n) {
+  const k = isqrt(n), r = n - k * k, cols = k + (r > 0 ? 1 : 0), s = Math.min(80, 600 / cols), X0 = 1000 - cols * s / 2, Y0 = 840;
+  const rnd = U.rng(11), pile = [];
+  for (let i = 0; i < n; i++) pile.push([90 + s / 2 + rnd() * (520 - s), 250 + s / 2 + rnd() * (560 - s), (rnd() - .5) * .7]);
+  return { n, k, r, cols, s, X0, Y0, pile, d: Math.min(.07, 2.4 / n), fl: .65 };
+}
+function reset1() { S1.guess = null; S1.gt = -99; if (S1.row) S1.row.style.display = ''; }
+function guess1(v) { if (S1.guess != null) return; S1.guess = v; S1.gt = L.st; if (S1.row) S1.row.style.display = 'none'; }
+function scene1(st) {
+  const P = P1, { n, k, r, s, X0, Y0 } = P;
+  title(KN('kérdés 1', n), 'kérdés 1', smooth(st / .5));
+  const tip = S1.guess != null, t0 = S1.gt + .4, tEnd = t0 + (n - 1) * P.d + P.fl;
+  setGrid(X0, Y0, s);
+  const A = smooth((st - .1) / .5);
+  // a kupac, majd a repülő csempék (a repülők felül)
+  const us = [];
+  for (let i = 0; i < n; i++) us.push(tip ? clamp((st - t0 - i * P.d) / P.fl) : 0);
+  for (let i = 0; i < n; i++) if (us[i] <= 0) { const [x, y, rot] = P.pile[i]; tileFree(x, y, s, rot, 'sq', A); }
+  let landed = 0;
+  for (let i = 0; i < n; i++) {
+    const u = us[i]; if (u <= 0) continue;
+    const [gi, gj] = onion(i), kind = i < k * k ? 'sq' : 'rest';
+    if (u >= 1) { tileAt(gi, gj, kind, 1); landed++; continue; }
+    const [px, py, rot] = P.pile[i], q = [G.X(gi + .5), G.Y(gj + .5)], [x, y] = fly([px, py], q, u, 90);
+    tileFree(x, y, s, lerp(rot, 0, U.inOut(u)), kind, 1);
+  }
+  CK.s1 = { landed, n, done: tip && st >= tEnd };
+  const pa = A * (1 - smooth((st - t0) / .5));
+  al(pa); PN('csempe sablon', [n], 345, 880, { s: 28, w: 700, f: F.B, a: 'center', c: INK, bg: CARD, bd: INK, bw: 2.5, pad: 11 });
+  if (!tip) {
+    al(smooth((st - .6) / .5)); L.pill(lab('tippelj'), 680, 165, { k: 'tippelj', s: 26, w: 700, f: F.B, a: 'center', c: CARD, bg: RED, pad: 12 });
+    return;
+  }
+  al(A); const tb = L.pill(lab(S1.guess ? 'tipped igen' : 'tipped nem'), 400, 165, { k: S1.guess ? 'tipped igen' : 'tipped nem', s: 26, w: 700, f: F.B, a: 'center', c: RED, bg: CARD, bd: RED, bw: 3, pad: 12 });
+  if (st < tEnd) return;
+  const u = st - tEnd;
+  gop(smooth(u / .4)); G.poly(sqPts(k), { c: INK, w: 4 });
+  const ok = S1.guess === (r === 0);
+  verdict(ok ? 'jó tipp' : 'rossz tipp', ok, tb.x + tb.w + 40, 165, smooth((u - .3) / .4), { a: 'left' });
+  // a bal oldalon (ahol a kupac volt): a szám felbontása és a maradék
+  const lx = Math.min(345, X0 - 230);
+  formula2(n + ' = ' + k + '^2', r ? ' + ' + r : '', lx, 500, smooth((u - .5) / .5), { s: 64 });
+  const pa2 = smooth((u - .9) / .5);
+  if (r > 0) { al(pa2); PN('kimarad', [r], lx, 610, { s: 28, w: 700, f: F.B, a: 'center', c: CARD, bg: RED, pad: 12 }); }
+  else { al(pa2); L.pill(lab('teli négyzet'), lx, 610, { k: 'teli négyzet', s: 28, w: 700, f: F.B, a: 'center', c: CARD, bg: GOOD, pad: 12 }); }
+}
+
+/* ════════ 2. Négyzetszámok (csúszka 1–200) ════════ */
+const S2 = { n0: 0, n1: 50, t0: .3, sl: null };
+const dur2 = (a, b) => clamp(Math.abs(b - a) * .03, .3, 1.6);
+const cnt2 = (st) => lerp(S2.n0, S2.n1, clamp((st - S2.t0) / dur2(S2.n0, S2.n1)));
+function reset2() { S2.n0 = 0; S2.n1 = num('csempék száma'); S2.t0 = .3; }
+function set2(v) { S2.n0 = cnt2(L.st); S2.n1 = v; S2.t0 = L.st; }
+const CHX = (j) => 322 + (j - 1) * 68;
+function scene2(st) {
+  title(lab('kérdés 2'), 'kérdés 2', smooth(st / .5));
+  const A = smooth(st / .4), n = S2.n1, k = isqrt(n), r = n - k * k, cnt = cnt2(st), full = Math.floor(cnt + 1e-6), fr = cnt - full;
+  setGrid(120, 880, 40);
+  let nsq = 0, nre = 0;
+  for (let i = 0; i < Math.ceil(cnt - 1e-6); i++) {
+    const [x, y] = onion(i), kind = i < k * k ? 'sq' : 'rest';
+    tileAt(x, y, kind, A * (i < full ? 1 : fr));
+    if (i < full) { if (kind === 'sq') nsq++; else nre++; }
+  }
+  const tD = S2.t0 + dur2(S2.n0, S2.n1), a2 = A * smooth((st - tD) / .4);
+  CK.s2 = { n, k, r, nsq, nre, done: st >= tD + .4 };
+  if (r > 0) for (let i = n; i < (k + 1) * (k + 1); i++) { const [x, y] = onion(i); ghostAt(x, y, a2 * .6); }
+  gop(a2); G.poly(sqPts(k), { c: INK, w: 3.5 });
+  al(a2); L.tx(String(k), G.X(k / 2), G.Y(0) + 14, { s: 26, w: 700, f: F.M, a: 'center', b: 'top', c: INK });
+  al(a2); L.tx(String(k), G.X(0) - 14, G.Y(k / 2), { s: 26, w: 700, f: F.M, a: 'right', b: 'middle', c: INK });
+  // jobb oldal: szám, felbontás, ítélet
+  const cx = 1040;
+  al(A); PN('csempe sablon', [n], cx, 290, { s: 32, w: 700, f: F.B, a: 'center', c: INK, bg: CARD, bd: INK, bw: 2.5, pad: 13 });
+  formula2(n + ' = ' + k + '^2', r ? ' + ' + r : '', cx, 410, a2, { s: 56 });
+  if (r === 0) {
+    verdict('négyzetszám jel', true, cx, 530, a2);
+    formula2('√' + n + ' = ', String(k), cx, 640, a2, { s: 52 });
+  } else {
+    verdict('nem négyzetszám jel', false, cx, 530, a2);
+    al(a2); TN('hiányzik', [(k + 1) * (k + 1) - n], cx, 630, { s: 26, w: 600, f: F.B, a: 'center', b: 'middle', c: MUT, max: 540 });
+  }
+  // négyzetszámok sora
+  al(A); T('négyzetszámok sor', 80, 990, { s: 24, w: 700, f: F.B, a: 'left', b: 'middle', c: MUT });
+  for (let j = 1; j <= 15; j++) {
+    const on = j === k, nx = j === k + 1 && r > 0;
+    al(A * (on || nx ? 1 : .8));
+    L.pill(String(j * j), CHX(j), 990, { s: 24, w: 700, f: F.M, a: 'center', c: on ? CARD : INK, bg: on ? TEAL : CARD, bd: on ? TEAL : nx ? INK : 'rgba(28,36,64,.3)', bw: on || nx ? 2.5 : 1.5, pad: 8 });
+  }
+  if (r > 0) {
+    const xm = (CHX(k) + CHX(k + 1)) / 2;
+    al(a2); c.fillStyle = RED; c.beginPath(); c.moveTo(xm, 962); c.lineTo(xm - 8, 950); c.lineTo(xm + 8, 950); c.closePath(); c.fill();
+    al(a2); L.tx(String(n), xm, 944, { s: 24, w: 700, f: F.M, a: 'center', b: 'bottom', c: RED });
+  }
+}
+
+/* ════════ 3. Négyzet rétegenként (hagymahéj) ════════ */
+const S3 = { m0: 0, m1: 7, t0: .4, sl: null };
+const LT = .45;
+const v3 = (st) => S3.m0 + (S3.m1 - S3.m0) * clamp((st - S3.t0) / (Math.abs(S3.m1 - S3.m0) * LT || 1));
+function reset3() { S3.m0 = 0; S3.m1 = isqrt(num('csempék száma')); S3.t0 = .4; }
+function set3(v) { S3.m0 = v3(L.st); S3.m1 = v; S3.t0 = L.st; }
+function scene3(st) {
+  title(lab('kérdés 3'), 'kérdés 3', smooth(st / .5));
+  const A = smooth(st / .4), v = v3(st), top = Math.ceil(v - 1e-6);
+  setGrid(120, 920, Math.min(72, 540 / Math.max(S3.m1, top, 1)));
+  let total = 0;
+  for (let j = 1; j <= top; j++) {
+    const p = clamp(v - (j - 1)), cnt = 2 * j - 1, kind = j === top ? 'nw' : j % 2 ? 'b1' : 'b0';
+    for (let q = 0; q < cnt; q++) {
+      const a = clamp(p * cnt - q); if (a <= 0) break;
+      const [x, y] = onion((j - 1) * (j - 1) + q); tileAt(x, y, kind, A * a); if (a >= 1) total++;
+    }
+    if (p >= 1) { al(A); L.tx(String(cnt), G.X(j - .5), G.Y(j - .5), { s: G.u >= 50 ? 26 : 22, w: 700, f: F.M, a: 'center', b: 'middle', c: INK }); }
+  }
+  const m = Math.max(1, Math.floor(v + 1e-6)), done = Math.abs(v - S3.m1) < 1e-6;
+  CK.s3 = { m: S3.m1, total, done };
+  gop(A); G.poly(sqPts(m), { c: INK, w: 3 });
+  // az utolsó L két szára: m és m csempe
+  const la = A * (done ? smooth((st - S3.t0 - Math.abs(S3.m1 - S3.m0) * LT) / .4) : 0);
+  al(la); L.tx(String(m), G.X(m) + 12, G.Y(m / 2), { s: 26, w: 700, f: F.M, a: 'left', b: 'middle', c: RED });
+  al(la); L.tx(String(m), G.X(m / 2), G.Y(m) - 10, { s: 26, w: 700, f: F.M, a: 'center', b: 'bottom', c: RED });
+  // jobb oszlop
+  const cx = 1040;
+  al(A); TN('réteg sablon', [m], cx, 320, { s: 26, w: 700, f: F.B, a: 'center', b: 'middle', c: MUT });
+  al(A); MT(m + ' + ' + m + ' − 1 = ' + (2 * m - 1), cx, 392, { s: 44, a: 'center', b: 'middle', c: RED });
+  al(A); T('összeg felirat', cx, 520, { s: 26, w: 700, f: F.B, a: 'center', b: 'middle', c: MUT });
+  const terms = []; for (let j = 1; j <= m; j++) terms.push(2 * j - 1);
+  const sum = m <= 6 ? terms.join(' + ') : '1 + 3 + 5 + … + ' + (2 * m - 1);
+  al(A); MT(sum, cx, 592, { s: 40, a: 'center', b: 'middle', c: INK, max: 560 });
+  formula2('= ' + m + '^2 = ', String(m * m), cx, 672, A, { s: 46 });
+  al(A * la); PN('következő réteg', [2 * m + 1], cx, 800, { s: 26, w: 700, f: F.B, a: 'center', c: INK, bg: CARD, bd: MUT, bw: 2.5, pad: 11 });
+}
+
+/* ════════ 4. Négyzetgyök: a területből az oldal ════════ */
+const S4 = { n0: 0, n1: 144, t0: .3, sl: null };
+const dur4 = (a, b) => clamp(Math.abs(b - a) * .008, .3, 1.4);
+const cnt4 = (st) => lerp(S4.n0, S4.n1, clamp((st - S4.t0) / dur4(S4.n0, S4.n1)));
+function reset4() { S4.n0 = 0; S4.n1 = num('négyzet területe'); S4.t0 = .3; }
+function set4(a) { S4.n0 = cnt4(L.st); S4.n1 = a * a; S4.t0 = L.st; }
+function arrowCurve(x0, y0, cxp, cyp, x1, y1, col, a) {
+  if (a <= .005) return;
+  c.save(); al(a); c.strokeStyle = col; c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(cxp, cyp, x1, y1); c.stroke();
+  const ang = Math.atan2(y1 - cyp, x1 - cxp); c.fillStyle = col; c.beginPath();
+  c.moveTo(x1 + 4 * Math.cos(ang), y1 + 4 * Math.sin(ang)); c.lineTo(x1 - 18 * Math.cos(ang - .45), y1 - 18 * Math.sin(ang - .45)); c.lineTo(x1 - 18 * Math.cos(ang + .45), y1 - 18 * Math.sin(ang + .45)); c.closePath(); c.fill(); c.restore();
+}
+function scene4(st) {
+  title(lab('kérdés 4'), 'kérdés 4', smooth(st / .5));
+  const A = smooth(st / .4), area = S4.n1, a = isqrt(area), cnt = cnt4(st), full = Math.floor(cnt + 1e-6), fr = cnt - full;
+  setGrid(110, 880, 40);
+  let drawn = 0;
+  for (let i = 0; i < Math.ceil(cnt - 1e-6); i++) { const [x, y] = onion(i); tileAt(x, y, 'sq', A * (i < full ? 1 : fr)); if (i < full) drawn++; }
+  const tD = S4.t0 + dur4(S4.n0, S4.n1), u = st - tD;
+  gop(A * smooth(u / .3)); G.poly(sqPts(a), { c: INK, w: 3.5 });
+  // terület a négyzet közepén (kis négyzetnél fölötte)
+  const ta = A * smooth((u - .1) / .4), big = a >= 7;
+  al(ta); PN('terület sablon', [area], big ? G.X(a / 2) : 110, big ? G.Y(a / 2) : G.Y(a) - 34, { s: 26, w: 700, f: F.B, a: big ? 'center' : 'left', c: INK, bg: CARD, bd: INK, bw: 2.5, pad: 11 });
+  // az oldal leszámolása
+  let ticks = 0;
+  for (let i = 1; i <= a; i++) {
+    const ti = smooth((u - .4 - i * .06) / .2); if (ti <= 0) continue; ticks++;
+    al(A * ti); L.tx(String(i), G.X(i - .5), G.Y(0) + 14, { s: 22, w: 700, f: F.M, a: 'center', b: 'top', c: i === a ? RED : MUT });
+  }
+  const sa = A * smooth((u - .5 - a * .06) / .4);
+  c.save(); al(sa); c.strokeStyle = RED; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(G.X(0), G.Y(0)); c.lineTo(G.X(a), G.Y(0)); c.stroke(); c.restore();
+  al(sa); PN('oldal sablon', [a], Math.max(110, G.X(a / 2)), G.Y(0) + 84, { s: 26, w: 700, f: F.B, a: G.X(a / 2) < 230 ? 'left' : 'center', c: CARD, bg: RED, pad: 10 });
+  CK.s4 = { a, area, drawn, ticks, done: u > .9 + a * .06 };
+  // jobb oldal: a két művelet egymás fordítottja
+  const xL = 880, xR = 1210, yC = 530, da = A * smooth((u - .3) / .5);
+  al(da); T('oldal kártya', xL, yC - 76, { s: 24, w: 700, f: F.B, a: 'center', b: 'middle', c: MUT });
+  al(da); T('terület kártya', xR, yC - 76, { s: 24, w: 700, f: F.B, a: 'center', b: 'middle', c: MUT });
+  al(da); L.pill(String(a), xL, yC, { s: 50, w: 700, f: F.M, a: 'center', c: RED, bg: CARD, bd: RED, bw: 3, pad: 16 });
+  al(da); L.pill(String(area), xR, yC, { s: 50, w: 700, f: F.M, a: 'center', c: INK, bg: CARD, bd: INK, bw: 3, pad: 16 });
+  const ua = A * smooth((u - .7) / .5), la = A * smooth((u - 1.3) / .5);
+  arrowCurve(xL + 30, yC - 110, (xL + xR) / 2, yC - 250, xR - 30, yC - 110, INK, ua);
+  al(ua); T('négyzetre emelés', (xL + xR) / 2, yC - 208, { s: 24, w: 700, f: F.B, a: 'center', b: 'middle', c: INK });
+  al(ua); MT(a + '^2 = ' + area, (xL + xR) / 2, yC - 272, { s: 40, a: 'center', b: 'middle', c: INK });
+  arrowCurve(xR - 30, yC + 62, (xL + xR) / 2, yC + 200, xL + 30, yC + 62, RED, la);
+  al(la); T('négyzetgyökvonás', (xL + xR) / 2, yC + 158, { s: 24, w: 700, f: F.B, a: 'center', b: 'middle', c: RED });
+  al(la); MT('√' + area + ' = ' + a, (xL + xR) / 2, yC + 226, { s: 40, a: 'center', b: 'middle', c: RED });
+}
+
+/* ════════ 5. Tévhit: a gyök a szám fele? → becslés két szomszédos egész közé ════════ */
+const S5 = { n: 50, t0: 0, fast: false, sl: null };
+function reset5() { S5.n = num('csempék száma'); S5.t0 = 0; S5.fast = false; }
+function set5(v) { S5.n = v; S5.t0 = L.st; S5.fast = true; }
+function scene5(st) {
+  title(lab('kérdés 5'), 'kérdés 5', smooth(st / .5));
+  const n = S5.n, h = n / 2, rt = Math.sqrt(n), k = isqrt(n), r = n - k * k, t = st - S5.t0, A = smooth(st / .4);
+  const TL = S5.fast ? { claim: 0, tiles: 0, td: .3, sq: .1, lab: .3, ver: .4, right: .2 } : { claim: .3, tiles: .6, td: .9, sq: 1.5, lab: 2.3, ver: 2.7, right: 3.1 };
+  const ext = Math.max(h, k + (r > 0 ? 1 : 0)), u = Math.min(40, 560 / ext);
+  setGrid(110, 900, u);
+  // a „fele” oldalú négyzet: szaggatott cinóber keret, halvány rács
+  const qa = A * smooth((t - TL.sq) / .7), hs = h * U.out(clamp((t - TL.sq) / .7));
+  if (qa > .005) {
+    al(qa * .9); c.fillStyle = 'rgba(200,64,28,.07)'; c.fillRect(G.X(0), G.Y(hs), hs * u, hs * u);
+    gop(qa * .8); G.grid({ x0: 0, y0: 0, x1: hs, y1: hs, step: 1, c: 'rgba(200,64,28,.16)', w: 1 });
+    gop(qa); G.poly(sqPts(hs), { c: RED, w: 3, dash: [10, 7] });
+  }
+  // a valódi n csempe (hagymahéj) és a √n oldalú négyzet körvonala
+  const ta = A * smooth((t - TL.tiles) / .3), tc = n * clamp((t - TL.tiles) / TL.td);
+  for (let i = 0; i < Math.ceil(tc - 1e-6); i++) { const [x, y] = onion(i); tileAt(x, y, i < k * k ? 'sq' : 'rest', ta * clamp(tc - i)); }
+  const la = A * smooth((t - TL.lab) / .4);
+  gop(la); G.poly(sqPts(rt), { c: INK, w: 3 });
+  al(la); PN('fele négyzete', [fm(h * h)], 110, G.Y(Math.max(hs, rt)) - 34, { s: 24, w: 700, f: F.B, a: 'left', c: RED, bg: CARD, bd: RED, bw: 2.5, pad: 10 });
+  al(la); L.tx(fm(h), G.X(h / 2), G.Y(0) + 12, { s: 24, w: 700, f: F.M, a: 'center', b: 'top', c: RED });
+  const vx = G.X(Math.max(k + (r > 0 ? 1 : 0), rt)) + 16;
+  al(la); PN('a valódi', [n], vx, G.Y(rt / 2), { s: 24, w: 700, f: F.B, a: 'left', c: TEAL, bg: CARD, bd: TEAL, bw: 2.5, pad: 10 });
+  CK.s5 = { n, h, hh: h * h, drawn: Math.floor(tc + 1e-6) };
+  // fejléc: tévhit, az állítás áthúzva, ítélet
+  const ca = A * smooth((t - TL.claim) / .4);
+  al(ca); L.pill(lab('tévhit'), 110, 168, { k: 'tévhit', s: 22, w: 700, f: F.B, a: 'left', c: CARD, bg: BAD, pad: 8, ls: .06 });
+  const cs = '√' + n + ' = ' + fm(h) + ' ?', cw = MW(cs, { s: 40 });
+  al(ca); MT(cs, 236, 168, { s: 40, a: 'left', b: 'middle', c: INK });
+  const same = Math.abs(h - rt) < 1e-9, va = A * smooth((t - TL.ver) / .4);
+  if (!same) strike(230, 168, 242 + cw, smooth((t - TL.ver) / .35), A);
+  verdict(same ? 'véletlenül' : 'nem a fele', same, 236 + cw + 70, 168, va, { a: 'left', c: same ? OCHRE : BAD });
+  // jobb oldal: két szomszédos négyzetszám közé szorítjuk
+  const ra = A * smooth((t - TL.right) / .5), cx = 1040;
+  if (r === 0) {
+    al(ra); MT(n + ' = ' + k + '^2', cx, 320, { s: 46, a: 'center', b: 'middle', c: INK });
+    formula2('√' + n + ' = ', String(k), cx, 410, ra, { s: 46 });
+    verdict('négyzetszám jel', true, cx, 490, ra);
+  } else {
+    al(ra); MT(k * k + ' < ' + n + ' < ' + (k + 1) * (k + 1), cx, 320, { s: 46, a: 'center', b: 'middle', c: INK });
+    al(ra); MT(k + ' < √' + n + ' < ' + (k + 1), cx, 410, { s: 46, a: 'center', b: 'middle', c: RED });
+    al(ra); T('két egész közé', cx, 482, { s: 24, w: 600, f: F.B, a: 'center', b: 'middle', c: MUT, max: 540 });
+  }
+  // kettős számegyenes: fölötte a négyzetszám, alatta az oldal (a négyzetgyök)
+  const lo = Math.max(0, k - 1), x0 = 790, x1 = 1300, yl = 680, X = (v) => x0 + (v - lo) / 3 * (x1 - x0);
+  if (ra > .005) {
+    c.save(); al(ra); c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x0 - 10, yl); c.lineTo(x1 + 10, yl); c.stroke();
+    for (let j = lo; j <= lo + 3; j++) { c.beginPath(); c.moveTo(X(j), yl - 10); c.lineTo(X(j), yl + 10); c.stroke(); }
+    c.restore();
+    for (let j = lo; j <= lo + 3; j++) {
+      al(ra); L.tx(String(j * j), X(j), yl - 18, { s: 22, w: 700, f: F.M, a: 'center', b: 'bottom', c: INK });
+      al(ra); L.tx(String(j), X(j), yl + 18, { s: 22, w: 700, f: F.M, a: 'center', b: 'top', c: MUT });
+    }
+    al(ra); T('négyzetszámok skála', x0 - 10, yl - 70, { s: 22, w: 600, f: F.B, a: 'left', b: 'middle', c: INK });
+    al(ra); T('gyökök skála', x0 - 10, yl + 70, { s: 22, w: 600, f: F.B, a: 'left', b: 'middle', c: MUT });
+    const xm = X(rt);
+    c.save(); al(ra); c.fillStyle = RED; c.beginPath(); c.arc(xm, yl, 9, 0, TAU); c.fill(); c.strokeStyle = CARD; c.lineWidth = 2.5; c.stroke(); c.restore();
+    dashLine(xm, yl - 44, xm, yl - 64, RED, ra);
+    dashLine(xm, yl + 44, xm, yl + 72, RED, ra);
+    al(ra); L.pill(String(n), xm, yl - 84, { s: 24, w: 700, f: F.M, a: 'center', c: CARD, bg: RED, pad: 8 });
+    mpill(r === 0 ? '√' + n + ' = ' + k : '√' + n + ' ≈ ' + fm(rt), xm, yl + 100, ra, { s: 30, bd: RED, c: RED, pad: 10 });
+  }
+}
+
+/* ════════ 6. Hatvány: ismételt szorzás (2 hatványai duplázó csempékkel) ════════ */
+const S6 = { m0: 1, m1: 5, t0: .4, sl: null };
+const DT6 = .75;
+const v6 = (st) => S6.m0 + (S6.m1 - S6.m0) * clamp((st - S6.t0) / (Math.abs(S6.m1 - S6.m0) * DT6 || 1));
+const cols6 = (m) => 2 ** Math.ceil(m / 2), rows6 = (m) => 2 ** Math.floor(m / 2);
+const u6 = (m) => Math.min(60, 560 / cols6(m), 560 / rows6(m));
+let E6 = 5;
+function reset6() { S6.m0 = 1; S6.m1 = E6; S6.t0 = .4; }
+function set6(v) { S6.m0 = v6(L.st); S6.m1 = v; S6.t0 = L.st; }
+function scene6(st) {
+  title(lab('kérdés 6'), 'kérdés 6', smooth(st / .5));
+  const A = smooth(st / .4), v = Math.max(1, v6(st)), m = Math.max(1, Math.ceil(v - 1e-6)), f = clamp(v - (m - 1));
+  const b = m - 1, cb = cols6(b), rb = rows6(b), u = lerp(u6(b), u6(m), smooth(f));
+  setGrid(110, 900, u);
+  // az előző hatvány téglalapja + a másolata, amely mellécsúszik (páratlan kitevő: jobbra, páros: fölé)
+  block(0, 0, cb, rb, 'sq', A);
+  const right = m % 2 === 1, e = U.inOut(f), dx = right ? cb * e : 0, dy = right ? 0 : rb * e;
+  block(dx, dy, cb, rb, 'dup', A * smooth(f / .25));
+  gop(A * smooth((f - .8) / .2)); G.poly([[0, 0], [cols6(m), 0], [cols6(m), rows6(m)], [0, rows6(m)]], { c: INK, w: 3 });
+  const done = Math.abs(v - S6.m1) < 1e-6;
+  CK.s6 = { m, tiles: 2 * cb * rb, done };
+  // jobb oldal
+  const M = done ? S6.m1 : m, cx = 1040, val = 2 ** M;
+  formula2('2^' + M + ' = ', String(val), cx, 250, A, { s: 62 });
+  const fac = M <= 6 ? Array(M).fill('2').join(' · ') : '2 · 2 · 2 · … · 2';
+  al(A); MT(fac, cx, 345, { s: 38, a: 'center', b: 'middle', c: INK });
+  al(A); TN('tényező sablon', [M], cx, 400, { s: 24, w: 700, f: F.B, a: 'center', b: 'middle', c: MUT });
+  // tévhit: alap · kitevő – ugyanazon a rácson, szaggatott cinóber keretben (2 sor, M oszlop; M = 1-nél 1 · 2)
+  const ta = A * (done ? smooth((st - S6.t0 - Math.abs(S6.m1 - S6.m0) * DT6 - .2) / .5) : 0);
+  const tc = M === 1 ? 2 : M, tr = M === 1 ? 1 : 2, box = [[0, 0], [tc, 0], [tc, tr], [0, tr]];
+  if (ta > .005) {
+    gop(ta); G.poly(box, { c: null, fill: 'rgba(179,38,30,.22)' });
+    gop(ta); G.poly(box, { c: BAD, w: 4, dash: [10, 6] });
+  }
+  CK.s6.myth = tc * tr;
+  al(ta); L.pill(lab('tévhit'), 780, 510, { k: 'tévhit', s: 22, w: 700, f: F.B, a: 'left', c: CARD, bg: BAD, pad: 8, ls: .06 });
+  al(ta); T('alap szor kitevő', 900, 510, { s: 24, w: 700, f: F.B, a: 'left', b: 'middle', c: MUT });
+  c.save(); al(ta); c.setLineDash([10, 6]); c.strokeStyle = BAD; c.lineWidth = 4; c.fillStyle = 'rgba(179,38,30,.22)';
+  c.beginPath(); c.rect(1120, 494, 52, 32); c.fill(); c.stroke(); c.restore();
+  al(ta); MT('2 · ' + M + ' = ' + 2 * M, 1040, 585, { s: 40, a: 'center', b: 'middle', c: BAD });
+  const same = 2 ** M === 2 * M;
+  verdict(same ? 'véletlenül' : 'nem ugyanaz', same, 1040, 680, ta, { c: same ? OCHRE : BAD });
+  al(ta); MT(val + (same ? ' = ' : ' ≠ ') + 2 * M, 1040, 762, { s: 40, a: 'center', b: 'middle', c: same ? OCHRE : BAD });
+  if (M % 2 === 0) {
+    const pa = A * (done ? smooth((st - S6.t0 - Math.abs(S6.m1 - S6.m0) * DT6 - .6) / .5) : 0);
+    al(pa); T('páros kitevő', 1040, 880, { s: 26, w: 700, f: F.B, a: 'center', b: 'middle', c: TEAL });
+    al(pa); MT('2^' + M + ' = ' + 2 ** (M / 2) + '^2', 1040, 950, { s: 40, a: 'center', b: 'middle', c: TEAL });
+  }
+}
+
+/* ════════ 7. Mikor négyzetszám? – prímtényezők két egyforma csoportban ════════ */
+const PCOL = { 2: RED, 3: TEAL, 5: OCHRE, 7: MUT };
+const RW = {};
+function rodW(p) { if (!RW[p]) RW[p] = Math.max(56, Math.ceil(L.measure(String(p), { s: 28, w: 700, f: F.M }).w) + 24); return RW[p]; }
+function rod(p, x, y, a = 1, o = {}) {
+  if (a <= .004) return;
+  const col = PCOL[p], w = rodW(p), h = 46;
+  c.save(); al(a);
+  if (o.lift) { c.shadowColor = 'rgba(28,36,64,.25)'; c.shadowBlur = 14 * o.lift; c.shadowOffsetY = 6 * o.lift; }
+  c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, 9); c.fillStyle = col || CARD; c.fill(); c.shadowColor = 'transparent';
+  c.strokeStyle = col ? U.mix(col, '#000000', .3) : INK; c.lineWidth = 2.5; c.stroke();
+  if (o.ring) { c.strokeStyle = o.ring; c.lineWidth = 4; c.beginPath(); c.roundRect(x - w / 2 - 7, y - h / 2 - 7, w + 14, h + 14, 13); c.stroke(); }
+  c.restore();
+  al(a); L.tx(String(p), x, y + 1, { s: 28, w: 700, f: F.M, a: 'center', b: 'middle', c: col ? CARD : INK, qa: o.qa });
+}
+function rowLayout(list, x0, gap = 8) { let x = x0; const out = list.map((p) => { const w = rodW(p), r = { p, x: x + w / 2, w }; x += w + gap; return r; }); out.W = list.length ? x - gap - x0 : 0; return out; }
+function rowCentered(list, cx, gap = 8) { const r0 = rowLayout(list, 0, gap); return rowLayout(list, cx - r0.W / 2, gap); }
+const S7 = { n: 3600, t0: 0, fast: false, sl: null };
+function reset7() { S7.n = num('vizsgált szám'); S7.t0 = 0; S7.fast = false; }
+function set7(v) { S7.n = v; S7.t0 = L.st; S7.fast = true; }
+function plan7(n) {
+  const fs = factor(n), gs = groupsOf(fs), side = [], odd = [];
+  gs.forEach((g) => { for (let i = 0; i < Math.floor(g.k / 2); i++) side.push(g.p); if (g.k % 2) odd.push(g.p); });
+  return { fs, gs, side, odd, sq: odd.length === 0, root: prod(side) };
+}
+function scene7(st) {
+  title(lab('kérdés 7'), 'kérdés 7', smooth(st / .5));
+  const n = S7.n, P = plan7(n), t = st - S7.t0, A = smooth(st / .4);
+  const TL = S7.fast ? { rows: 0, fly: .1, stg: .03, fd: .45, sq: .5, chk: .4, ver: .7 } : { rows: .3, fly: 1.1, stg: .12, fd: .7, sq: 2.5, chk: 2.8, ver: 3.4 };
+  // képlet és a rudak kezdő sora
+  const one = P.fs.length === 1;   // prím: nincs mit felbontani
+  al(A * smooth((t - TL.rows) / .4)); MT(one ? String(n) : n + ' = ' + powStr(P.fs), 680, 168, { s: 46, a: 'center', b: 'middle', c: INK, max: 1200 });
+  const top = rowCentered(P.fs, 680, 18), yT = 262;
+  // célhelyek: pár → alsó sor + bal oszlop; pár nélküli → marad fent
+  const SQ = { x: 250, y: 380, s: 360 }, bot = rowCentered(P.side, SQ.x + SQ.s / 2), yB = SQ.y + SQ.s + 46;
+  const xLc = 180, nL = P.side.length, yL = (i) => SQ.y + SQ.s / 2 - (nL - 1) * 27 + i * 54;
+  const used = new Map(); let bi = 0, li = 0, fi = 0;
+  const tgt = top.map((r) => {
+    const u = used.get(r.p) || 0; used.set(r.p, u + 1);
+    const g = P.gs.find((q) => q.p === r.p), paired = u < g.k - (g.k % 2);
+    if (!paired) return { odd: true, q: [r.x, yT] };
+    return u % 2 === 0 ? { q: [bot[bi++].x, yB] } : { q: [xLc, yL(li++)] };
+  });
+  // a négyzet (ha négyzetszám) vagy szaggatott keret
+  const qa = A * smooth((t - TL.sq) / .5);
+  if (P.sq) {
+    al(qa); c.fillStyle = U.rgba(TEAL, .14); c.fillRect(SQ.x, SQ.y, SQ.s, SQ.s);
+    if (P.root <= 80) { setGrid(SQ.x, SQ.y + SQ.s, SQ.s / P.root); gop(qa * .9); G.grid({ x0: 0, y0: 0, x1: P.root, y1: P.root, step: 1, c: 'rgba(10,111,134,.22)', w: 1 }); }
+    c.save(); al(qa); c.strokeStyle = INK; c.lineWidth = 3.5; c.strokeRect(SQ.x, SQ.y, SQ.s, SQ.s); c.restore();
+    al(qa); mpill(String(n), SQ.x + SQ.s / 2, SQ.y + SQ.s / 2, qa, { s: 34 });
+  } else {
+    c.save(); al(qa); c.setLineDash([10, 8]); c.strokeStyle = MUT; c.lineWidth = 3; c.strokeRect(SQ.x, SQ.y, SQ.s, SQ.s); c.restore();
+    al(qa); T('nincs egész oldal', SQ.x + SQ.s / 2, SQ.y + SQ.s / 2, { s: 26, w: 700, f: F.B, a: 'center', b: 'middle', c: MUT });
+  }
+  let flown = [];
+  top.forEach((r, i) => {
+    const T0 = tgt[i], tf = TL.fly + i * TL.stg, u = T0.odd ? 0 : clamp((t - tf) / TL.fd);
+    rod(r.p, r.x, yT, A * smooth((t - TL.rows) / .4) * (u > 0 ? .22 : 1), { qa: u <= 0, ring: T0.odd && t >= TL.sq ? BAD : null });
+    if (u <= 0) return;
+    const [x, y] = fly([r.x, yT], T0.q, u, 50);
+    rod(r.p, x, y, A, { lift: u < 1 ? Math.sin(Math.PI * u) : 0, qa: u >= 1 });
+    if (u >= 1) flown.push(r.p);
+  });
+  if (P.odd.length) {
+    const xs = top.filter((r, i) => tgt[i].odd).map((r) => r.x);
+    al(A * smooth((t - TL.sq) / .4)); T('pár nélkül', (Math.min(...xs) + Math.max(...xs)) / 2, yT + 52, { s: 22, w: 700, f: F.B, a: 'center', b: 'middle', c: BAD });
+  }
+  if (P.sq && P.side.length) {
+    const ea = A * smooth((t - TL.sq - .2) / .4), xe = bot[bot.length - 1].x + bot[bot.length - 1].w / 2 + 14;
+    al(ea); T('oldal felirat', bot[0].x - bot[0].w / 2 - 14, yB, { s: 24, w: 700, f: F.B, a: 'right', b: 'middle', c: MUT });
+    al(ea); T('oldal felirat', xLc, yL(0) - 48, { s: 24, w: 700, f: F.B, a: 'center', b: 'middle', c: MUT });
+    al(ea); MT('= ' + P.root, xe, yB, { s: 32, a: 'left', b: 'middle', c: RED });
+  }
+  CK.s7 = { n, sq: P.sq, root: P.root, side: P.side.slice(), odd: P.odd.slice() };
+  // jobb oszlop: kitevők párossága
+  const xg = 760;
+  P.gs.forEach((g, i) => {
+    const y = 360 + i * 66, ga = A * smooth((t - TL.chk - i * .15) / .4);
+    al(ga); MT(g.p + '^' + g.k, xg, y, { s: 40, a: 'left', b: 'middle', c: PCOL[g.p] || INK });
+    al(ga); mark(g.k % 2 === 0, 930, y, 28);
+    al(ga); T(g.k % 2 ? 'páratlan kitevő jel' : 'páros kitevő jel', 965, y, { s: 24, w: 700, f: F.B, a: 'left', b: 'middle', c: g.k % 2 ? BAD : GOOD });
+  });
+  const va = A * smooth((t - TL.ver) / .4), yv = 360 + P.gs.length * 66 + 40;
+  verdict(P.sq ? 'négyzetszám jel' : 'nem négyzetszám jel', P.sq, 1020, yv, va);
+  if (P.sq) {
+    const s1 = '√' + n + ' = ' + (P.side.length > 1 ? powStr(P.side) + ' = ' : '');
+    formula2(s1, String(P.root), 1020, yv + 100, va, { s: 40 });
+  }
+}
+
+/* ════════ 8. Hatvány a mértékegységben és a helyi értékben ════════ */
+const S8 = { N: 347, t0: 0, sl: null };
+function reset8() { S8.N = num('helyiérték-példa'); S8.t0 = 0; }
+function set8(v) { S8.N = v; S8.t0 = L.st; }
+function flat(x, y, u, a) {   // 10 × 10-es lap (bal felső sarok x, y)
+  setGrid(x, y + 10 * u, u); block(0, 0, 10, 10, 'sq', a);
+  gop(a); G.poly(sqPts(10), { c: U.mix(TEAL, '#000000', .2), w: 2.5 });
+}
+function scene8(st) {
+  title(lab('kérdés 8'), 'kérdés 8', smooth(st / .5));
+  const A = smooth(st / .4), a1 = A * smooth((st - .3) / .5), a2 = A * smooth((st - 1) / .5), a3 = A * smooth((st - 1.6) / .5);
+  // 1 m² = 10 × 10 dm², ebből egy dm² nagyítva: 10 × 10 cm²
+  const MX = 110, MY = 160, MS = 360;
+  setGrid(MX, MY + MS, MS / 10);
+  al(a1); c.fillStyle = U.rgba(TEAL, .1); c.fillRect(MX, MY, MS, MS);
+  gop(a1); G.grid({ x0: 0, y0: 0, x1: 10, y1: 10, step: 1, c: 'rgba(28,36,64,.28)', w: 1.5 });
+  gop(a1); G.poly(sqPts(10), { c: INK, w: 3.5 });
+  al(a1); T('méter oldal', MX + MS / 2, MY + MS + 30, { s: 24, w: 700, f: F.B, a: 'center', b: 'middle', c: INK });
+  const cx0 = MX + MS - MS / 10, cy0 = MY, cs = MS / 10, IX = 580, IY = 160, IS = 240;
+  c.save(); al(a2); c.strokeStyle = RED; c.lineWidth = 3.5; c.strokeRect(cx0, cy0, cs, cs); c.restore();
+  dashLine(cx0 + cs, cy0, IX, IY, RED, a2 * .8); dashLine(cx0 + cs, cy0 + cs, IX, IY + IS, RED, a2 * .8);
+  al(a2); c.fillStyle = CARD; c.fillRect(IX, IY, IS, IS);
+  setGrid(IX, IY + IS, IS / 10); gop(a2); G.grid({ x0: 0, y0: 0, x1: 10, y1: 10, step: 1, c: 'rgba(200,64,28,.4)', w: 1.5 });
+  gop(a2); G.poly(sqPts(10), { c: RED, w: 3.5 });
+  al(a2); T('dm nagyító', IX + IS / 2, IY + IS + 30, { s: 24, w: 700, f: F.B, a: 'center', b: 'middle', c: RED });
+  const fx = 870;
+  al(a3); MT('1 m^2 = 100 · 100 cm^2', fx, 210, { s: 38, a: 'left', b: 'middle', c: INK, max: 450 });
+  al(a3); MT('= 10^4 cm^2', fx, 290, { s: 38, a: 'left', b: 'middle', c: INK });
+  formula2('= ', U.fmt(num('egy négyzetméter')) + ' cm²', fx, 370, a3, { s: 38, a: 'left' });
+  // helyiérték-kockák
+  const N = S8.N, hD = Math.floor(N / 100), tD = Math.floor(N / 10) % 10, oD = N % 10, ba = A * smooth((st - 2) / .5) * smooth((st - S8.t0) / .3);
+  // százas lap = 10 · 10 kis négyzet (két sorban, legfeljebb 5-5), tízes rúd = 10 · 1, egyes = 1 kis négyzet
+  const yC = 610, u = 10, yTop = 690, XH = 110, XT = 720, XO = 1000;
+  al(A * smooth((st - 2) / .5));
+  T('százasok', XH + 270, yC, { s: 24, w: 700, f: F.B, a: 'center', b: 'middle', c: INK });
+  T('tízesek', XT + 72, yC, { s: 24, w: 700, f: F.B, a: 'center', b: 'middle', c: INK });
+  T('egyesek', XO + 40, yC, { s: 24, w: 700, f: F.B, a: 'center', b: 'middle', c: INK });
+  MT('10^2', XH + 270, yC + 46, { s: 36, a: 'center', b: 'middle', c: TEAL });
+  MT('10', XT + 72, yC + 46, { s: 36, a: 'center', b: 'middle', c: TEAL });
+  MT('1', XO + 40, yC + 46, { s: 36, a: 'center', b: 'middle', c: TEAL });
+  let cnt = 0;
+  for (let i = 0; i < hD; i++) { flat(XH + (i % 5) * 110, yTop + Math.floor(i / 5) * 110, u, ba); cnt += 100; }
+  for (let i = 0; i < tD; i++) { setGrid(XT + i * 16, yTop + 100, u); block(0, 0, 1, 10, 'sq', ba); cnt += 10; }
+  for (let i = 0; i < oD; i++) { setGrid(XO + (i % 5) * 16, yTop + 100 - Math.floor(i / 5) * 16, u); tileAt(0, 0, 'sq', ba); cnt++; }
+  CK.s8 = { N, blocks: cnt };
+  formula2(N + ' = ' + hD + ' · 10^2 + ' + tD + ' · 10 + ' + oD, '', 680, 975, ba, { s: 44 });
+}
+
+/* ════════ 9. Összefoglalás ════════ */
+function card(x, y, w, h, k, a) {
+  c.save(); al(a); c.beginPath(); c.roundRect(x, y, w, h, 16); c.fillStyle = CARD; c.fill(); c.strokeStyle = 'rgba(28,36,64,.16)'; c.lineWidth = 2; c.stroke(); c.restore();
+  al(a); T(k, x + 28, y + 40, { s: 26, w: 700, f: F.B, a: 'left', b: 'middle', c: RED });
+}
+function scene9(st) {
+  title(lab('kérdés 9'), 'kérdés 9', smooth(st / .5));
+  const A = smooth(st / .4), a = (i) => A * smooth((st - .2 - i * .25) / .5);
+  const n = num('csempék száma'), k = isqrt(n), ar = num('négyzet területe'), rt = isqrt(ar), N7 = num('vizsgált szám');
+  const hp = L.dat('vizsgált hatvány'), E = E6;
+  card(60, 150, 600, 390, 'kártya négyzetszám', a(0));
+  setGrid(100, 500, 46);
+  for (let j = 1; j <= 4; j++) for (let q = 0; q < 2 * j - 1; q++) { const [x, y] = onion((j - 1) * (j - 1) + q); tileAt(x, y, j === 4 ? 'nw' : j % 2 ? 'b1' : 'b0', a(0)); }
+  al(a(0)); MT('1 + 3 + 5 + 7', 330, 360, { s: 34, a: 'left', b: 'middle', c: INK });
+  formula2('= 4^2 = ', '16', 330, 440, a(0), { s: 38, a: 'left' });
+  card(700, 150, 600, 390, 'kártya gyök', a(1));
+  al(a(1)); MT(rt + '^2 = ' + ar, 1000, 290, { s: 46, a: 'center', b: 'middle', c: INK });
+  al(a(1)); MT('⇕', 1000, 360, { s: 40, a: 'center', b: 'middle', c: MUT });
+  formula2('√' + ar + ' = ', String(rt), 1000, 430, a(1), { s: 46 });
+  card(60, 580, 600, 390, 'kártya becslés', a(2));
+  if (n > k * k) {
+    al(a(2)); MT(k * k + ' < ' + n + ' < ' + (k + 1) * (k + 1), 360, 730, { s: 44, a: 'center', b: 'middle', c: INK });
+    al(a(2)); MT(k + ' < √' + n + ' < ' + (k + 1), 360, 830, { s: 44, a: 'center', b: 'middle', c: RED });
+  } else {
+    al(a(2)); MT(n + ' = ' + k + '^2', 360, 730, { s: 44, a: 'center', b: 'middle', c: INK });
+    al(a(2)); MT('√' + n + ' = ' + k, 360, 830, { s: 44, a: 'center', b: 'middle', c: RED });
+  }
+  card(700, 580, 600, 390, 'kártya hatvány', a(3));
+  formula2('2^' + E + ' = ', String(2 ** E), 1000, 690, a(3), { s: 42 });
+  al(a(3)); MT('≠ 2 · ' + E + ' = ' + 2 * E, 1000, 748, { s: 30, a: 'center', b: 'middle', c: BAD });
+  const P = plan7(N7);
+  al(a(3)); MT(N7 + ' = ' + powStr(P.fs), 1000, 822, { s: 38, a: 'center', b: 'middle', c: INK, max: 540 });
+  if (P.sq) formula2('√' + N7 + ' = ', String(P.root), 1000, 902, a(3), { s: 38 });
+  CK.s9 = { hp: hp && hp.s };
+}
+
+const SCENES = [scene1, scene2, scene3, scene4, scene5, scene6, scene7, scene8, scene9];
+
+/* ── önellenőrzés (L.checks: a QA minden képnél futtatja) ── */
+function checks() {
+  const out = [];
+  // a hagymahéj-sorrend: az első k² csempe pontosan a k oldalú négyzet
+  for (const k of [1, 5, 7, 14]) {
+    const set = new Set(); for (let i = 0; i < k * k; i++) set.add(onion(i).join(','));
+    let ok = set.size === k * k; set.forEach((s) => { const [x, y] = s.split(',').map(Number); if (x >= k || y >= k) ok = false; });
+    out.push({ name: 'hagymahéj: az első ' + k * k + ' csempe a ' + k + ' oldalú négyzet', ok, got: set.size, want: k * k });
+  }
+  if (CK.s1 && CK.s1.done) out.push({ name: '1. lépés: minden csempe a helyén', ok: CK.s1.landed === CK.s1.n, got: CK.s1.landed, want: CK.s1.n });
+  if (CK.s2 && CK.s2.done) out.push({ name: '2. lépés: négyzet + maradék = n', ok: CK.s2.nsq === CK.s2.k * CK.s2.k && CK.s2.nre === CK.s2.r && CK.s2.r <= 2 * CK.s2.k, got: [CK.s2.nsq, CK.s2.nre], want: [CK.s2.k * CK.s2.k, CK.s2.r] });
+  if (CK.s3 && CK.s3.done) out.push({ name: '3. lépés: a rétegek összege m²', ok: CK.s3.total === CK.s3.m * CK.s3.m, got: CK.s3.total, want: CK.s3.m * CK.s3.m });
+  if (CK.s4 && CK.s4.done) out.push({ name: '4. lépés: a² csempe, a leszámolt oldal', ok: CK.s4.drawn === CK.s4.area && CK.s4.ticks === CK.s4.a && CK.s4.a * CK.s4.a === CK.s4.area, got: [CK.s4.drawn, CK.s4.ticks], want: [CK.s4.area, CK.s4.a] });
+  if (CK.s6 && CK.s6.done) out.push({ name: '6. lépés: a csempék száma 2^m', ok: CK.s6.tiles === 2 ** CK.s6.m, got: CK.s6.tiles, want: 2 ** CK.s6.m },
+    { name: '6. lépés: a tévhit kerete 2 · m csempe', ok: CK.s6.myth === 2 * CK.s6.m, got: CK.s6.myth, want: 2 * CK.s6.m });
+  if (CK.s7) out.push({ name: '7. lépés: oldal² = n (négyzetszámnál)', ok: !CK.s7.sq || CK.s7.root * CK.s7.root === CK.s7.n, got: CK.s7.root * CK.s7.root, want: CK.s7.n },
+    { name: '7. lépés: oldal² · pár nélküliek = n', ok: CK.s7.root * CK.s7.root * prod(CK.s7.odd) === CK.s7.n, got: CK.s7.root * CK.s7.root * prod(CK.s7.odd), want: CK.s7.n });
+  if (CK.s8) out.push({ name: '8. lépés: a kockák értéke = a szám', ok: CK.s8.blocks === CK.s8.N, got: CK.s8.blocks, want: CK.s8.N });
+  return out;
+}
+
+/* ── kifejezésfa → hatvány alapja és kitevője (a „vizsgált hatvány” adatból) ── */
+function powParts(tree) {
+  const t = Array.isArray(tree) && tree.length === 1 ? tree[0] : tree;
+  if (Array.isArray(t) && t[0] === '^') return { b: MatText.evalExpr(t[1]), e: MatText.evalExpr(t[2]) };
+  return null;
+}
+function treeLeaves(t, out = []) { if (Array.isArray(t)) { if (t[0] === '^') { out.push(['^', MatText.evalExpr(t[1]), MatText.evalExpr(t[2])]); return out; } t.slice(1).forEach((x) => treeLeaves(x, out)); } else if (typeof t === 'number' || /^\d+$/.test(String(t))) out.push(['n', +t]); return out; }
+
+/* a nyugalmi idők a .md adataiból */
+const D0 = (k) => window.LESSON_CONTENT.data[k].v;
+const N0 = D0('csempék száma'), K0 = isqrt(N0);
+const SET2 = .3 + dur2(0, N0) + 1.3, SET3 = .4 + K0 * LT + 1.2, SET4 = .3 + dur4(0, D0('négyzet területe')) + 1.2 + isqrt(D0('négyzet területe')) * .06 + .9;
+
+L = Lesson.create({
+  content: window.LESSON_CONTENT,
+  home: false,
+  resetCtx: true,
+  steps: [
+    { settle: 2.5, enter() { reset1(); },
+      controls(L) {
+        L.button(lab('igen gomb'), () => guess1(true), 'igen gomb');
+        L.button(lab('nem gomb'), () => guess1(false), 'nem gomb');
+        S1.row = L.controlsEl.lastElementChild;
+      } },
+    { settle: SET2, enter() { reset2(); },
+      controls(L) { S2.sl = L.slider({ label: lab('csempe csúszka'), k: 'csempe csúszka', min: 1, max: 200, step: 1, value: num('csempék száma'), format: String, onInput: (v) => set2(v) }); } },
+    { settle: SET3, enter() { reset3(); },
+      controls(L) { S3.sl = L.slider({ label: lab('réteg csúszka'), k: 'réteg csúszka', min: 1, max: 12, step: 1, value: isqrt(num('csempék száma')), format: String, onInput: (v) => set3(v) }); } },
+    { settle: SET4, enter() { reset4(); },
+      controls(L) { S4.sl = L.slider({ label: lab('oldal csúszka'), k: 'oldal csúszka', min: 1, max: 15, step: 1, value: isqrt(num('négyzet területe')), format: String, onInput: (v) => set4(v) }); } },
+    { settle: 4.6, enter() { reset5(); },
+      controls(L) { S5.sl = L.slider({ label: lab('becslés csúszka'), k: 'becslés csúszka', min: 2, max: 200, step: 1, value: num('csempék száma'), format: String, onInput: (v) => set5(v) }); } },
+    { settle: 4.6, enter() { reset6(); },
+      controls(L) { S6.sl = L.slider({ label: lab('kitevő csúszka'), k: 'kitevő csúszka', min: 1, max: 10, step: 1, value: E6, format: String, onInput: (v) => set6(v) }); } },
+    { settle: 4.4, enter() { reset7(); },
+      controls(L) { S7.sl = L.slider({ label: lab('szám csúszka'), k: 'szám csúszka', min: 2, max: 3600, step: 1, value: num('vizsgált szám'), format: String, onInput: (v) => set7(v) }); } },
+    { settle: 3.2, enter() { reset8(); },
+      controls(L) { S8.sl = L.slider({ label: lab('helyiérték csúszka'), k: 'helyiérték csúszka', min: 1, max: 999, step: 1, value: num('helyiérték-példa'), format: String, onInput: (v) => set8(v) }); } },
+    { settle: 2.2, enter() {} },
+  ],
+  init(Lx) {
+    L = Lx; c = L.ctx;
+    G = MatGeo.create(L, { origin: [0, 0], unit: 40, yUp: true });
+    P1 = plan1(num('csempék száma'));
+    // a .md eredményei ↔ a lecke számolása
+    const n = num('csempék száma'), k = isqrt(n);
+    MatText.check(L, 'legnagyobb négyzet oldala', k);
+    MatText.check(L, 'a legnagyobb négyzet', k * k);
+    MatText.check(L, 'kimaradó csempék', n - k * k);
+    const ar = num('négyzet területe');
+    if (isqrt(ar) ** 2 !== ar) errBar(`Ellenőrzés: a „négyzet területe” (${ar}) nem négyzetszám – a 4. lépéshez négyzetszám kell.`);
+    const gy = L.dat('vizsgált gyök').tree;
+    MatText.check(L, 'a gyök értéke', Math.sqrt(ar));
+    if (Math.abs(MatText.evalExpr(gy) - Math.sqrt(ar)) > 1e-9) errBar(`Ellenőrzés: a „vizsgált gyök” nem a „négyzet területe” (${ar}) négyzetgyöke.`);
+    const big = num('nagy négyzetszám');
+    if (isqrt(big) ** 2 !== big) errBar(`Ellenőrzés: a „nagy négyzetszám” (${big}) nem négyzetszám.`);
+    MatText.check(L, 'felezett oldal', n / 2);
+    MatText.check(L, 'a felezett oldal négyzete', (n / 2) ** 2);
+    MatText.check(L, 'a gyök közelítő értéke', Math.round(Math.sqrt(n) * 100) / 100, 1e-9);
+    const pp = powParts(L.dat('vizsgált hatvány').tree);
+    if (!pp || pp.b !== 2 || !(pp.e >= 1 && pp.e <= 10 && Number.isInteger(pp.e))) errBar('Ellenőrzés: a „vizsgált hatvány” 2^n alakú legyen, 1 ≤ n ≤ 10 (a lecke a 2 hatványait rajzolja).');
+    else E6 = pp.e;
+    MatText.check(L, 'a hatvány értéke', 2 ** E6);
+    const n7 = num('vizsgált szám'), P7 = plan7(n7), ft = L.dat('vizsgált szám felbontása').tree;
+    if (Math.abs(MatText.evalExpr(ft) - n7) > 1e-9) errBar(`Ellenőrzés: a „vizsgált szám felbontása” értéke ${MatText.evalExpr(ft)}, nem ${n7}.`);
+    const lv = treeLeaves(ft), bases = lv.map((x) => (x[0] === '^' ? x[1] : x[1]));
+    if (!bases.every(isPrime)) errBar('Ellenőrzés: a „vizsgált szám felbontása” csak prímek hatványaiból álljon.');
+    if (!P7.sq) errBar(`Ellenőrzés: a „vizsgált szám” (${n7}) nem négyzetszám – a 7. lépés szövege négyzetszámot vár.`);
+    MatText.check(L, 'a vizsgált szám gyöke', P7.root);
+    MatText.check(L, 'egy négyzetméter', 100 * 100);
+    L.checks = checks;
+  },
+  draw(Lx) {
+    L = Lx; c = L.ctx; GA = 1; background();
+    const sp = L.sp;
+    if (L.step >= 0) sT[L.step] = L.st;
+    for (let i = 0; i < SCENES.length; i++) {
+      const w = clamp(1 - Math.abs(sp - i) * 2); if (w <= .005) continue;
+      GA = w; c.save(); SCENES[i](sT[i] == null ? 0 : sT[i], L.step === i); c.restore();
+    }
+    c.globalAlpha = 1;
+  },
+});
+
+/* QA: szélső állapotok (tools/qa_lesson.py --states; kulcs: lépés 1-től) */
+const fire = (s, v) => s.set(v, { fire: true });
+window.__qaStates = {
+  1: [{ name: 'tipp-nem', set() { guess1(false); S1.gt = -30; } },
+      { name: 'tipp-igen', set() { guess1(true); S1.gt = -30; } },
+      { name: 'repul', set() { guess1(false); S1.gt = L.st - 1.3; } }],
+  2: [{ name: 'n1', set() { fire(S2.sl, 1); S2.t0 = -30; } },
+      { name: 'n200', set() { fire(S2.sl, 200); S2.t0 = -30; } },
+      { name: 'n196', set() { fire(S2.sl, 196); S2.t0 = -30; } },
+      { name: 'n63', set() { fire(S2.sl, 63); S2.t0 = -30; } },
+      { name: 'n2', set() { fire(S2.sl, 2); S2.t0 = -30; } },
+      { name: 'epul', st: 1.0 }],
+  3: [{ name: 'm1', set() { fire(S3.sl, 1); S3.t0 = -30; } },
+      { name: 'm12', set() { fire(S3.sl, 12); S3.t0 = -30; } },
+      { name: 'm6', set() { fire(S3.sl, 6); S3.t0 = -30; } },
+      { name: 'epul', st: 2.0 }],
+  4: [{ name: 'a1', set() { fire(S4.sl, 1); S4.t0 = -30; } },
+      { name: 'a15', set() { fire(S4.sl, 15); S4.t0 = -30; } },
+      { name: 'a6', set() { fire(S4.sl, 6); S4.t0 = -30; } }],
+  5: [{ name: 'n4', set() { fire(S5.sl, 4); S5.t0 = -30; } },
+      { name: 'n2', set() { fire(S5.sl, 2); S5.t0 = -30; } },
+      { name: 'n200', set() { fire(S5.sl, 200); S5.t0 = -30; } },
+      { name: 'n49', set() { fire(S5.sl, 49); S5.t0 = -30; } },
+      { name: 'n10', set() { fire(S5.sl, 10); S5.t0 = -30; } },
+      { name: 'n99', set() { fire(S5.sl, 99); S5.t0 = -30; } }],
+  6: [{ name: 'e1', set() { fire(S6.sl, 1); S6.t0 = -30; } },
+      { name: 'e2', set() { fire(S6.sl, 2); S6.t0 = -30; } },
+      { name: 'e10', set() { fire(S6.sl, 10); S6.t0 = -30; } },
+      { name: 'e7', set() { fire(S6.sl, 7); S6.t0 = -30; } },
+      { name: 'dupla', st: 1.5 }],
+  7: [{ name: 'n2', set() { fire(S7.sl, 2); S7.t0 = -30; } },
+      { name: 'n2048', set() { fire(S7.sl, 2048); S7.t0 = -30; } },
+      { name: 'n1024', set() { fire(S7.sl, 1024); S7.t0 = -30; } },
+      { name: 'n2310', set() { fire(S7.sl, 2310); S7.t0 = -30; } },
+      { name: 'n3593', set() { fire(S7.sl, 3593); S7.t0 = -30; } },
+      { name: 'n4', set() { fire(S7.sl, 4); S7.t0 = -30; } },
+      { name: 'n3528', set() { fire(S7.sl, 3528); S7.t0 = -30; } },
+      { name: 'repul', st: 1.7 }],
+  8: [{ name: 'N999', set() { fire(S8.sl, 999); S8.t0 = -30; } },
+      { name: 'N1', set() { fire(S8.sl, 1); S8.t0 = -30; } },
+      { name: 'N905', set() { fire(S8.sl, 905); S8.t0 = -30; } }],
+};
+})();
+</script>
+</body>
+</html>

@@ -18,6 +18,7 @@ A sorozat 2026-12-02-én indult, a heti keret resetje előtti maradékból.
 | T5 | 01-tizedes-tortek | 29 p 24 mp | kimenet 128 674; cache-írás 333 278; cache-olvasás 12 159 026 | kész: 8 lépés, QA hibátlan (--states, --det, ugrópróba); MatLine, MatVenn bájtra azonosan |
 | T6 | 02-kerek-asztal | 29 p 42 mp | kimenet 123 585; cache-írás 518 688; cache-olvasás 15 474 255 | kész: 9 lépés, QA hibátlan (--states --det, ugrópróba); MatGraf, MatLogic bájtra azonosan |
 | T7 | 12-hasab-terfogat | 32 p 37 mp | kimenet 136 874; cache-írás 606 341; cache-olvasás 7 520 607 | kész: 10 lépés, QA hibátlan (--states, ugrópróba); Mat3D bájtra azonosan |
+| T8 | 04-negyzetgyok | 31 p 18 mp | kimenet 129 675; cache-írás 427 430; cache-olvasás 12 590 822 | kész: 9 lépés, QA hibátlan (--states); MatGeo bájtra azonosan |
 
 ## Leckék
 
@@ -29,3 +30,4 @@ A sorozat 2026-12-02-én indult, a heti keret resetje előtti maradékból.
 | 01-tizedes-tortek | 8 | 29 perc, kimenet ~129 ezer | 0 JS-hiba, 0 túlcsordulás | a 3. lépés (maradékóra) képe átnézve; az 1/7 maradékai (1, 3, 2, 6, 4, 5) és a szakaszhosszak (1/3: 1, 1/11: 2, 1/13: 6, 1/17: 16, 1/19: 18) utánaszámolva | a „már volt” pillanat két kattintást kér; az összefoglalóban ✗ jelöli a „nem véges”-t; a külső halmaz „a számegyenes pontjai” (ℝ nincs a 7–8-as tantervben); intervallum-adattípus hiányzik a szerződésből |
 | 02-kerek-asztal | 9 | 30 perc, kimenet ~124 ezer | 0 JS-hiba, 0 túlcsordulás | számok utánaszámolva: padon 4! = 24, kerek asztalnál (n − 1)!: 2/6/24/120; golyók 2+2 → 6, 3+2 → 10; rácsutak 20 és 35 | a tükörképes ültetés különbözőnek számít (a panel kimondja); a nevek kézzel szerepelnek a panelszövegben; a 3. lépés forgatása 5 főnél menet közben zsúfolt; a brief ellentmondása (kézfogás) miatt kézfogásos feladat nincs |
 | 12-hasab-terfogat | 10 | 33 perc, kimenet ~137 ezer | 0 JS-hiba, 0 túlcsordulás | a 7. lépés (gúla → hasáb háromszori áttöltése, 12 l → 36 l) képe átnézve; a „mérés” bélyeg jelzi, hogy itt nem bizonyítás van | 10 lépés a 8–9 helyett; a gúla térfogata a tervben nem tananyag, kitekintésként, méréssel szerepel; a doboz- és kártyapakli-adatok kitaláltak; a Föld tökéletes gömbként |
+| 04-negyzetgyok | 9 | 31 perc, kimenet ~130 ezer | 0 JS-hiba, 0 túlcsordulás | az 5. lépés (tévhit: √50 ≠ 25; 49 < 50 < 64 → 7 < √50 < 8, √50 ≈ 7,07) képe átnézve; 3600 = 2⁴ · 3² · 5² | a 7,07 számológépes érték; a 3. lépés (L-rétegek, 2n − 1) átfed az 5–6/12-vel; a 8. lépésben kicsik az egyesek kockái; a brief „szám ≤ 1000” és 3600-as példája ellentmondott (csúszka 2–3600) |
