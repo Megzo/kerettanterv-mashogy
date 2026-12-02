@@ -918,3 +918,30 @@ fejezet** együtt érvényesek – ahol ez a fejezet mást mond, ez az irányad�
   és legalább két nézőpont; [ ] vallási tartalom leíró keretben; [ ] szó szerinti idézetnél a fordító is rendben (saját
   fordítás vagy † ≤ 1955); [ ] minden kézi sokszög „vázlatos”, dátumozott, töréspontjai kommentezve, két atlasz a `.md`-ben;
   [ ] a modulblokkok md5-je egyezik a terv 4.1 táblájával (vagy az eltérés a metrikasorban).
+
+## 22. Matematika-kiegészítés (7–8. évfolyam)
+
+Matematikaleckénél a 7–8. évfolyamon a fenti szabályok és a **12. fejezet** (Matematika) együtt érvényesek; a *(5–6)*
+jelű pontok (pl. „Tippelj előbb!”) itt is, a *(9–10)* jelűek nem kötelezők. **Kötelező olvasmány:**
+`pilot/matematika-7-8/terv.md` – a saját briefed (3. fejezet), a szerkesztői elvek (4.) és a modultábla (5.1).
+
+- **Mappa, fejléc:** `leckek/matematika-7-8/NN-slug.{html,md,content.js}`; metaadat-sor:
+  `tantárgy: Matematika · évfolyam: 7–8. · témakör: N. <a kerettanterv témakörének címe>`.
+  Spec: `"math": true`, **`"maxWords": 50`** (cél 35–45 szó); ≤ 10 lépés, cél 8–9.
+- **Korosztály (13–14 év):** konkrét helyzetből általános szabály, a végén betűvel is, ha a tanterv kéri. Formális
+  bizonyítás nem cél, de a „miért” néhány lépéses érveléssel elhangzik; ami csak mérés vagy kísérlet, „mérés”
+  bélyeget kap, és a panel megmondja, hol bizonyítják majd. Minden leckében „Tippelj előbb!” pillanat és tévhit-lépés.
+- **Ne ismételd:** a brief „Ne ismételd” sorában felsorolt 5–6-os és 9–10-es kulcsvizuál nem jöhet újra (pl. a 10-es
+  Pitagorasz-lecke nem bizonyít átdarabolással, a 03-as nem hozza a kabócákat).
+- **Modulok – átvétel:** minden `Mat…` modult a terv 5.1 táblájában megadott **forrásleckéből** másolj, a
+  `/* ── MODUL: … ── */` sortól a `/* ── MODUL VÉGE ── */` sorig, bájtra azonosan (ellenőrzés: `diff`); a függőséget
+  (pl. MatCon előtt MatGeo és MatSzerk) előbb. A blokkot nem szerkeszted; ami hiányzik, a lecke saját kódja pótolja,
+  és a jelentés megnevezi.
+- **Új modul** csak a két kijelölt: **MatTiles** (gazda: `06-gondoltam-egy-szamot`) és **MatEdeny** (gazda:
+  `08-grafikon-vaza`), a 16. fejezet szerinti blokkban. A párhuzamos gyártás miatt más 7–8 lecke ezeket nem veszi át;
+  harmadik új modult ne vezess be (a leckén belüli rajzoló kód nem modul, nem kap MODUL-jelölést).
+- **Adat:** pénzügyi példában (05) valós bank, díj, kamatláb nincs – „kitalált adat” bélyeg. Tankönyvenként eltérő
+  definíció (speciális négyszögek, 09) és jelölés (periódus, lnko/lkkt) a `### Feliratok`, ill. a `.md` megjegyzés
+  alá kerül; a lektort kérő leckék (05, 09, 10) jelentése ezt külön kiemeli.
+- **Minden `.md`** végén `<!-- Matematikai ellenőrzés: … -->` (számpéldák, mivel ellenőrizted, dátum) és – ha van –
+  `<!-- kitalált példa -->`.
