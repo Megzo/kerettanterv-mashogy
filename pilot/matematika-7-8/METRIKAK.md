@@ -13,9 +13,11 @@ A sorozat 2026-12-02-én indult, a heti keret resetje előtti maradékból.
 |---|---|---|---|---|
 | T1 | Leckesor terve (terv.md) + szerződés 22. fejezet | 9 p 5 mp | kimenet 53 894; cache-írás 152 704; cache-olvasás 2 139 201 | 14 lecke, 2 új modul (MatTiles, MatEdeny) |
 | T2 | 06-gondoltam-egy-szamot (+ MatTiles modul) | 39 p 29 mp | kimenet 162 623; cache-írás 788 908; cache-olvasás 16 383 491 | kész: 10 lépés, QA hibátlan (ugrópróbával); MatBalance bájtra azonosan |
+| T3 | 03-fogaskerekek | 40 p 56 mp | kimenet 138 714; cache-írás 886 219; cache-olvasás 17 737 315 | kész: 9 lépés, QA hibátlan (84 ellenőrzés, --states --det); MatVenn bájtra azonosan |
 
 ## Leckék
 
 | Lecke | Lépés | Gyártás | QA | Kézi ellenőrzés | Review-pontok |
 |---|---|---|---|---|---|
 | 06-gondoltam-egy-szamot | 10 | 39 perc, kimenet ~163 ezer | 0 JS-hiba, 0 túlcsordulás | a 7. lépés („Építs bűvészgépet!”) képe átnézve: x+5 → ·2 → −x → −x = 10, három próbával | a panel számszavai a példákhoz kötöttek; a 3. lépés 4,5 mp után magától felfed; a gombfeliratokon kötőjel áll mínuszjel helyett („- x”) |
+| 03-fogaskerekek | 9 | 41 perc, kimenet ~139 ezer | 0 JS-hiba, 0 túlcsordulás | számok utánaszámolva (12 és 18 fog → 36, 3 és 2 fordulat; 360 = 2³ · 3² · 5; lnko(360; 84) = 12, lkkt = 2520; 84/126 → lnko 42; 25 prím 100-ig); az 5. lépés (Venn-ábra) képe átnézve | a fogak egyszerűsített trapézok; a panel számai fixek, a csúszkák csak a vásznat változtatják; 512/512-nél zsúfolt a Venn; a 8. lépésben nincs interakció; faktorfa helyett létramódszer (a fa az 5–6-ban már szerepel) |
