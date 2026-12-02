@@ -945,3 +945,46 @@ jelű pontok (pl. „Tippelj előbb!”) itt is, a *(9–10)* jelűek nem kötel
   alá kerül; a lektort kérő leckék (05, 09, 10) jelentése ezt külön kiemeli.
 - **Minden `.md`** végén `<!-- Matematikai ellenőrzés: … -->` (számpéldák, mivel ellenőrizted, dátum) és – ha van –
   `<!-- kitalált példa -->`.
+
+## 23. Fizika-kiegészítés (9–10. évfolyam, gimnázium)
+
+Fizikaleckénél a 9–10. évfolyamon a fenti szabályok és a 16. fejezet érvényesek; a képletjelölés a **12. fejezet**
+szerint (a matematikai „bizonyítás”/MatQ-szabályok nem kötelezők). **Kötelező olvasmány:** `pilot/fizika-9-10/terv.md`
+– a saját briefed (3. fejezet), a szerkesztői elvek (4.) és a modulok (5.).
+
+- **Mappa, fejléc:** `leckek/fizika-9-10/NN-slug.{html,md,content.js}`; metaadat-sor:
+  `tantárgy: Fizika · évfolyam: 9–10. · témakör: N. <a kerettanterv témakörének címe>`. Spec: `"math": true`, panel ≤ 55 szó
+  (alap, cél 40–50); 6–9 lépés, az utolsó összefoglaló; a lektort kérő leckékben (05, 07, 11) `"review": [...]` a brief szerint.
+- **Mértékegység, SI:** minden mennyiség SI-ben számolva; a kiírásban szám és egység között szóköz (`9,81 m/s²`, `20 °C`,
+  `300 K`; szög `42°` szóköz nélkül), összetett egység szorzóponttal (`N·m`, `J·s`, `kg·m/s`), egység mindig álló. Közlekedési
+  sebesség km/h-ban **és** m/s-ban. Magyar tizedesvessző, valódi mínusz (−), ezres tagolás 5 jegytől (`U.fmt`); nagy/kicsi szám
+  normálalakban `3,00 · 10^8 m/s` (a vásznon `MatText.draw`, nem Unicode-kitevő). Közelítő érték „≈”, sosem „=”.
+- **Jelölés:** mennyiség dőlt betű (`v`, `F`, `m`), index álló szöveg (`F_k`, `E_m`, `v_0`, `W_ki`); konstans `g`, `h`, `c`, `k`,
+  `γ` (gravitációs állandó). A tankönyvenként eltérő jelölések (erőindexek, közegellenállás `F_k`, a munka előjele az első
+  főtételben, `γ` vagy `G`) a `### Feliratok` alá kerülnek, hogy a tanár átírhassa. **Vektor:** a vásznon nyíl (irány + a
+  hossza rögzített skálán arányos a nagysággal, a skála leckén belül állandó), a szövegben a nagysága dőlt betűvel; nyíl a betű
+  fölött nem kell. Színszerep: erő tinta `#1c2440` 4 px, **eredő erő cinóber** 6 px, sebesség kékeszöld `#0a6f86`, gyorsulás okker
+  `#8f5a0c`; töltés: pozitív cinóber, negatív (elektron) kékeszöld; mezővonal halvány tinta.
+- **Egyenlet a panelen:** egy lépésben legfeljebb egy `képlet:` sor; a képlet mellett a betűk jelentése egy mondatban.
+  A vásznon képlet csak `MatText.draw`-val (`<script src="../../shared/matek/mtext.js">` a `lesson.js` után).
+- **Grafikon:** MatPlot (terv 5.1, bájtra azonos másolat); tengelynév „mennyiség (egység)” alakban (`t (s)`, `v (m/s)`) a
+  `### Feliratok`-ból; rács és beosztás „szép” lépéssel, az origó felirata `null`; a fő görbe cinóber 4 px, a mért/szimulált pont
+  teli karika; a jelenet és a grafikon ugyanabból az állapotból (`L.st`) rajzol, időben szinkronban.
+- **Valódi modell:** a mozgást/mezőt az egyenlet számolja; zárt képlet, ahol van (szabadesés, `tanh`-os határsebesség, bomlás
+  seedből sorsolt időpontokkal); ahol nincs, **rögzített lépésű** integrálás `enter`-kor vagy csúszkaváltáskor előre táblázatba
+  (soha nem a képkocka `dt`-jével – headless alatt lassított). Véletlen csak `U.rng(seed)`. Ami egyszerűsítés, „modell”
+  bélyeg; nem méretarányos ábra „vázlat” bélyeg; kitalált szám „kitalált adat” bélyeg + `<!-- kitalált példa -->`.
+- **Modulok:** MatPlot/MatText átvétele a terv 5.1 szerint; **új modul csak a FizVec**, kizárólag a gazdaleckében
+  (`03-ejtoernyo`), a terv 5.2 API-jával. Más lecke a nyilat saját kódban rajzolja, MODUL-jelölés nélkül.
+- **Biztonság:** áram, villám, tűz, sugárzás – tárgyilagos hang, nincs áldozat-/sérülés-/robbanásanimáció, a veszélyes
+  kísérlet „ne próbáld ki otthon” megjegyzést kap; élettani küszöb, dózis, magatartási szabály csak forrással és dátummal.
+- **QA-kiegészítés:** [ ] a csúszkák és gombok szélső állapotai lefotózva (`window.__qaStates` + `--states`), a késői állapotok
+  `__lesson.st` beállításával; [ ] **fizikai önellenőrzés** a kódban: a kiírt értékek egyeznek a brief számpéldáival (pl.
+  határsebesség, `h_min = 2,5 · R`, körsebesség, `N` 3 felezési idő után) – eltérésnél hibasáv, amit a QA elkap; megmaradó
+  mennyiségnél (energia, töltés) az összeg ≤ 0,5 %-on belül állandó; [ ] a nyílskála és a grafikon-tengely egységei egyeznek a
+  felirattal; [ ] visszaléptetés után a szimuláció ugyanazt mutatja (`--det`).
+- **Minden `.md`** végén `<!-- Fizikai ellenőrzés: … -->` (képletek, számpéldák, konstansok forrása, mivel ellenőrizted, dátum)
+  és – ha van – `<!-- kitalált példa -->`.
+- **Kész, ha** (a 10. fejezeten felül): [ ] a brief „Ne ismételd” sora teljesül; [ ] van „Tippelj előbb!” és tévhit-lépés;
+  [ ] minden modell/vázlat/kitalált adat bélyeges, és a panel kimondja a modell korlátját; [ ] a MatPlot-blokk `diff`-je üres
+  a forráshoz képest; [ ] a fizikai önellenőrzés nem jelez hibát.
