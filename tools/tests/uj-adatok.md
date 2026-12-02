@@ -28,6 +28,9 @@ tantárgy: Biológia · évfolyam: 7–8. · témakör: 1. Teszt
 - tört: 3/4
 - vegyes: 2 1/3
 - negatív tört: −5/8
+- gravitációs állandó: 6,674 · 10^−11 N·m²/kg²
+- elektron tömege: 9,11 · 10⁻³¹ kg
+- wifi: 2,4 GHz
 - jegyek: 2; 3; 5; 5; 5
 - havi hőmérséklet: −1,2; 0,9; 5,4; 10,8; 16,0; 19,1; 21,0; 20,6; 16,2; 10,4; 4,6; 0,3 °C
 - oldhatóság: 0 °C: 13,3 · 20 °C: 31,6 · 40 °C: 63,9

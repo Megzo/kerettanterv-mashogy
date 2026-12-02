@@ -24,7 +24,7 @@ window.LESSON_CONTENT = {
   },
   {
    "title": "Coulomb törvénye",
-   "html": "<p data-src=\"86\">Két pontszerű töltés között ható erő:</p><p class=\"big-fx\" data-src=\"88\"><span class=\"mx\"><span class=\"mx\"><i>F</i> = <i>k</i> · <i>Q</i><sub>1</sub> · <i>Q</i><sub>2</sub> / <i>r</i><sup>2</sup></span></span></p><p data-src=\"90\">Itt Q<sub>1</sub>, Q<sub>2</sub> a töltések, <em>r</em> a távolságuk, <em>k</em> ≈ 8,99 milliárd N·m²/C². Húzd a csúszkát: <span class=\"key\">fele távolság, négyszeres erő!</span> Az egynemű töltések taszítják, az ellentétesek vonzzák egymást.</p>",
+   "html": "<p data-src=\"86\">Két pontszerű töltés között ható erő:</p><p class=\"big-fx\" data-src=\"88\"><span class=\"mx\"><span class=\"mx\"><i>F</i> = <i>k</i> · <i>Q</i><sub>1</sub> · <i>Q</i><sub>2</sub> / <i>r</i><sup>2</sup></span></span></p><p data-src=\"90\">Itt Q<sub>1</sub>, Q<sub>2</sub> a töltések, <em>r</em> a távolságuk, <em>k</em> ≈ 8,99 · 10⁹ N·m²/C². Húzd a csúszkát: <span class=\"key\">fele távolság, négyszeres erő!</span> Az egynemű töltések taszítják, az ellentétesek vonzzák egymást.</p>",
    "line": 85,
    "words": 34
   },
@@ -145,8 +145,10 @@ window.LESSON_CONTENT = {
   "Coulomb-állandó": {
    "v": 8990000000.0,
    "u": "N·m²/C²",
-   "d": 0,
-   "s": "8,99 milliárd N·m²/C²"
+   "d": 2,
+   "m": 8.99,
+   "e": 9,
+   "s": "8,99 · 10⁹ N·m²/C²"
   },
   "töltés 1": {
    "v": 1.0,

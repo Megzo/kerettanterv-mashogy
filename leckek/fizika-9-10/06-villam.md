@@ -29,7 +29,7 @@ tantárgy: Fizika · évfolyam: 9–10. · témakör: 8. Szikrák, villámok
 - negatív: negatív
 
 ### Adatok
-- Coulomb-állandó: 8,99 milliárd N·m²/C²
+- Coulomb-állandó: 8,99 · 10^9 N·m²/C²
 <!-- k = 1 / (4π · ε_0) = 8,9876 · 10^9 N·m²/C² (CODATA 2018) -->
 
 ## 1. Tippelj előbb!

@@ -68,8 +68,8 @@
   const SUBRUN = R('\\d+|[' + LET + ']+'), SQRT_TOK = R('\\d+(?:,\\d+)?|[A-Za-zα-ω]'), WORD = R('[A-Za-zÀ-ÖØ-öø-ž]+');
   const SUBD = R('[₀₁₂₃₄₅₆₇₈₉]+'), SUPD = R('[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+'), BIGSLASH = R('\\s*/\\s*\\('), PRIMES = R('[′″‴]+');
   // mértékegység a képletben (v1.1): álló, ha SZÁM UTÁN áll (lásd a fejlécet; a build UNITS-ának tükörképe)
-  const UNITS = new Set(('nm µm mm cm dm m km mg g dkg kg s ms h perc l ml cl dl hl N kN J kJ MJ W kW MW Wh kWh Pa kPa hPa MPa ' +
-    'bar V mV kV A mA K Hz kHz MHz mol cal kcal ha lx dB').split(' '));
+  const UNITS = new Set(('fm pm nm µm mm cm dm m km mg g dkg kg s ms µs ns h perc l ml cl dl hl N kN J kJ MJ eV keV MeV W kW MW ' +
+    'Wh kWh Pa kPa hPa MPa bar V mV kV A mA K Hz kHz MHz GHz THz mol cal kcal ha lx dB').split(' '));
   const UNIT_WORD = R('[µμ]?[A-Za-z]+');
   function afterNumber(out) {      // számra végződik-e a kimenet (szöveg számjeggyel a végén, vagy szám^kitevő)?
     let k = out.length - 1;

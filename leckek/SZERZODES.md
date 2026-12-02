@@ -959,6 +959,9 @@ szerint (a matematikai „bizonyítás”/MatQ-szabályok nem kötelezők). **K�
   `300 K`; szög `42°` szóköz nélkül), összetett egység szorzóponttal (`N·m`, `J·s`, `kg·m/s`), egység mindig álló. Közlekedési
   sebesség km/h-ban **és** m/s-ban. Magyar tizedesvessző, valódi mínusz (−), ezres tagolás 5 jegytől (`U.fmt`); nagy/kicsi szám
   normálalakban `3,00 · 10^8 m/s` (a vásznon `MatText.draw`, nem Unicode-kitevő). Közelítő érték „≈”, sosem „=”.
+  Az `### Adatok` alatt is írható normálalak (2026-12-02 óta): `- Planck-állandó: 6,626 · 10^−34 J·s` – a spec egysége a
+  valódi egység (`"unit": "J·s"`, min/max SI-értékben), a `num()` a teljes értéket adja (6,626e−34), az `L.val()` a kész
+  „6,626 · 10⁻³⁴ J·s” szöveget. Új egységek a buildben és a MatTextben: fm, pm, µs, ns, eV, keV, MeV, GHz, THz.
 - **Jelölés:** mennyiség dőlt betű (`v`, `F`, `m`), index álló szöveg (`F_k`, `E_m`, `v_0`, `W_ki`); konstans `g`, `h`, `c`, `k`,
   `γ` (gravitációs állandó). A tankönyvenként eltérő jelölések (erőindexek, közegellenállás `F_k`, a munka előjele az első
   főtételben, `γ` vagy `G`) a `### Feliratok` alá kerülnek, hogy a tanár átírhassa. **Vektor:** a vásznon nyíl (irány + a

@@ -30,6 +30,8 @@ Adattípusok (a spec "data" bejegyzésének "type" mezője; alap: "number"):
           Szorzószó (ezer / millió / milliárd / billió = 10¹²) bármely egységgel: „25 ezer fő”,
           „480 millió”, „4,5 millió/µl” → v = 25000 …; ha a spec egysége maga „millió km”, a szó az
           egység része marad (visszafelé kompatibilis). A „trillió” szóra figyelmeztet.
+          Normálalak: „6,674 · 10^−11 N·m²/kg²” (vagy 10⁻¹¹) → {"v": 6.674e-11, "u": "N·m²/kg²", "d": 3,
+          "m": 6.674, "e": -11, "s": "6,674 · 10⁻¹¹ N·m²/kg²"}; a „d” a mantissza tizedesjegye (dim/int nélkül).
           Egység közvetlenül a szám után: „70/perc” (u = "/perc"). Szög: „45° 30′” → v = 45,5 (spec "°").
           Spec-kapcsolók: "int": true (egész), "sign": true (a „+3” előjele megmarad, s = "+3"),
           "dim": "hosszúság" | "terület" | "térfogat" | "tömeg" | "idő" | "szög" (rövid nevek: hossz)
@@ -450,8 +452,38 @@ def parse_range(s, line, P, k, want):
 
 # ── új adattípusok ─────────────────────────────────────────────────────────────────────────
 
+SCI_RE = re.compile(r"^([−\-+]?)(\d+)(?:,(\d+))?\s*[·×*]\s*10\s*(?:\^\s*([−\-+]?)(\d+)|([⁻⁺]?)([⁰¹²³⁴⁵⁶⁷⁸⁹]+))\s*(.*)$")
+
+
+def parse_sci_item(m, s, n, P, k, want):
+    """Normálalak: „6,674 · 10^−11 N·m²/kg²” → {"v": 6.674e-11, "u": …, "d": 3, "m": 6.674, "e": −11, "s": „6,674 · 10⁻¹¹ N·m²/kg²”}.
+    A tizedesjegy (d) a mantisszára vonatkozik; az L.val(k) a kész „s” szöveget adja."""
+    sign, ip, fp, es1, ed1, es2, ed2, unit = m.groups()
+    if "-" in (sign, es1):
+        P.warn(n, f"„{k}”: kötőjel helyett valódi mínuszjelet (−) írj.")
+    if want.get("dim"):
+        P.err(n, f"„{k}” = {s}: normálalak „dim” típusú adatnál nem használható.")
+        return None
+    mant = to_float(ip, fp) * (-1 if sign in ("−", "-") else 1)
+    if ed1 is not None:
+        e = int(ed1) * (-1 if es1 in ("−", "-") else 1)
+    else:
+        e = int(ed2.translate(SUP_IN)) * (-1 if es2 == "⁻" else 1)
+    unit, wu, d = norm_unit(unit), norm_unit(want.get("unit", "")), len(fp or "")
+    if unit != wu:
+        P.err(n, f"„{k}”: a mértékegység „{want.get('unit', '')}” legyen, nem „{unit}”.")
+    v = float(f"{mant}e{e}")
+    text = fmt_num(mant, d) + NB + "·" + NB + "10" + str(e).translate(SUP_OUT) + (unit_sep(unit) + unit if unit else "")
+    if want.get("int"):
+        P.err(n, f"„{k}” = {s}: normálalak „int” adatnál nem használható.")
+    return {"v": v, "u": unit, "d": d, "m": mant, "e": e, "s": text}, text, v
+
+
 def parse_number_item(s, n, P, k, want):
     """number típus → (item, text) vagy None."""
+    m = SCI_RE.match(s.strip())
+    if m:
+        return parse_sci_item(m, s, n, P, k, want)
     r = parse_number(s, n, P)
     if not r:
         return None
@@ -1581,8 +1613,8 @@ PRIMES = re.compile("[′″‴]*")  # a változó vesszője vele együtt dőlt:
 # „/” vagy „·” és egy újabb egység folytatja (m/s, km/h, N·m), a kitevő is (m^2, m/s^2). °C, °F mindig álló.
 # Explicit jelölés: "…" a képletben – az idézőjelek közti szöveg álló marad ("cm", "max").
 # Szándékosan nincs benne: t (tonna – idő), a (ár – változó).
-UNITS = set("""nm µm mm cm dm m km mg g dkg kg s ms h perc l ml cl dl hl N kN J kJ MJ W kW MW Wh kWh Pa kPa hPa MPa
-  bar V mV kV A mA K Hz kHz MHz mol cal kcal ha lx dB""".split())
+UNITS = set("""fm pm nm µm mm cm dm m km mg g dkg kg s ms µs ns h perc l ml cl dl hl N kN J kJ MJ eV keV MeV W kW MW
+  Wh kWh Pa kPa hPa MPa bar V mV kV A mA K Hz kHz MHz GHz THz mol cal kcal ha lx dB""".split())
 UNIT_WORD = re.compile("[µμ]?[A-Za-z]+")
 
 
@@ -2496,6 +2528,10 @@ def selftest():
               {"n": 3, "d": 4, "w": 0, "neg": False, "red": True, "s": "3/4"})
         check("frac vegyes", (g("vegyes", "w"), g("vegyes", "n"), g("vegyes", "d"), round(g("vegyes", "v"), 4)), (2, 1, 3, 2.3333))
         check("frac negatív", (g("negatív tört", "neg"), g("negatív tört", "v"), g("negatív tört", "s")), (True, -0.625, "−5/8"))
+        check("normálalak", {f: g("gravitációs állandó", f) for f in ("v", "u", "d", "m", "e", "s")},
+              {"v": 6.674e-11, "u": "N·m²/kg²", "d": 3, "m": 6.674, "e": -11, "s": "6,674\u00a0·\u00a010⁻¹¹\u00a0N·m²/kg²"})
+        check("normálalak felső index", (g("elektron tömege", "v"), g("elektron tömege", "e")), (9.11e-31, -31))
+        check("GHz", (g("wifi", "v"), g("wifi", "u")), (2.4, "GHz"))
         check("list", (g("jegyek", "v"), g("jegyek", "s")), ([2, 3, 5, 5, 5], "2; 3; 5; 5; 5"))
         check("list egységgel", (g("havi hőmérséklet", "v")[:3], g("havi hőmérséklet", "u"), len(g("havi hőmérséklet", "v"))),
               ([-1.2, 0.9, 5.4], "°C", 12))
