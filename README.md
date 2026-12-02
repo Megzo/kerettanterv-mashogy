@@ -40,6 +40,10 @@ Letöltés után a repó [`index.html`](index.html)-je dupla kattintással is me
   [`pilot/tortenelem-9-10/`](pilot/tortenelem-9-10/) – Hammurapitól 1849-ig; államszervezetek összevetése,
   gazdasági és népességi adatsorok, dátum szerint változó vázlatos térképek, forráskritika (pl. a magyar
   őstörténet bizonyítékmátrixa); új modul nélkül, a Történelem 7–8. moduljaira építve
+- **Matematika 7–8.**, 14 lecke – [`leckek/matematika-7-8/`](leckek/matematika-7-8/),
+  [`pilot/matematika-7-8/`](pilot/matematika-7-8/) – az 5–6. és a 9–10. közötti sáv; a meglévő
+  matekmodulokra építve, két új modullal (számkártyák – MatTiles, edénytöltés – MatEdeny); lektort
+  kér a négyszögek definíciója (tankönyvenként eltér) és a százalék–pénzügy lecke
 
 Ezzel a nyitóoldal 5–6. évfolyamos oszlopának mind az öt tárgya (matematika, magyar, történelem,
 természettudomány, digitális kultúra) kapott egy-egy sorozatot.
