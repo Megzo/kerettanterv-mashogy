@@ -47,7 +47,7 @@ tantárgy: Fizika · évfolyam: 9–10. · témakör: 15. A Világegyetem megism
 - első kozmikus sebesség: 7,9 km/s
 - második kozmikus sebesség: 11,2 km/s
 - felszíni gravitációs gyorsulás: 9,8 m/s²
-- ISS pályamagassága: kb. 400 km (2025, frissítendő)
+- ISS pályamagassága: kb. 420 km
 - kezdősebesség: 6 km/s
 
 ## 1. Tippelj: van gravitáció az űrállomáson?
@@ -72,7 +72,7 @@ Mit gondolsz: a felszíni gravitáció **hány százaléka** hat rájuk? ==Tippe
 - az ISS-en: az ISS-en
 
 ### Adatok
-- ISS gravitáció aránya: 89 %
+- ISS gravitáció aránya: 88 %
 
 ## 2. Tömegvonzás
 Newton felismerte: ==bármely két test vonzza egymást==. Az erő a tömegekkel nő, a távolság négyzetével csökken:
@@ -129,7 +129,7 @@ képlet: v_1 = √(g · R)
 ### Adatok
 - körpálya ideje: 84 perc
 
-## 5. Az ISS: 92 perc alatt körbe
+## 5. Az ISS: 93 perc alatt körbe
 Az űrállomás {ISS pályamagassága} magasan, {ISS sebessége} sebességgel kering. Odafent a gravitáció kicsit gyengébb, ezért ==kisebb sebesség is elég== a körpályához.
 
 Egy kör kb. {ISS keringési ideje}: az űrhajósok naponta kb. 16-szor látják felkelni a Napot.
@@ -145,8 +145,8 @@ Egy kör kb. {ISS keringési ideje}: az űrhajósok naponta kb. 16-szor látják
 - méretarányos: méretarányos rajz
 
 ### Adatok
-- ISS sebessége: 7,67 km/s
-- ISS keringési ideje: 92 perc
+- ISS sebessége: 7,66 km/s
+- ISS keringési ideje: 93 perc
 
 ## 6. Súlytalanság: mégis van gravitáció!
 Tévhit: az űrállomáson ==nincs gravitáció==. Pedig a felszíni {ISS gravitáció aránya}-a hat ott!
@@ -232,11 +232,11 @@ Kicsit lassabban is messzire jut, de napok múlva visszaér. Így indulnak a bol
   v_1 = √(GM/R) = 7909,8 m/s ≈ 7,9 km/s; √(9,81 · 6 371 000) = 7905,7 m/s ≈ 7,9 km/s.
   g_0 = GM/R² = 9,82 m/s². T_kör = 2π · √(R³/GM) = 84,3 perc.
   v_2 = √(2GM/R) = 11 186 m/s ≈ 11,2 km/s (= √2 · v_1).
-  ISS, h = 400 km: r = 6771 km, v = √(GM/r) = 7672 m/s ≈ 7,67 km/s, T = 92,4 perc, g = 8,69 m/s²,
-  (R/r)² = 0,885 ≈ 89 %; naponta 1440 / 92,4 ≈ 15,6 kör. (A valódi pályamagasság 2024–25-ben kb. 410–420 km,
-  T ≈ 92,9 perc – frissítendő.)
+  ISS, h = 420 km: r = 6791 km, v = √(GM/r) = 7661 m/s ≈ 7,66 km/s, T = 92,8 perc, g = 8,64 m/s²,
+  (R/r)² = 0,880 ≈ 88 %; naponta 1440 / 92,8 ≈ 15,5 kör. (A pályamagasság a pályaemelések miatt
+  változik, kb. 410–420 km; javítva 2026-12-02 a korábbi 400 km-ről.)
   Két 60 kg-os diák 1 m-re: F = 6,674 · 10^−11 · 3600 = 2,40 · 10^−7 N, ez 24 µg ≈ 0,024 mg tömeg súlya.
-  60 kg-os űrhajós: a felszínen 589 N, az ISS magasságában 522 N gravitációs erő.
+  60 kg-os űrhajós: a felszínen 589 N, az ISS magasságában 519 N gravitációs erő.
   Ellipszis R-ről indítva: 9 km/s → legtávolabb 1,84 R, T = 2,37 óra; 10 km/s → 3,98 R, 5,5 óra; 11 km/s → a = 15,2 R, T = 3,5 nap.
   A lecke futás közben ellenőrzi: v_1, v_2, g_0, ISS-adatok és a 84 perc egyezik a GM-ből és R-ből számolttal;
   a 7,9 km/s-os pálya sugara egy kör után ≤ 0,5 %-kal tér el. -->

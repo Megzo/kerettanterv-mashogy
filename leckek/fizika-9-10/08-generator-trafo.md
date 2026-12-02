@@ -128,11 +128,11 @@ képlet: `Φ = B * A * cos α`
 - tekercs területe: 100 cm²
 
 ## 6. A transzformátor
-Két tekercs közös vasmagon. A váltakozó áram a vasmagban **változó** mezőt kelt, ez a másik tekercsben feszültséget indukál.
+Két tekercs közös vasmagon. Az egyik váltakozó árama **változó** mezőt kelt, ez a másikban feszültséget indukál.
 
 képlet: `U_1 / U_2 = N_1 / N_2`
 
-Az *N* a menetszám. Húzd a csúszkákat! ==A trafó nem termel energiát==: ahányszor nő a feszültség, annyiszor csökken az áram.
+Az *N* a menetszám. ==A trafó nem termel energiát==: ahányszor nő a feszültség, annyiszor csökken az áram. A nagy feszültség életveszélyes!
 
 ### Feliratok
 - primer csúszka: N₁ – első tekercs

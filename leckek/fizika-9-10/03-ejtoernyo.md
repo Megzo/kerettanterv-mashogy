@@ -44,7 +44,7 @@ tantárgy: Fizika · évfolyam: 9–10. · témakör: 3. A közlekedés és spor
 - levegő sűrűsége: 1,2 kg/m³
 - nehézségi gyorsulás: 9,81 m/s²
 - C·A hason: 0,43 m²
-- C·A fejjel lefelé: 0,12 m²
+- C·A fejjel lefelé: 0,20 m²
 - C·A nyitott ernyővel: 52 m²
 - ernyő nyílási ideje: 3 s
 
@@ -148,7 +148,7 @@ Tévhit: a nehezebb ugró ugyanúgy esik. Húzd a tömeget!
 ## 6. Testtartás: hason vagy fejjel lefelé?
 Fejjel lefelé zuhanva kisebb a homlokfelület, így kisebb a *C · A* is.
 
-Ugyanakkora közegellenálláshoz így nagyobb sebesség kell: ==a határsebesség {határsebesség fejjel lefelé}==, majdnem kétszerese a hasonnak.
+Ugyanakkora közegellenálláshoz így nagyobb sebesség kell: ==a határsebesség {határsebesség fejjel lefelé}==, kb. másfélszerese a hasonnak.
 
 Váltogasd a testtartást, és figyeld a grafikont!
 
@@ -161,7 +161,7 @@ Váltogasd a testtartást, és figyeld a grafikont!
 - fejjel lefelé: fejjel lefelé
 
 ### Adatok
-- határsebesség fejjel lefelé: 376 km/h
+- határsebesség fejjel lefelé: 291 km/h
 
 ## 7. Ernyőnyitás: felfelé repül?
 Nyisd ki az ernyőt! A *C · A* sokszorosára nő, a közegellenállás nagyobb lesz a nehézségi erőnél: ==az eredő erő felfelé mutat==.
@@ -220,7 +220,7 @@ A közegellenállás a sebességgel nő, ezért ==a zuhanás határsebességhez 
 <!-- Fizikai ellenőrzés (2026-12-02, Python 3, a lecke kódja is újraszámolja, eltérésnél hibasáv):
   - határsebesség: F_k = m · g ⇒ v_h = √(2 · m · g / (ρ · C · A)).
     80 kg, ρ = 1,2 kg/m³, g = 9,81 m/s²: hason (C · A = 0,43 m²) 55,15 m/s = 198,6 km/h;
-    fejjel lefelé (0,12 m²) 104,4 m/s = 375,9 km/h; ernyővel (52 m²) 5,02 m/s = 18,1 km/h.
+    fejjel lefelé (0,20 m²) 80,9 m/s = 291,1 km/h; ernyővel (52 m²) 5,02 m/s = 18,1 km/h.
     (A brief „≈ 198 km/h”-ja 55 m/s-ból kerekített; a pontos 198,6 km/h → a lecke 199 km/h-t ír ki.)
     50 kg hason: 43,6 m/s = 157 km/h; 120 kg: 67,5 m/s = 243 km/h.
   - szabadesés közegellenállással, nyugalomból: v = v_h · tanh(g · t / v_h), s = v_h² / g · ln cosh(g · t / v_h);
@@ -230,5 +230,5 @@ A közegellenállás a sebességgel nő, ezért ==a zuhanás határsebességhez 
   - ernyőnyitás: rögzített lépésű (0,01 s) RK4-integrálás; 3 s-os négyzetes C · A-felfutással a legnagyobb
     lassulás kb. 40 m/s² (≈ 4 g), a végsebesség 5,0 m/s. A valódi nyílás 2–4 s, a lassulás 3–5 g nagyságrendű.
   - C · A-értékek: becslések, a brief (pilot/fizika-9-10/terv.md) szerint; a valódi határsebességek
-    hason kb. 190–200 km/h – egyezik; fejjel lefelé jellemzően 240–300 km/h, a 0,12 m² (376 km/h) egy feszes,
-    versenyszerű testtartásnak felel meg, ezért a felső becslés. -->
+    hason kb. 190–200 km/h – egyezik; fejjel lefelé jellemzően 240–300 km/h; a 0,20 m² (291 km/h) ebbe a sávba esik
+    (javítva 2026-12-02: a korábbi 0,12 m² / 376 km/h a valós tartomány fölött volt). -->

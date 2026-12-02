@@ -12,7 +12,7 @@ window.LESSON_CONTENT = {
  "steps": [
   {
    "title": "Tippelj: van gravitáció az űrállomáson?",
-   "html": "<p data-src=\"54\">Az ISS kb. 400 km magasan kering – a rajz méretarányos! Az űrhajósok odafent lebegnek.</p><p data-src=\"56\">Mit gondolsz: a felszíni gravitáció <b>hány százaléka</b> hat rájuk? <span class=\"key\">Tippelj előbb</span>, aztán kattints a „Mutasd!” gombra.</p><p class=\"note\" data-src=\"58\">Szavaztasd meg az osztályt: 0 %, 50 % vagy 90 %?</p>",
+   "html": "<p data-src=\"54\">Az ISS kb. 420 km magasan kering – a rajz méretarányos! Az űrhajósok odafent lebegnek.</p><p data-src=\"56\">Mit gondolsz: a felszíni gravitáció <b>hány százaléka</b> hat rájuk? <span class=\"key\">Tippelj előbb</span>, aztán kattints a „Mutasd!” gombra.</p><p class=\"note\" data-src=\"58\">Szavaztasd meg az osztályt: 0 %, 50 % vagy 90 %?</p>",
    "line": 53,
    "words": 36
   },
@@ -35,14 +35,14 @@ window.LESSON_CONTENT = {
    "words": 35
   },
   {
-   "title": "Az ISS: 92 perc alatt körbe",
-   "html": "<p data-src=\"133\">Az űrállomás kb. 400 km magasan, 7,67 km/s sebességgel kering. Odafent a gravitáció kicsit gyengébb, ezért <span class=\"key\">kisebb sebesség is elég</span> a körpályához.</p><p data-src=\"135\">Egy kör kb. 92 perc: az űrhajósok naponta kb. 16-szor látják felkelni a Napot.</p><p class=\"note\" data-src=\"137\">A rajz méretarányos: a pálya szinte súrolja a felszínt.</p>",
+   "title": "Az ISS: 93 perc alatt körbe",
+   "html": "<p data-src=\"133\">Az űrállomás kb. 420 km magasan, 7,66 km/s sebességgel kering. Odafent a gravitáció kicsit gyengébb, ezért <span class=\"key\">kisebb sebesség is elég</span> a körpályához.</p><p data-src=\"135\">Egy kör kb. 93 perc: az űrhajósok naponta kb. 16-szor látják felkelni a Napot.</p><p class=\"note\" data-src=\"137\">A rajz méretarányos: a pálya szinte súrolja a felszínt.</p>",
    "line": 132,
    "words": 41
   },
   {
    "title": "Súlytalanság: mégis van gravitáció!",
-   "html": "<p data-src=\"152\">Tévhit: az űrállomáson <span class=\"key\">nincs gravitáció</span>. Pedig a felszíni 89 %-a hat ott!</p><p data-src=\"154\">Az állomás, az űrhajós és a mérleg <b>együtt esik</b> a Föld felé – közben el is suhan mellette. Ezért a mérleg nem nyomja az űrhajóst: a <b>súlya</b> nulla, a <b>tömege</b> nem változik.</p><p class=\"note\" data-src=\"156\">Kapcsolj át: mit mutat a mérleg a szabadon eső liftben?</p>",
+   "html": "<p data-src=\"152\">Tévhit: az űrállomáson <span class=\"key\">nincs gravitáció</span>. Pedig a felszíni 88 %-a hat ott!</p><p data-src=\"154\">Az állomás, az űrhajós és a mérleg <b>együtt esik</b> a Föld felé – közben el is suhan mellette. Ezért a mérleg nem nyomja az űrhajóst: a <b>súlya</b> nulla, a <b>tömege</b> nem változik.</p><p class=\"note\" data-src=\"156\">Kapcsolj át: mit mutat a mérleg a szabadon eső liftben?</p>",
    "line": 151,
    "words": 52
   },
@@ -178,14 +178,12 @@ window.LESSON_CONTENT = {
    "d": 1
   },
   "ISS pályamagassága": {
-   "v": 400.0,
+   "v": 420.0,
    "u": "km",
    "d": 0,
    "est": true,
-   "s0": "400 km",
-   "yr": 2025,
-   "upd": true,
-   "s": "kb. 400 km"
+   "s0": "420 km",
+   "s": "kb. 420 km"
   },
   "kezdősebesség": {
    "v": 6.0,
@@ -193,7 +191,7 @@ window.LESSON_CONTENT = {
    "d": 0
   },
   "ISS gravitáció aránya": {
-   "v": 89.0,
+   "v": 88.0,
    "u": "%",
    "d": 0
   },
@@ -229,12 +227,12 @@ window.LESSON_CONTENT = {
    "d": 0
   },
   "ISS sebessége": {
-   "v": 7.67,
+   "v": 7.66,
    "u": "km/s",
    "d": 2
   },
   "ISS keringési ideje": {
-   "v": 92.0,
+   "v": 93.0,
    "u": "perc",
    "d": 0
   },

@@ -42,7 +42,7 @@ window.LESSON_CONTENT = {
   },
   {
    "title": "Testtartás: hason vagy fejjel lefelé?",
-   "html": "<p data-src=\"149\">Fejjel lefelé zuhanva kisebb a homlokfelület, így kisebb a <em>C · A</em> is.</p><p data-src=\"151\">Ugyanakkora közegellenálláshoz így nagyobb sebesség kell: <span class=\"key\">a határsebesség 376 km/h</span>, majdnem kétszerese a hasonnak.</p><p data-src=\"153\">Váltogasd a testtartást, és figyeld a grafikont!</p><p class=\"note\" data-src=\"155\">A <em>C · A</em> értékek becslések: ruhától, testalkattól függnek.</p>",
+   "html": "<p data-src=\"149\">Fejjel lefelé zuhanva kisebb a homlokfelület, így kisebb a <em>C · A</em> is.</p><p data-src=\"151\">Ugyanakkora közegellenálláshoz így nagyobb sebesség kell: <span class=\"key\">a határsebesség 291 km/h</span>, kb. másfélszerese a hasonnak.</p><p data-src=\"153\">Váltogasd a testtartást, és figyeld a grafikont!</p><p class=\"note\" data-src=\"155\">A <em>C · A</em> értékek becslések: ruhától, testalkattól függnek.</p>",
    "line": 148,
    "words": 40
   },
@@ -165,7 +165,7 @@ window.LESSON_CONTENT = {
    "d": 2
   },
   "C·A fejjel lefelé": {
-   "v": 0.12,
+   "v": 0.2,
    "u": "m²",
    "d": 2
   },
@@ -225,7 +225,7 @@ window.LESSON_CONTENT = {
    "d": 0
   },
   "határsebesség fejjel lefelé": {
-   "v": 376.0,
+   "v": 291.0,
    "u": "km/h",
    "d": 0
   },

@@ -42,9 +42,9 @@ window.LESSON_CONTENT = {
   },
   {
    "title": "A transzformátor",
-   "html": "<p data-src=\"131\">Két tekercs közös vasmagon. A váltakozó áram a vasmagban <b>változó</b> mezőt kelt, ez a másik tekercsben feszültséget indukál.</p><p class=\"big-fx\" data-src=\"133\"><span class=\"mx\"><span class=\"mx\"><i>U</i><sub>1</sub> / <i>U</i><sub>2</sub> = <i>N</i><sub>1</sub> / <i>N</i><sub>2</sub></span></span></p><p data-src=\"135\">Az <em>N</em> a menetszám. Húzd a csúszkákat! <span class=\"key\">A trafó nem termel energiát</span>: ahányszor nő a feszültség, annyiszor csökken az áram.</p>",
+   "html": "<p data-src=\"131\">Két tekercs közös vasmagon. Az egyik váltakozó árama <b>változó</b> mezőt kelt, ez a másikban feszültséget indukál.</p><p class=\"big-fx\" data-src=\"133\"><span class=\"mx\"><span class=\"mx\"><i>U</i><sub>1</sub> / <i>U</i><sub>2</sub> = <i>N</i><sub>1</sub> / <i>N</i><sub>2</sub></span></span></p><p data-src=\"135\">Az <em>N</em> a menetszám. <span class=\"key\">A trafó nem termel energiát</span>: ahányszor nő a feszültség, annyiszor csökken az áram. A nagy feszültség életveszélyes!</p>",
    "line": 130,
-   "words": 41
+   "words": 40
   },
   {
    "title": "Miért kell 400 kV?",
