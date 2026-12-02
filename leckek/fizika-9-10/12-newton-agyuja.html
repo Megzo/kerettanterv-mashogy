@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miért nem esik le az űrállomás? — Fizika</title>
+<link rel="stylesheet" href="../../shared/lesson.css">
+<script type="application/json" id="lesson-spec">
+{
+  "steps": 9,
+  "math": true,
+  "labels": {
+    "modell bélyeg": 50, "vázlat bélyeg": 40, "gyorsítva": 24, "sebesség csúszka": 30, "tűz gomb": 16, "törlés gomb": 22,
+    "lövések cím": 20, "földet ér": 30, "körpálya": 32, "ellipszis": 32, "elszökik": 30, "repül": 14,
+    "perc": 8, "óra": 8, "nap": 8, "Föld": 12, "ISS": 12, "gravitációs gyorsulás": 4,
+    "tipp kérdés": 56, "tipp 0": 8, "tipp 50": 8, "tipp 90": 8, "mutasd gomb": 16, "tipped": 16, "valóság": 24,
+    "tipp várakozás": 30, "méretarányos bélyeg": 40, "magasság felirat": 16, "felszínen": 20, "az ISS-en": 20,
+    "távolság csúszka": 40, "távolság sor": 32, "gyorsulás sor": 36, "arány sor": 32, "tengely r": 24,
+    "diákok": 40, "diák képlet": 30, "porszem": 44,
+    "sebesség nyíl": 4, "gyorsulás nyíl": 4, "kör sebesség sor": 30, "kör centripetális sor": 40, "kör gravitációs sor": 40,
+    "egyenlő": 24, "nem egyenlő": 30, "nyíl gravitációs": 14, "nyíl mérleg": 12, "nyíl eredő": 12,
+    "ISS magasság sor": 28, "ISS sebesség sor": 28, "ISS idő sor": 28, "ISS napi sor": 28, "ISS pálya": 24, "méretarányos": 24,
+    "álló lift gomb": 20, "eső lift gomb": 22, "űrállomás gomb": 20, "álló lift cím": 30, "eső lift cím": 30, "űrállomás cím": 30,
+    "tömeg sor": 24, "gravitációs erő sor": 32, "nyomóerő sor": 40, "eredő sor": 30, "mérleg mutatja": 26,
+    "magyarázat álló": 52, "magyarázat eső": 52, "magyarázat űr": 52, "Föld felé": 16, "lefelé": 12,
+    "pillanatnyi sebesség": 30, "pillanatnyi magasság": 30, "szökési sor": 40,
+    "össz 1 cím": 32, "össz 1": 30, "össz 2 cím": 32, "össz 2": 40, "össz 3 cím": 32, "össz 3": 40,
+    "sebesség tengely": 30, "sáv visszaesik": 14, "sáv kör": 10, "sáv ellipszis": 14, "sáv szökik": 14
+  },
+  "data": {
+    "Föld GM": {"unit": "km³/s²", "min": 398000, "max": 399000},
+    "Föld sugara": {"unit": "km", "min": 6350, "max": 6380},
+    "első kozmikus sebesség": {"unit": "km/s", "min": 7.8, "max": 8.0},
+    "második kozmikus sebesség": {"unit": "km/s", "min": 11.1, "max": 11.3},
+    "felszíni gravitációs gyorsulás": {"unit": "m/s²", "min": 9.7, "max": 9.9},
+    "ISS pályamagassága": {"unit": "km", "min": 330, "max": 450},
+    "kezdősebesség": {"unit": "km/s", "min": 0, "max": 12},
+    "ISS gravitáció aránya": {"unit": "%", "min": 80, "max": 95},
+    "gravitációs állandó": {"unit": "· 10^−11 N·m²/kg²", "min": 6.67, "max": 6.68},
+    "diák tömege": {"unit": "kg", "min": 30, "max": 120},
+    "diákok távolsága": {"unit": "m", "min": 0.5, "max": 5},
+    "ágyú bemutató sebességei": {"type": "list", "unit": "km/s", "len": [1, 4], "min": 0, "max": 7.8},
+    "körpálya ideje": {"unit": "perc", "min": 80, "max": 90},
+    "ISS sebessége": {"unit": "km/s", "min": 7.5, "max": 7.8},
+    "ISS keringési ideje": {"unit": "perc", "min": 88, "max": 96},
+    "űrhajós tömege": {"unit": "kg", "min": 40, "max": 120},
+    "ellipszis bemutató sebességei": {"type": "list", "unit": "km/s", "len": [1, 3], "min": 8, "max": 10.5},
+    "szökés bemutató sebességei": {"type": "list", "unit": "km/s", "len": [1, 4], "min": 10.5, "max": 12}
+  }
+}
+</script>
+</head>
+<body>
+<script src="12-newton-agyuja.content.js"></script>
+<script src="../../shared/lesson.js"></script>
+<script src="../../shared/matek/mtext.js"></script>
+<script>
+(function () {
+'use strict';
+const U = Lesson.U, { clamp, lerp, out, inOut, TAU } = U, fmt = U.fmt;
+const F = Lesson.FONTS;
+/* ── paletta (világos téma, SZERZODES.md 6. és 23. fejezet) ── */
+const INK = '#1c2440', MUT = '#565d72', RED = '#c8401c', TEAL = '#0a6f86', OCH = '#8f5a0c', GOOD = '#1d7a45',
+  PUR = '#6a3d9a', CARD = '#fffaf1', LINE = 'rgba(28,36,64,.16)', SEA = '#1b5a94';
+let L, c, GA = 1;
+const al = (a = 1) => { c.globalAlpha = GA * clamp(a); };
+const lab = (k) => L.lab(k), num = (k) => L.num(k);
+const T = (k, x, y, o = {}) => L.tx(lab(k), x, y, Object.assign({ k }, o));
+const tx = (s, x, y, o) => L.tx(s, x, y, o);
+const MT = (s, x, y, o = {}) => MatText.draw(L, s, x, y, Object.assign({ math: true }, o));
+const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
+const card = (x, y, w, h, a) => { al(a); rr(x, y, w, h, 18); c.fillStyle = CARD; c.fill(); c.strokeStyle = LINE; c.lineWidth = 2; c.stroke(); };
+const ln = (x1, y1, x2, y2, col, w = 2, dash) => { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.strokeStyle = col; c.lineWidth = w; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); };
+const fill = (k, v) => lab(k).replace('#', v);
+/* nyíl (saját kód; később FizVec.arrow-ra cserélhető): hegy a végponton, rövidnél csak pötty */
+function arrow(x0, y0, x1, y1, col, lw = 4, a = 1, head = 18) {
+  const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
+  al(a); c.fillStyle = col; c.strokeStyle = col;
+  if (len < head * 1.2) { c.beginPath(); c.arc(x0, y0, lw * 1.3, 0, TAU); c.fill(); return; }
+  const ux = dx / len, uy = dy / len, bx = x1 - ux * head, by = y1 - uy * head;
+  c.lineCap = 'round'; c.lineWidth = lw; c.beginPath(); c.moveTo(x0, y0); c.lineTo(bx, by); c.stroke();
+  c.beginPath(); c.moveTo(x1, y1); c.lineTo(bx - uy * head * .55, by + ux * head * .55); c.lineTo(bx + uy * head * .55, by - ux * head * .55); c.closePath(); c.fill();
+}
+function stamp(k, x, y, o = {}) {
+  L.pill(o.s0 || lab(k), x, y, Object.assign({ k, s: 22, w: 600, c: MUT, bg: 'rgba(255,250,241,.9)', bd: 'rgba(86,93,114,.55)', pad: 10, r: 10 }, o));
+}
+
+/* ── háttér: meleg papír, halvány rács ── */
+function background() {
+  c.globalAlpha = 1;
+  const g = c.createRadialGradient(680, 480, 100, 680, 540, 1300); g.addColorStop(0, '#f7f1e6'); g.addColorStop(1, '#efe6d6');
+  c.fillStyle = g; c.fillRect(0, 0, 1920, 1080);
+  c.strokeStyle = 'rgba(28,36,64,.045)'; c.lineWidth = 1; c.beginPath();
+  for (let x = 0; x <= 1920; x += 40) { c.moveTo(x + .5, 0); c.lineTo(x + .5, 1080); }
+  for (let y = 0; y <= 1080; y += 40) { c.moveTo(0, y + .5); c.lineTo(1920, y + .5); }
+  c.stroke();
+}
+
+/* ════════ FIZIKA ════════
+   Egység: hossz R (= Föld sugara, az ágyú távolsága a középponttól), idő s. MU = GM / R³ (1/s²).
+   Kezdőpont (0, 1) – a hegy csúcsa –, kezdősebesség vízszintes (+x, az óramutató járásával egyezően).
+   Rögzített 2 s-os lépésű Velocity-Verlet; minden 5. lépést (10 s) eltárolunk: [t, x, y, vx, vy].
+   A „talaj” (vázlat) 1 − DELTA sugarú: a hegy így látható; a körsebesség képlete R-re vonatkozik. */
+const DELTA = 0.04, DT = 2, REC = 5, TMAX = 400000;
+let MU = 1, RE = 6.371e6, GM = 3.986e14;
+function phys() { GM = num('Föld GM') * 1e9; RE = num('Föld sugara') * 1000; MU = GM / (RE * RE * RE); }
+const TR = new Map();
+function traj(vkm) {
+  const key = Math.round(vkm * 100); if (TR.has(key)) return TR.get(key);
+  let x = 0, y = 1, vx = vkm * 1000 / RE, vy = 0, ax = 0, ay = 0, t = 0, n = 0, ang = 0, prev = Math.PI / 2, tOut = null;
+  const acc = () => { const r2 = x * x + y * y, r = Math.sqrt(r2), f = -MU / (r2 * r); ax = f * x; ay = f * y; };
+  acc();
+  const P = [[0, x, y, vx, vy]];
+  let kind = 'open', end = TMAX, period = null, rEnd = 1;
+  while (t < TMAX) {
+    const px = x, py = y;
+    vx += ax * DT / 2; vy += ay * DT / 2; x += vx * DT; y += vy * DT; acc(); vx += ax * DT / 2; vy += ay * DT / 2; t += DT; n++;
+    const r = Math.hypot(x, y), a = Math.atan2(y, x);
+    let da = a - prev; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU; ang -= da; prev = a;   // ang: óramutató irányú szög
+    if (tOut === null && r > 7) tOut = t;
+    if (r < 1 - DELTA) {
+      const r0 = Math.hypot(px, py), f = (r0 - (1 - DELTA)) / (r0 - r);
+      x = px + (x - px) * f; y = py + (y - py) * f; end = t - DT + DT * f; kind = 'fall'; P.push([end, x, y, vx, vy]); break;
+    }
+    if (ang >= TAU) {
+      const over = (ang - TAU) / Math.max(1e-12, Math.abs(da)); end = period = t - DT * over; kind = 'closed';
+      rEnd = r; P.push([end, x, y, vx, vy]); break;
+    }
+    if (r > 150) { kind = 'escape'; end = t; P.push([t, x, y, vx, vy]); break; }
+    if (n % REC === 0) P.push([t, x, y, vx, vy]);
+  }
+  const E = 0.5 * (vkm * 1000 / RE) ** 2 - MU;
+  if (kind === 'open') { P.push([t, x, y, vx, vy]); end = t; }
+  if (E >= 0) kind = 'escape';
+  let dist = 0;
+  if (kind === 'fall') { dist = (Math.PI / 2 - Math.atan2(P[P.length - 1][2], P[P.length - 1][1])); if (dist < 0) dist += TAU; }
+  const tr = { v: vkm, P, kind, end, period, rEnd, distKm: dist * RE / 1000, tOut: tOut === null ? end : tOut };
+  if (TR.size > 60) TR.clear();
+  TR.set(key, tr); return tr;
+}
+/* állapot a τ (szimulált s) időpontban: [x, y, vx, vy] */
+function stateAt(tr, tau) {
+  const P = tr.P; if (tau <= 0) return P[0].slice(1);
+  if (tr.kind === 'closed') tau = tau % tr.period; else if (tau >= tr.end) return P[P.length - 1].slice(1);
+  let i = Math.min(P.length - 2, Math.floor(tau / (DT * REC)));
+  while (i > 0 && P[i][0] > tau) i--;
+  while (i < P.length - 2 && P[i + 1][0] < tau) i++;
+  const A = P[i], B = P[i + 1], f = clamp((tau - A[0]) / Math.max(1e-9, B[0] - A[0]));
+  return [lerp(A[1], B[1], f), lerp(A[2], B[2], f), lerp(A[3], B[3], f), lerp(A[4], B[4], f)];
+}
+const v1calc = () => Math.sqrt(GM / RE) / 1000;
+function trColor(tr) {
+  if (tr.kind === 'fall') return OCH;
+  if (tr.kind === 'escape') return PUR;
+  if (tr.kind === 'closed' && Math.abs(tr.v - v1calc()) < 0.06) return TEAL;
+  return RED;
+}
+function fmtT(sec) {
+  const m = sec / 60;
+  if (m < 120) return fmt(m, 0) + ' ' + lab('perc');
+  if (m < 48 * 60) return fmt(m / 60, 1) + ' ' + lab('óra');
+  return fmt(m / 1440, 1) + ' ' + lab('nap');
+}
+function resultText(tr) {
+  if (tr.kind === 'fall') return { s: fill('földet ér', fmt(Math.round(tr.distKm / 10) * 10)), k: 'földet ér' };
+  if (tr.kind === 'escape') return { s: lab('elszökik'), k: 'elszökik' };
+  if (tr.kind === 'closed') { const circ = Math.abs(tr.v - v1calc()) < 0.06, k = circ ? 'körpálya' : 'ellipszis'; return { s: fill(k, fmtT(tr.period)), k: [k, 'perc', 'óra', 'nap'] }; }
+  return { s: lab('repül'), k: 'repül' };
+}
+const revealAt = (tr) => tr.kind === 'fall' || tr.kind === 'closed' ? Math.min(tr.end, tr.tOut) : tr.tOut;
+
+/* ════════ kamera a pályás jelenetekhez ════════ */
+const CAMS = { 2: { cx: 820, cy: 860, S: 580, mt: 1 }, 3: { cx: 910, cy: 560, S: 300, mt: 1 }, 4: { cx: 880, cy: 570, S: 360, mt: 0 },
+  6: { cx: 910, cy: 290, S: 150, mt: 1 }, 7: { cx: 860, cy: 190, S: 46, mt: 1 } };
+const SPD = { 2: 1000, 3: 1000, 4: 1000, 6: 3000, 7: 8000 };
+function camAt(sp) {
+  const keys = Object.keys(CAMS).map(Number);
+  const a = Math.floor(sp), b = a + 1, f = inOut(sp - a);
+  const near = (i) => { if (CAMS[i]) return CAMS[i]; let best = keys[0]; for (const k of keys) if (Math.abs(k - i) < Math.abs(best - i)) best = k; return CAMS[best]; };
+  const A = near(a), B = near(b);
+  return { cx: lerp(A.cx, B.cx, f), cy: lerp(A.cy, B.cy, f), S: lerp(A.S, B.S, f), mt: lerp(A.mt, B.mt, f) };
+}
+let CAM = CAMS[2];
+const X = (x) => CAM.cx + x * CAM.S, Y = (y) => CAM.cy - y * CAM.S;
+function clipVis() { c.save(); c.beginPath(); c.rect(0, 0, 1370, 1080); c.clip(); }
+
+/* Föld (felülnézet, vázlatos kontinensekkel) */
+function earth(cx, cy, r, a) {
+  al(a);
+  const g = c.createRadialGradient(cx - r * .35, cy - r * .4, r * .1, cx, cy, r);
+  g.addColorStop(0, '#cfe4f3'); g.addColorStop(1, '#7fb0d6');
+  c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fillStyle = g; c.fill();
+  c.save(); c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.clip();
+  c.fillStyle = '#a8c98c'; c.strokeStyle = '#4f7a3a'; c.lineWidth = Math.max(1, r / 160);
+  for (const [dx, dy, rx, ry, rot] of [[-.45, -.32, .26, .18, .5], [.45, .22, .2, .3, -.3], [-.12, .58, .2, .12, .2], [.4, -.55, .16, .1, .8], [-.62, .28, .12, .16, 0]]) {
+    c.beginPath(); c.ellipse(cx + dx * r, cy + dy * r, rx * r, ry * r, rot, 0, TAU); c.fill(); c.stroke();
+  }
+  c.restore();
+  c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.strokeStyle = SEA; c.lineWidth = 3; c.stroke();
+  c.beginPath(); c.arc(cx, cy, r + 5, 0, TAU); c.strokeStyle = 'rgba(70,150,215,.25)'; c.lineWidth = 6; c.stroke();
+}
+/* hegy + ágyú a Föld tetején (vázlat); mt: láthatóság 0..1 */
+function mountain(a, mt) {
+  if (mt <= .01) return;
+  const S = CAM.S, rg = (1 - DELTA * mt) * S, top = Y(1 - DELTA * mt + DELTA * mt), cx = CAM.cx, cy = CAM.cy;
+  const ha = .07;
+  al(a);
+  c.beginPath();
+  c.moveTo(cx + rg * Math.sin(-ha), cy - rg * Math.cos(-ha));
+  c.quadraticCurveTo(cx - S * .025, cy - (rg + S * DELTA * mt * .35), cx - 3, top + 4);
+  c.lineTo(cx + 3, top + 4);
+  c.quadraticCurveTo(cx + S * .025, cy - (rg + S * DELTA * mt * .35), cx + rg * Math.sin(ha), cy - rg * Math.cos(ha));
+  c.closePath(); c.fillStyle = '#c9b48f'; c.fill(); c.strokeStyle = '#6b5532'; c.lineWidth = 2.5; c.lineJoin = 'round'; c.stroke();
+  // ágyú
+  const k = Math.max(.5, Math.min(1.2, S / 300));
+  c.fillStyle = INK; rr(cx - 4 * k, top - 9 * k, 28 * k, 9 * k, 3 * k); c.fill();
+  c.beginPath(); c.arc(cx, top - 2 * k, 7 * k, 0, TAU); c.fill();
+}
+function ball(x, y, col, a, r = 8) {
+  al(a); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = col; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke();
+}
+function trail(tr, tau, col, a, lw = 3.5) {
+  const P = tr.P, full = tr.kind === 'closed' && tau >= tr.period, lim = full ? tr.end : Math.min(tau, tr.end);
+  al(a); c.strokeStyle = col; c.lineWidth = lw; c.lineJoin = 'round'; c.lineCap = 'round'; c.beginPath();
+  c.moveTo(X(P[0][1]), Y(P[0][2]));
+  let i = 1;
+  for (; i < P.length && P[i][0] <= lim; i++) c.lineTo(X(P[i][1]), Y(P[i][2]));
+  if (!full && i < P.length) { const s = stateAt(tr, lim); c.lineTo(X(s[0]), Y(s[1])); }
+  c.stroke();
+}
+
+/* ════════ lövések (3., 4., 7., 8. lépés) ════════ */
+function mkShots(step, presets) { return { step, presets, list: [], v: 6 }; }
+const SH = { 2: mkShots(2), 3: mkShots(3), 6: mkShots(6), 7: mkShots(7) };
+function presetList(i) {
+  if (i === 2) return L.dat('ágyú bemutató sebességei').v;
+  if (i === 3) return [num('első kozmikus sebesség')];
+  if (i === 6) return L.dat('ellipszis bemutató sebességei').v;
+  return L.dat('szökés bemutató sebességei').v;
+}
+const DEFV = (i) => i === 2 ? num('kezdősebesség') : i === 3 ? num('első kozmikus sebesség') : i === 6 ? 9.5 : num('második kozmikus sebesség');
+function resetShots(i, st0 = 0) {
+  const S = SH[i]; S.v = DEFV(i);
+  S.list = presetList(i).map((v, j) => ({ v, t0: st0 + .5 + j * (i === 2 ? 1.6 : .5), tr: traj(v) }));
+}
+function fire(i, v, st) {
+  const S = SH[i]; S.list.push({ v, t0: st, tr: traj(v) });
+  if (S.list.length > 7) S.list.shift();
+}
+function drawShots(i, st, a) {
+  const S = SH[i]; if (!S || !S.list.length) return null;
+  clipVis();
+  let last = null;
+  for (const sh of S.list) {
+    const tau = (st - sh.t0) * SPD[i]; if (tau < 0) continue;
+    const col = trColor(sh.tr);
+    trail(sh.tr, tau, col, a * .9);
+    const s = stateAt(sh.tr, tau);
+    ball(X(s[0]), Y(s[1]), col, a, Math.max(6, Math.min(9, CAM.S / 32)));
+    last = { sh, s, tau };
+  }
+  c.restore();
+  return last;
+}
+function legend(i, st, a, x = 40, y = 50) {
+  const S = SH[i]; if (!S) return y;
+  const rows = S.list.filter((sh) => st >= sh.t0);
+  const h = 74 + Math.max(1, rows.length) * 44;
+  card(x, y, 560, h, a);
+  al(a); T('lövések cím', x + 24, y + 46, { f: F.D, s: 30, w: 600, c: INK, max: 420 });
+  rows.forEach((sh, j) => {
+    const yy = y + 96 + j * 44, tau = (st - sh.t0) * SPD[i], done = tau >= revealAt(sh.tr), col = trColor(sh.tr);
+    al(a); c.beginPath(); c.arc(x + 34, yy - 8, 9, 0, TAU); c.fillStyle = col; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke();
+    tx(fmt(sh.v, 1) + ' km/s', x + 54, yy, { f: F.M, s: 23, w: 600, c: INK, k: i === 2 ? 'ágyú bemutató sebességei' : 'kezdősebesség' });
+    const R = done ? resultText(sh.tr) : { s: lab('repül'), k: 'repül' };
+    tx(R.s, x + 196, yy, { k: R.k, s: 23, w: 600, c: done ? col : MUT, max: 340 });
+  });
+  return y + h;
+}
+function shotControls(i) {
+  return (L) => {
+    const S = SH[i];
+    L.slider({ label: lab('sebesség csúszka'), k: 'sebesség csúszka', min: 0, max: 12, step: .1, value: DEFV(i),
+      format: (v) => fmt(v, 1) + ' km/s', onInput: (v) => { S.v = v; } });
+    L.button(lab('tűz gomb'), () => fire(i, S.v, L.st), 'tűz gomb');
+    L.button(lab('törlés gomb'), () => { S.list = []; }, 'törlés gomb');
+  };
+}
+function orbitStamps(i, a, speed) {
+  al(a);
+  stamp('modell bélyeg', 40, 1000, { s: 22 });
+  stamp('vázlat bélyeg', 40, 948, { s: 22 });
+  stamp('gyorsítva', 1320, 1000, { s0: fill('gyorsítva', fmt(speed)), a: 'right' });
+}
+
+/* ════════ 1. Tippelj ════════ */
+const S1 = { guess: null, tg: 0, rev: null };
+function issIcon(x, y, k, a) {
+  al(a); c.save(); c.translate(x, y); c.scale(k, k);
+  c.fillStyle = '#e9e2d2'; c.strokeStyle = INK; c.lineWidth = 2;
+  c.fillRect(-46, -2, 92, 4); c.strokeRect(-46, -2, 92, 4);
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    c.fillStyle = '#5277a8'; c.fillRect(sx * 30 - 9 + (sx > 0 ? 6 : -6), sy > 0 ? 6 : -30, 18, 24); c.strokeRect(sx * 30 - 9 + (sx > 0 ? 6 : -6), sy > 0 ? 6 : -30, 18, 24);
+  }
+  c.fillStyle = '#efe9dc'; rr(-14, -7, 28, 14, 4); c.fill(); c.stroke();
+  c.restore();
+}
+function issFrac() { const R = num('Föld sugara'), h = num('ISS pályamagassága'); return (R / (R + h)) ** 2; }
+function scene1(st) {
+  const p0 = out(clamp(st / .6)), S = 1500, cx = 680, cy = 900 + S, h = num('ISS pályamagassága'), hp = h / num('Föld sugara') * S;
+  // méretarányos Föld-ív és ISS-pálya
+  al(p0); c.save(); c.beginPath(); c.rect(0, 0, 1370, 1080); c.clip();
+  const g = c.createRadialGradient(cx, cy, S * .9, cx, cy, S);
+  g.addColorStop(0, '#7fb0d6'); g.addColorStop(1, '#a9cde8');
+  c.beginPath(); c.arc(cx, cy, S, 0, TAU); c.fillStyle = g; c.fill(); c.strokeStyle = SEA; c.lineWidth = 3; c.stroke();
+  c.beginPath(); c.arc(cx, cy, S + 6, 0, TAU); c.strokeStyle = 'rgba(70,150,215,.28)'; c.lineWidth = 10; c.stroke();
+  c.beginPath(); c.arc(cx, cy, S + hp, 0, TAU); c.strokeStyle = U.rgba(TEAL, .6); c.lineWidth = 2.5; c.setLineDash([10, 9]); c.stroke(); c.setLineDash([]);
+  c.restore();
+  const yS = 900, yI = 900 - hp;
+  issIcon(cx, yI, 1, p0);
+  // magasság-méret
+  al(p0); ln(cx - 150, yS - 4, cx - 150, yI + 6, INK, 2); ln(cx - 162, yI, cx - 138, yI, INK, 2); ln(cx - 162, yS, cx - 138, yS, INK, 2);
+  tx(L.val('ISS pályamagassága'), cx - 172, (yS + yI) / 2 + 8, { k: 'ISS pályamagassága', f: F.M, s: 24, w: 600, a: 'right', c: INK });
+  T('ISS', cx + 70, yI + 8, { s: 26, w: 700, c: INK });
+  stamp('méretarányos bélyeg', 40, 1020, {});
+  // a kérdés és a skála
+  card(60, 60, 1240, 330, p0);
+  al(p0); T('tipp kérdés', 100, 128, { f: F.D, s: 38, w: 600, c: INK, max: 1160 });
+  const gx0 = 120, gx1 = 1240, gy = 250, GX = (p) => lerp(gx0, gx1, p / 100);
+  al(p0); rr(gx0, gy - 18, gx1 - gx0, 36, 18); c.fillStyle = 'rgba(28,36,64,.06)'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke();
+  for (const p of [0, 25, 50, 75, 100]) { ln(GX(p), gy + 22, GX(p), gy + 32, INK, 2); tx(p + ' %', GX(p), gy + 62, { f: F.M, s: 22, w: 500, a: 'center', c: MUT }); }
+  const real = issFrac() * 100;
+  if (S1.rev !== null) {
+    const q = out(clamp((st - S1.rev) / 1.4)), w = (GX(real) - gx0) * q;
+    al(p0); rr(gx0, gy - 18, Math.max(36, w), 36, 18); c.fillStyle = RED; c.fill();
+    const qq = clamp((st - S1.rev - 1.2) / .5);
+    al(p0 * qq); L.pill(fill('valóság', fmt(real, 0) + ' %'), GX(real), gy - 50, { k: ['valóság', 'ISS gravitáció aránya'], a: 'center', s: 26, w: 700, bg: RED, c: '#ffffff', pad: 12 });
+  }
+  if (S1.guess !== null) {
+    const q = out(clamp((st - S1.tg) / .4));
+    al(p0 * q); c.beginPath(); c.arc(GX(S1.guess), gy, 16, 0, TAU); c.fillStyle = TEAL; c.fill(); c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.stroke();
+    al(p0 * q); L.pill(lab('tipped') + ': ' + lab('tipp ' + S1.guess), GX(S1.guess), gy + 100, { k: ['tipped', 'tipp ' + S1.guess], a: 'center', s: 24, w: 600, bg: TEAL, c: '#ffffff', pad: 10, max: 300 });
+  } else if (S1.rev === null) {
+    al(p0 * clamp((st - .8) / .5)); T('tipp várakozás', 680, gy + 108, { f: F.D, i: 1, s: 26, c: MUT, a: 'center' });
+  }
+  // gravitációs gyorsulás nyilai (a felszínen és az ISS-en), azonos skálán
+  if (S1.rev !== null) {
+    // gravitációs gyorsulás a felszínen és az ISS-en: két nyíl egymás mellett, azonos skálán (24 px / (m/s²))
+    const q = clamp((st - S1.rev - 1.6) / .6), AS = 24, top = 440;
+    const g0 = GM / RE ** 2, gI = g0 * issFrac();
+    for (const [x, gv, k] of [[960, g0, 'felszínen'], [1180, gI, 'az ISS-en']]) {
+      arrow(x, top, x, top + gv * AS, OCH, 6, p0 * q);
+      al(p0 * q);
+      T(k, x, top + gv * AS + 40, { s: 24, w: 600, a: 'center', c: OCH });
+      tx(fmt(gv, 1) + ' m/s²', x, top + gv * AS + 74, { k: 'Föld GM', f: F.M, s: 24, w: 600, a: 'center', c: OCH });
+    }
+  }
+}
+
+/* ════════ 2. Tömegvonzás ════════ */
+const S2 = { r: 2 };
+function person(x, y, col, a, sc = 1) {
+  al(a); c.save(); c.translate(x, y); c.scale(sc, sc);
+  c.fillStyle = col; c.strokeStyle = INK; c.lineWidth = 2.5;
+  c.beginPath(); c.arc(0, -96, 16, 0, TAU); c.fill(); c.stroke();
+  rr(-18, -76, 36, 52, 10); c.fill(); c.stroke();
+  c.lineCap = 'round'; c.lineWidth = 7; c.strokeStyle = INK;
+  c.beginPath(); c.moveTo(-9, -26); c.lineTo(-11, 0); c.moveTo(9, -26); c.lineTo(11, 0); c.stroke();
+  c.restore();
+}
+function scene2(st) {
+  const p0 = out(clamp(st / .6)), ex = 210, ey = 400, S2px = 118, g0 = GM / RE ** 2;
+  earth(ex, ey, S2px, p0);
+  al(p0); T('Föld', ex, ey + 9, { s: 28, w: 700, a: 'center', c: SEA });
+  // tengely
+  const ax0 = ex, ax1 = ex + 8.6 * S2px;
+  al(p0 * .7); ln(ex + S2px, ey, ax1, ey, 'rgba(28,36,64,.45)', 2, [6, 7]);
+  for (let r = 1; r <= 8; r++) {
+    const x = ex + r * S2px;
+    al(p0); ln(x, ey + 18, x, ey + 30, INK, 2);
+    tx(String(r), x + (r === 1 ? 10 : 0), ey + 62, { f: F.M, s: 24, w: 500, a: 'center', c: MUT });
+    if (r >= 2) MT('[[1/' + (r * r) + ']]', x, ey + 128, { s: 30, a: 'center', c: OCH, frac: true });
+  }
+  al(p0); T('tengely r', 1345, ey + 62, { s: 24, w: 600, a: 'right', c: MUT });
+  // a test és a gyorsulás nyila (skála: 12 px / (m/s²))
+  const r = S2.r, bx = ex + r * S2px, g = g0 / (r * r);
+  arrow(bx, ey, bx - g * 12, ey, OCH, 5, p0);
+  ball(bx, ey, '#e9c46a', p0, 16);
+  al(p0); L.pill(lab('gravitációs gyorsulás') + ' ≈ ' + fmt(g, 2) + ' m/s²', bx, ey - 56, { k: 'gravitációs gyorsulás', a: 'center', s: 24, f: F.M, w: 600, bg: OCH, c: '#ffffff', pad: 10 });
+  // leolvasó kártya
+  card(700, 60, 620, 190, p0);
+}
+/* a 2. jelenet leolvasó kártyája és a két diák */
+function scene2card(st) {
+  const p0 = out(clamp(st / .6)), g0 = GM / RE ** 2, r = S2.r, g = g0 / (r * r);
+  al(p0);
+  tx(fill('távolság sor', fmt(r, 1)), 730, 116, { k: 'távolság sor', s: 28, w: 600, c: INK, max: 560 });
+  tx(fill('gyorsulás sor', fmt(g, 2) + ' m/s²'), 730, 166, { k: ['gyorsulás sor', 'Föld GM'], s: 28, w: 600, c: OCH, max: 560 });
+  tx(fill('arány sor', fmt(100 / (r * r), r * r > 20 ? 1 : 0) + ' %'), 730, 216, { k: 'arány sor', s: 28, w: 600, c: INK, max: 560 });
+  // két diák
+  const q = clamp((st - 1) / .6);
+  card(40, 640, 1280, 340, p0 * q);
+  const m = num('diák tömege'), d = num('diákok távolsága'), Gc = num('gravitációs állandó') * 1e-11, Fg = Gc * m * m / (d * d);
+  person(150, 920, '#9cc3d9', p0 * q); person(330, 920, '#e8b9a0', p0 * q);
+  al(p0 * q); ln(150, 948, 330, 948, INK, 2); ln(150, 938, 150, 958, INK, 2); ln(330, 938, 330, 958, INK, 2);
+  tx(L.val('diákok távolsága'), 240, 940 + 0, { k: 'diákok távolsága', f: F.M, s: 22, w: 600, a: 'center', c: INK, b: 'bottom' });
+  al(p0 * q);
+  tx(lab('diákok').replace('#', fmt(m, 0)).replace('#', L.val('diákok távolsága')), 440, 710, { k: ['diákok', 'diák tömege'], s: 28, w: 600, c: INK, max: 840 });
+  const e = Math.floor(Math.log10(Fg)), mant = Fg / 10 ** e;
+  const fs = lab('diák képlet') + ' ≈ ' + fmt(mant, 1) + ' * 10^(' + (e < 0 ? '−' : '') + Math.abs(e) + ') N';
+  MT(fs, 440, 800, { s: 36, k: ['diák képlet', 'gravitációs állandó'], c: RED, max: 860 });
+  const mg = Fg / g0 * 1e6;  // mg
+  tx(fill('porszem', fmt(mg, 3) + ' mg'), 440, 900, { k: 'porszem', s: 26, w: 500, c: MUT, max: 840 });
+}
+
+/* ════════ 3–4., 7–8. pályás jelenetek ════════ */
+function scene3(st, a) {
+  drawShots(2, st, a);
+  legend(2, st, a);
+  orbitStamps(2, a, SPD[2]);
+}
+function scene4(st, a) {
+  const last = drawShots(3, st, a);
+  legend(3, st, a);
+  orbitStamps(3, a, SPD[3]);
+  if (!last) return;
+  const [x, y, vx, vy] = last.s, r = Math.hypot(x, y), v = Math.hypot(vx, vy) * RE / 1000, ac = GM / (r * RE) ** 2;
+  const bx = X(x), by = Y(y), VS = 14, AS = 12, q = clamp((st - last.sh.t0 - .3) / .4);
+  const ux = vx / Math.hypot(vx, vy), uy = vy / Math.hypot(vx, vy);
+  arrow(bx, by, bx + ux * v * VS, by - uy * v * VS, TEAL, 5, a * q);
+  arrow(bx, by, bx - x / r * ac * AS, by + y / r * ac * AS, OCH, 5, a * q);
+  al(a * q);
+  T('sebesség nyíl', bx + ux * (v * VS + 22), by - uy * (v * VS + 22) + 9, { f: F.D, i: 1, s: 32, w: 600, a: 'center', c: TEAL });
+  T('gyorsulás nyíl', bx - x / r * (ac * AS + 24), by + y / r * (ac * AS + 24) + 9, { f: F.D, i: 1, s: 32, w: 600, a: 'center', c: OCH });
+  // leolvasás az indításkori értékekkel (r = R): v²/R és g = GM/R²
+  const v0 = last.sh.v, acp = (v0 * 1000) ** 2 / RE, g0 = GM / RE ** 2, eq = fmt(acp, 1) === fmt(g0, 1);
+  const yc = 50 + 74 + Math.max(1, SH[3].list.filter((sh) => st >= sh.t0).length) * 44 + 20;
+  card(40, yc, 560, 250, a * q);
+  al(a * q);
+  tx(fill('kör sebesség sor', fmt(v0, 1) + ' km/s'), 64, yc + 50, { k: ['kör sebesség sor', 'kezdősebesség'], s: 24, w: 600, c: TEAL, max: 510 });
+  tx(fill('kör centripetális sor', ''), 64, yc + 96, { k: 'kör centripetális sor', s: 24, w: 600, c: INK, max: 510 });
+  MT('v^2 / R ≈ ' + fmt(acp, 1) + ' m/s^2', 64, yc + 142, { s: 34, c: INK, k: 'Föld sugara' });
+  tx(fill('kör gravitációs sor', fmt(g0, 1) + ' m/s²'), 64, yc + 190, { k: ['kör gravitációs sor', 'Föld GM'], s: 24, w: 600, c: OCH, max: 510 });
+  const qq = clamp((st - last.sh.t0 - 1.2) / .5);
+  al(a * q * qq); T(eq ? 'egyenlő' : 'nem egyenlő', 64, yc + 232, { f: F.D, i: 1, s: 26, w: 600, c: eq ? RED : MUT, max: 510 });
+}
+const ISS = { t0: .4 };
+function scene5(st, a) {
+  const h = num('ISS pályamagassága') * 1000, rI = (RE + h) / RE, vI = Math.sqrt(GM / (RE + h)), TI = TAU * (RE + h) / vI;
+  const q = out(clamp((st - .2) / .6));
+  clipVis();
+  al(a * q); c.beginPath(); c.arc(CAM.cx, CAM.cy, rI * CAM.S, 0, TAU); c.strokeStyle = U.rgba(TEAL, .85); c.lineWidth = 3; c.setLineDash([12, 8]); c.stroke(); c.setLineDash([]);
+  const ph = Math.max(0, st - ISS.t0) * SPD[4] / TI * TAU, px = X(rI * Math.sin(ph)), py = Y(rI * Math.cos(ph));
+  issIcon(px, py, .55, a * q);
+  c.restore();
+  al(a * q); L.pill(lab('ISS pálya'), CAM.cx, CAM.cy - rI * CAM.S - 40, { k: 'ISS pálya', a: 'center', s: 24, w: 600, bg: TEAL, c: '#ffffff', pad: 10 });
+  card(40, 50, 440, 240, a * q);
+  al(a * q);
+  T('ISS', 64, 100, { f: F.D, s: 32, w: 600, c: INK });
+  tx(fill('ISS magasság sor', L.val('ISS pályamagassága')), 64, 146, { k: ['ISS magasság sor', 'ISS pályamagassága'], s: 24, w: 600, c: INK, max: 390 });
+  tx(fill('ISS sebesség sor', fmt(vI / 1000, 2) + ' km/s'), 64, 186, { k: ['ISS sebesség sor', 'Föld GM'], s: 24, w: 600, c: TEAL, max: 390 });
+  tx(fill('ISS idő sor', fmt(TI / 60, 1) + ' ' + lab('perc')), 64, 226, { k: ['ISS idő sor', 'perc'], s: 24, w: 600, c: INK, max: 390 });
+  tx(fill('ISS napi sor', fmt(86400 / TI, 1)), 64, 266, { k: 'ISS napi sor', s: 24, w: 600, c: INK, max: 390 });
+  al(a); stamp('méretarányos', 40, 1000, {});
+  stamp('gyorsítva', 1320, 1000, { s0: fill('gyorsítva', fmt(SPD[4])), a: 'right' });
+}
+function scene7(st, a) {
+  const last = drawShots(6, st, a);
+  const yb = legend(6, st, a);
+  orbitStamps(6, a, SPD[6]);
+  if (!last) return;
+  const [x, y, vx, vy] = last.s, v = Math.hypot(vx, vy) * RE / 1000, hkm = (Math.hypot(x, y) - 1) * RE / 1000;
+  const bx = X(x), by = Y(y), VS = 14, sp = Math.hypot(vx, vy);
+  arrow(bx, by, bx + vx / sp * v * VS, by - vy / sp * v * VS, TEAL, 5, a);
+  card(40, yb + 16, 560, 110, a);
+  al(a);
+  tx(fill('pillanatnyi sebesség', fmt(v, 1) + ' km/s'), 64, yb + 60, { k: 'pillanatnyi sebesség', s: 24, w: 600, c: TEAL, max: 510 });
+  tx(fill('pillanatnyi magasság', fmt(Math.round(Math.max(0, hkm) / 100) * 100) + ' km'), 64, yb + 104, { k: 'pillanatnyi magasság', s: 24, w: 600, c: INK, max: 510 });
+}
+function scene8(st, a) {
+  drawShots(7, st, a);
+  const yb = legend(7, st, a);
+  orbitStamps(7, a, SPD[7]);
+  const v2 = Math.sqrt(2) * v1calc();
+  card(40, yb + 16, 560, 130, a);
+  al(a);
+  tx(fill('szökési sor', ''), 64, yb + 60, { k: 'szökési sor', s: 24, w: 600, c: PUR, max: 510 });
+  MT('v_2 = √2 * v_1 ≈ ' + fmt(v2, 1) + ' km/s', 64, yb + 116, { s: 34, c: PUR, k: 'második kozmikus sebesség' });
+}
+
+/* ════════ 6. Súlytalanság ════════ */
+const S6 = { mode: 0, prev: 0, tm: -9 };
+const MODES = [['álló lift cím', 'magyarázat álló'], ['eső lift cím', 'magyarázat eső'], ['űrállomás cím', 'magyarázat űr']];
+function forces(mode) {
+  const m = num('űrhajós tömege'), g0 = GM / RE ** 2, gI = g0 * issFrac();
+  const Fg = mode === 2 ? m * gI : m * g0, N = mode === 0 ? Fg : 0;
+  return { m, Fg, N, R: Fg - N, read: N / g0 };
+}
+function scene6(st) {
+  const p0 = out(clamp(st / .6)), q = inOut(clamp((st - S6.tm) / .7)), md = S6.mode;
+  const A = forces(S6.prev), B = forces(md), f = (k) => lerp(A[k], B[k], q);
+  const cx = 330, floorY = 860, fs = .2;   // erőskála: 0,2 px / N
+  // kabin / modul
+  al(p0);
+  if (md === 2) {
+    rr(110, 170, 540, 760, 60); c.fillStyle = '#ebe6dc'; c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
+    c.beginPath(); c.arc(560, 280, 40, 0, TAU); c.fillStyle = '#1c2440'; c.fill(); c.strokeStyle = '#8a8f9c'; c.lineWidth = 6; c.stroke();
+    c.save(); c.beginPath(); c.arc(560, 280, 37, 0, TAU); c.clip(); earth(600, 340, 60, p0); c.restore();
+  } else {
+    rr(130, 170, 500, 760, 10); c.fillStyle = '#e8dfcd'; c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
+    ln(380, 170, 380, 40, INK, 3);
+    if (md === 1) {
+      const sh = (st * 120) % 60;
+      for (let i = 0; i < 6; i++) { al(p0 * .35); ln(90, 220 + ((i * 130 + sh * 3) % 700), 90, 270 + ((i * 130 + sh * 3) % 700), MUT, 3); ln(670, 200 + ((i * 130 + sh * 3) % 700), 670, 250 + ((i * 130 + sh * 3) % 700), MUT, 3); }
+    }
+  }
+  // mérleg
+  al(p0); rr(cx - 90, floorY - 30, 180, 34, 8); c.fillStyle = '#f2efe8'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke();
+  rr(cx - 34, floorY - 24, 68, 22, 4); c.fillStyle = '#1c2440'; c.fill();
+  al(p0); ln(130, floorY + 6, 630, floorY + 6, INK, 3);
+  // ember (lebeg, ha nincs nyomóerő)
+  const float = (1 - f('N') / Math.max(1, A.Fg, B.Fg)) * (12 + 8 * Math.sin(st * 1.6));
+  const feet = floorY - 30 - float;
+  person(cx, feet, '#e8b9a0', p0, 1.8);
+  // erők: gravitációs (tinta, a test mellett le), nyomóerő (tinta, a talptól fel), eredő (cinóber, oldalt)
+  const cyb = feet - 100, xg = cx + 80, xn = cx - 80, xr = cx + 235;
+  arrow(xg, cyb, xg, cyb + f('Fg') * fs, INK, 4, p0);
+  arrow(xn, feet, xn, feet - f('N') * fs, INK, 4, p0);
+  arrow(xr, cyb, xr, cyb + f('R') * fs, RED, 6, p0);
+  al(p0);
+  T('nyíl gravitációs', xg + 14, cyb + 40, { s: 22, w: 600, c: INK });
+  if (f('N') > 40) T('nyíl mérleg', xn - 14, feet - 60, { s: 22, w: 600, a: 'right', c: INK });
+  T('nyíl eredő', xr, cyb - 22, { s: 22, w: 600, a: 'center', c: RED });
+  // leolvasó kártya
+  card(700, 60, 620, 560, p0);
+  al(p0); T(MODES[md][0], 730, 120, { f: F.D, s: 36, w: 600, c: INK, max: 560 });
+  tx(fill('tömeg sor', L.val('űrhajós tömege')), 730, 190, { k: ['tömeg sor', 'űrhajós tömege'], s: 28, w: 600, c: INK, max: 560 });
+  tx(fill('gravitációs erő sor', fmt(f('Fg'), 0) + ' N'), 730, 250, { k: 'gravitációs erő sor', s: 28, w: 600, c: INK, max: 560 });
+  tx(fill('nyomóerő sor', fmt(f('N'), 0) + ' N'), 730, 310, { k: 'nyomóerő sor', s: 28, w: 600, c: INK, max: 560 });
+  const dir = md === 2 ? lab('Föld felé') : lab('lefelé');
+  tx(fill('eredő sor', fmt(f('R'), 0) + ' N' + (B.R > 1 ? ' ' + dir : '')), 730, 370, { k: ['eredő sor', md === 2 ? 'Föld felé' : 'lefelé'], s: 28, w: 600, c: RED, max: 560 });
+  T('mérleg mutatja', 730, 450, { s: 28, w: 600, c: MUT, max: 560 });
+  al(p0); rr(730, 476, 300, 100, 12); c.fillStyle = '#1c2440'; c.fill();
+  tx(fmt(f('read'), 1) + ' kg', 1010, 548, { k: 'űrhajós tömege', f: F.M, s: 48, w: 700, a: 'right', c: '#9be3b0' });
+  // magyarázat
+  const qe = clamp((st - S6.tm - .6) / .5);
+  al(p0 * qe); L.pill(lab(MODES[md][1]), 1010, 680, { k: MODES[md][1], a: 'center', s: 26, w: 600, bg: md === 0 ? TEAL : RED, c: '#ffffff', pad: 14, max: 560 });
+  al(p0); stamp('vázlat bélyeg', 700, 1000, { s0: lab('vázlat bélyeg').split(':')[0], k: 'vázlat bélyeg' });
+}
+
+/* ════════ 9. Összefoglalás ════════ */
+function scene9(st) {
+  const p0 = out(clamp(st / .6));
+  // mini Newton-kép
+  const keep = CAM; CAM = { cx: 330, cy: 300, S: 110, mt: 1 };
+  card(40, 40, 600, 640, p0);
+  c.save(); c.beginPath(); c.rect(42, 42, 596, 636); c.clip();
+  earth(CAM.cx, CAM.cy, (1 - DELTA) * CAM.S, p0); mountain(p0, 1);
+  [5, v1calc(), 9.5, 11.6].forEach((v, i) => {
+    const tr = traj(Math.round(v * 100) / 100), q = clamp((st - .4 - i * .5) / 1.2);
+    trail(tr, q * Math.min(tr.end, 30000), trColor(tr), p0, 3.5);
+  });
+  c.restore(); CAM = keep;
+  // kártyák
+  const C3 = [['össz 1 cím', 'össz 1', true], ['össz 2 cím', 'össz 2', false], ['össz 3 cím', 'össz 3', false]];
+  C3.forEach(([kt, kb, math], i) => {
+    const q = out(clamp((st - .8 - i * .5) / .6)), y = 40 + i * 216;
+    card(680, y, 640, 196, p0 * q);
+    al(p0 * q); T(kt, 710, y + 62, { f: F.D, s: 34, w: 600, c: INK, max: 580 });
+    if (math) MT(lab(kb), 710, y + 140, { s: 36, k: kb, c: RED });
+    else T(kb, 710, y + 136, { s: 28, w: 500, c: MUT, max: 580 });
+  });
+  // sebességsáv
+  const q = out(clamp((st - 2.4) / .6)), x0 = 80, x1 = 1280, y = 820, VX = (v) => lerp(x0, x1, v / 13);
+  const v1 = num('első kozmikus sebesség'), v2 = num('második kozmikus sebesség');
+  card(40, 700, 1280, 300, p0 * q);
+  al(p0 * q);
+  const seg = (a, b, col) => { rr(VX(a), y - 22, VX(b) - VX(a), 44, 8); c.fillStyle = U.rgba(col, .22); c.fill(); c.strokeStyle = col; c.lineWidth = 2.5; c.stroke(); };
+  seg(0, v1, OCH); seg(v1, v2, RED); seg(v2, 13, PUR);
+  ln(VX(v1), y - 40, VX(v1), y + 40, TEAL, 5);
+  T('sáv visszaesik', (VX(0) + VX(v1)) / 2, y + 9, { s: 26, w: 700, a: 'center', c: OCH });
+  T('sáv ellipszis', (VX(v1) + VX(v2)) / 2, y + 9, { s: 26, w: 700, a: 'center', c: RED });
+  T('sáv szökik', (VX(v2) + VX(13)) / 2, y + 9, { s: 26, w: 700, a: 'center', c: PUR });
+  T('sáv kör', VX(v1), y - 52, { s: 26, w: 700, a: 'center', c: TEAL });
+  tx(L.val('első kozmikus sebesség'), VX(v1), y + 76, { k: 'első kozmikus sebesség', f: F.M, s: 26, w: 600, a: 'center', c: TEAL });
+  tx(L.val('második kozmikus sebesség'), VX(v2), y + 76, { k: 'második kozmikus sebesség', f: F.M, s: 26, w: 600, a: 'center', c: PUR });
+  for (const v of [0]) tx(String(v), VX(v), y + 76, { f: F.M, s: 24, w: 500, a: 'center', c: MUT });
+  T('sebesség tengely', 680, y + 150, { s: 24, w: 600, a: 'center', c: MUT });
+}
+
+/* ════════ önellenőrzés (23. fejezet) ════════ */
+function checks() {
+  const v1 = v1calc(), v2 = Math.sqrt(2) * v1, g0 = GM / RE ** 2, h = num('ISS pályamagassága') * 1000, vI = Math.sqrt(GM / (RE + h)), TI = TAU * (RE + h) / vI;
+  const tr = traj(num('első kozmikus sebesség')), dev = Math.abs(tr.rEnd - 1);
+  let rmin = 9; for (const p of tr.P) rmin = Math.min(rmin, Math.hypot(p[1], p[2]));
+  const near = (name, got, want, eps) => ({ name, ok: Math.abs(got - want) <= eps, got: +got.toFixed(4), want: +want.toFixed(4) });
+  return [
+    near('első kozmikus sebesség (km/s)', num('első kozmikus sebesség'), v1, .05),
+    near('második kozmikus sebesség (km/s)', num('második kozmikus sebesség'), v2, .05),
+    near('felszíni g (m/s²)', num('felszíni gravitációs gyorsulás'), g0, .05),
+    near('körpálya ideje (perc)', num('körpálya ideje'), TAU * Math.sqrt(1 / MU) / 60, .5),
+    near('ISS sebessége (km/s)', num('ISS sebessége'), vI / 1000, .005),
+    near('ISS keringési ideje (perc)', num('ISS keringési ideje'), TI / 60, .5),
+    near('ISS gravitáció aránya (%)', num('ISS gravitáció aránya'), issFrac() * 100, .5),
+    { name: '7,9 km/s: zárt pálya', ok: tr.kind === 'closed', got: tr.kind, want: 'closed' },
+    near('7,9 km/s: sugár egy kör után (eltérés)', dev, 0, .005),
+    near('7,9 km/s: legkisebb sugár (eltérés)', 1 - rmin, 0, .006),
+  ];
+}
+
+/* ════════════════════════════════════════════════════════════════ */
+const sT = new Array(9).fill(0);
+const ORBIT = { 2: scene3, 3: scene4, 4: scene5, 6: scene7, 7: scene8 };
+const OTHER = { 0: scene1, 1: (st) => { scene2(st); scene2card(st); }, 5: scene6, 8: scene9 };
+function tipBtn(L, p) {
+  const k = 'tipp ' + p;
+  const b = L.button(lab(k), () => {
+    if (S1.rev !== null) return;
+    S1.guess = p; S1.tg = L.st;
+    for (const e of document.querySelectorAll('.lp-btn')) if (/^tipp /.test(e.dataset.key || '')) e.classList.toggle('on', e.dataset.key === k);
+  }, k);
+  return b;
+}
+function modeBtn(L, i, k) {
+  L.button(lab(k), () => {
+    if (S6.mode === i) return;
+    S6.prev = S6.mode; S6.mode = i; S6.tm = L.st;
+    for (const e of document.querySelectorAll('.lp-btn')) if (/lift gomb|űrállomás gomb/.test(e.dataset.key || '')) e.classList.toggle('on', e.dataset.key === k);
+  }, k);
+}
+L = Lesson.create({
+  content: window.LESSON_CONTENT,
+  home: false,
+  resetCtx: true,
+  steps: [
+    { settle: 4,
+      enter() { S1.guess = null; S1.rev = null; S1.tg = 0; },
+      controls(L) {
+        tipBtn(L, 0); tipBtn(L, 50); tipBtn(L, 90);
+        L.button(lab('mutasd gomb'), () => { if (S1.rev === null) S1.rev = L.st; }, 'mutasd gomb');
+      } },
+    { settle: 3,
+      enter() { S2.r = 2; },
+      controls(L) {
+        L.slider({ label: lab('távolság csúszka'), k: 'távolság csúszka', min: 1, max: 8, step: .1, value: 2,
+          format: (v) => fmt(v, 1) + ' R', onInput: (v) => { S2.r = v; } });
+      } },
+    { settle: 7, enter() { resetShots(2); }, controls: shotControls(2) },
+    { settle: 7, enter() { resetShots(3); }, controls: shotControls(3) },
+    { settle: 6, enter() { ISS.t0 = .4; } },
+    { settle: 3,
+      enter() { S6.mode = 0; S6.prev = 0; S6.tm = -9; },
+      controls(L) {
+        modeBtn(L, 0, 'álló lift gomb'); modeBtn(L, 1, 'eső lift gomb'); modeBtn(L, 2, 'űrállomás gomb');
+        setTimeout(() => { for (const e of document.querySelectorAll('.lp-btn')) if (e.dataset.key === 'álló lift gomb') e.classList.add('on'); }, 0);
+      } },
+    { settle: 8, enter() { resetShots(6); }, controls: shotControls(6) },
+    { settle: 5, enter() { resetShots(7); }, controls: shotControls(7) },
+    { settle: 5 },
+  ],
+  init(Lx) {
+    L = Lx; c = L.ctx; phys();
+    for (const i of [2, 3, 6, 7]) resetShots(i);
+    L.checks = checks;
+  },
+  draw(Lx) {
+    L = Lx; c = L.ctx; GA = 1; background();
+    const sp = L.sp;
+    if (L.step >= 0) sT[L.step] = L.st;
+    // pályás jelenetek: közös Föld, interpolált kamera
+    let wO = 0; for (const i in ORBIT) wO = Math.max(wO, clamp(1 - Math.abs(sp - i) * 2));
+    if (wO > .005) {
+      CAM = camAt(sp); GA = wO;
+      clipVis(); earth(CAM.cx, CAM.cy, (1 - DELTA * CAM.mt) * CAM.S, 1); mountain(1, CAM.mt); c.restore();
+      if (CAM.S > 200) { al(1); T('Föld', CAM.cx, CAM.cy + 10, { s: 30, w: 700, a: 'center', c: SEA }); }
+      for (const i in ORBIT) { const w = clamp(1 - Math.abs(sp - i) * 2); if (w > .005) { GA = 1; ORBIT[i](sT[i], w * wO); } }
+    }
+    for (const i in OTHER) {
+      const w = clamp(1 - Math.abs(sp - i) * 2); if (w <= .005) continue;
+      GA = w; OTHER[i](sT[i]);
+    }
+    c.globalAlpha = 1;
+  },
+});
+window.__qaStates = {
+  1: [{ name: 'tipp-50-felfedve', set(L) { S1.guess = 50; S1.tg = L.st - 3; S1.rev = L.st - 3; } }],
+  2: [{ name: 'r-1', set(L) { L.sliders['távolság csúszka'].set(1, { fire: true }); } },
+      { name: 'r-8', set(L) { L.sliders['távolság csúszka'].set(8, { fire: true }); } }],
+  3: [{ name: 'v0-es-12', set(L) { SH[2].list = []; fire(2, 0, L.st - 3); fire(2, 12, L.st - 3); fire(2, 7.8, L.st - 3); } }],
+  4: [{ name: 'v-7-8', set(L) { SH[3].list = []; fire(3, 7.8, L.st - 4); } }],
+  6: [{ name: 'eso-lift', set(L) { S6.prev = 0; S6.mode = 1; S6.tm = L.st - 2; } },
+      { name: 'urallomas', set(L) { S6.prev = 1; S6.mode = 2; S6.tm = L.st - 2; } }],
+  7: [{ name: 'v-11', set(L) { fire(6, 11, L.st - 3); } }, { name: 'v-8', set(L) { SH[6].list = []; fire(6, 8, L.st - 6); } }],
+  8: [{ name: 'v-12', set(L) { SH[7].list = []; fire(7, 12, L.st - 3); fire(7, 7.9, L.st - 3); } }],
+};
+})();
+</script>
+</body>
+</html>

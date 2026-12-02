@@ -1,0 +1,1081 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miért nem üt ki elektront a legerősebb vörös fény sem? — Fizika</title>
+<link rel="stylesheet" href="../../shared/lesson.css">
+<style>
+  .lp-text > :last-child { margin-bottom: 0; }
+  #lesson-canvas { touch-action: none; }
+</style>
+<script type="application/json" id="lesson-spec">
+{
+  "steps": 9,
+  "math": true,
+  "labels": {
+    "modell": 14, "vázlat": 14, "cinklemez": 20, "elektroszkóp": 20, "uv nem látható": 30,
+    "foton energiája": 26, "kilépési munka sáv": 26, "kilépett elektronok": 26, "elektron sebessége": 26,
+    "nem lép ki": 28, "pötty jelentése": 36, "tengely f": 20, "tengely E_k": 16,
+    "cink": 14, "nátrium": 14, "cézium": 14,
+    "kérdés": 32, "lámpa A": 24, "lámpa B": 24, "tipp A gomb": 26, "tipp B gomb": 26, "tipped": 16, "még nincs tipp": 28,
+    "előjel gomb": 30, "újra gomb": 26, "visszahúzza": 30,
+    "erősség csúszka": 28, "tipp jó": 28, "tipp rossz": 28, "nem tippeltél": 28, "várj": 24,
+    "hullámhossz csúszka": 24, "foton felirat": 30, "nem golyó": 30, "tengely λ": 12, "tengely E": 12,
+    "vörös": 10, "zöld": 10, "ibolya": 10, "UV": 10,
+    "fém": 18, "kilépés szintje": 30, "W_ki felirat": 8, "E_k felirat": 8, "foton nyíl": 10, "küszöb": 14,
+    "fotonok másodpercenként": 20, "elektronok másodpercenként": 20, "mindig ugyanannyi": 36,
+    "szimulált mérés": 22, "meredekség": 16, "egyenlő h": 16,     "fém gomb cink": 14, "fém gomb nátrium": 14, "fém gomb cézium": 14,
+    "expozíció csúszka": 32, "érzékelő": 30, "egy pixel": 24, "számláló": 24, "szilícium elég": 32, "beérkezett fotonok": 24,
+    "össz foton": 32, "össz küszöb": 32, "össz erősség": 32, "össz sebesség": 32, "össz kettős": 32, "össz kamera": 32
+  },
+  "data": {
+    "Planck-állandó":             {"unit": "· 10^−34 J·s", "min": 6.6, "max": 6.65},
+    "elektronvolt":               {"unit": "· 10^−19 J", "min": 1.6, "max": 1.61},
+    "fénysebesség":               {"unit": "· 10^8 m/s", "min": 2.99, "max": 3.01},
+    "hc szorzat":                 {"unit": "eV·nm", "min": 1238, "max": 1242},
+    "elektron tömege":            {"unit": "· 10^−31 kg", "min": 9.1, "max": 9.12},
+    "cink kilépési munkája":      {"unit": "eV", "min": 4.0, "max": 4.5},
+    "nátrium kilépési munkája":   {"unit": "eV", "min": 2.2, "max": 2.5},
+    "cézium kilépési munkája":    {"unit": "eV", "min": 1.9, "max": 2.2},
+    "UV-lámpa hullámhossza":      {"unit": "nm", "min": 200, "max": 280},
+    "vörös lámpa hullámhossza":   {"unit": "nm", "min": 620, "max": 750},
+    "zöld fény hullámhossza":     {"unit": "nm", "min": 500, "max": 560},
+    "ibolya fény hullámhossza":   {"unit": "nm", "min": 380, "max": 440},
+    "látható tartomány alja":     {"unit": "nm", "min": 370, "max": 400},
+    "látható tartomány teteje":   {"unit": "nm", "min": 700, "max": 780},
+    "kezdő hullámhossz":          {"unit": "nm", "min": 200, "max": 750},
+    "sárga fény hullámhossza":    {"unit": "nm", "min": 570, "max": 590},
+    "szilícium küszöbenergiája":  {"unit": "eV", "min": 1.0, "max": 1.2}
+  }
+}
+</script>
+</head>
+<body>
+<script src="10-fotoeffektus.content.js"></script>
+<script src="../../shared/lesson.js"></script>
+<script src="../../shared/matek/mtext.js"></script>
+<script>
+(function () {
+'use strict';
+const U = Lesson.U, { clamp, lerp, smooth, out } = U, fmt = U.fmt, F = Lesson.FONTS;
+/* ── paletta (világos téma, SZERZODES.md 6. és 23. fejezet) ── */
+const INK = '#1c2440', MUT = '#565d72', RED = '#c8401c', TEAL = '#0a6f86', GOOD = '#1d7a45', BAD = '#b3261e',
+  CARD = '#fffaf1', LINE = 'rgba(28,36,64,.16)', OCHRE = '#8f5a0c', UVC = '#6f4fa0', ZINC = '#aab2bc', ZINC_D = '#4d5866';
+let L, c, GA = 1;
+
+/* ── MODUL: Koordináta-rendszer (MatPlot) · forrás: matematika-5-6/09-aranyossag, 2026-11-23 · v1.1 (2026-11-24) ──
+   Terv: pilot/matematika-5-6/terv.md 4. fejezet (API-vázlat) · pilot/matematika-9-10/terv.md 5.1 („MatKoord”);
+   a 9–10 MatFv (paraméteres függvényrajzoló) erre épül. Csak a Lesson motorra (L.ctx, L.tx, L.pill, L.measure,
+   L.pointer, L.t, L.stage) és – matematikai feliratnál – a shared/matek/mtext.js MatText-jére épül. Változtatás
+   nélkül átemelhető (javaslat: shared/matek/plot.js). Konvenciók, mint a MatLine-nál: szöveg {s, k} (szöveg +
+   md-kulcs) vagy sima szöveg (kódban rögzített szám, jel); minden felirat L.tx / L.pill / MatText.draw útján kerül
+   a vászonra (QA, review mód); az átlátszóság (a) ABSZOLÚT – a hívó szorozza bele a jelenet-áttűnést; a modul
+   állapotot nem tart, csak az éppen húzott pontét (zárt képletű rajzhoz jó).
+
+   const P = MatPlot.create(L, o)
+     o = {rect: [x, y, w, h]       a rajzterület (logikai px); a nézet [x0; x1] × [y0; y1] pontosan ezt tölti ki
+          x: [x0, x1], y: [y0, y1]  kezdő nézet (világkoordináta)
+          grid: 1 | [gx, gy] | 'auto'   rácsvonal-lépés világegységben ('auto': 1–2–5 · 10^k, ≥ minGrid px)
+          ticks (alap: grid) · labels (alap: ticks)   beosztás- és feliratlépés: szám, [x, y] pár vagy 'auto'.
+                                    A vonalak helye mindig i · lépés (i egész) → nincs lebegőpontos csúszás.
+          minGrid: 28 · minLabel: 64   'auto' esetén a legkisebb rácsköz / feliratköz (px); x-en a felirat szélessége + 24 px is
+          fmt: fn | {x: fn, y: fn}  tengelyfelirat (v, d) → szöveg (alap: U.fmt, valódi mínusz, tizedesvessző)
+          axis: {x: {s, k}, y: {s, k}}   tengelynév (x: a tengely fölött, a nyílhoz jobbra igazítva; y: a nyíl
+                                    mellett jobbra); egybetűs név dőlt Fraunces, a többi Bricolage. {s, k, dx, dy}
+          origin: 'O'               felirat a (0; 0)-nál (null: nincs, ilyenkor mindkét 0 felirat megjelenik)
+          s: 24 (felirat px) · lw: 2.5 · c: tinta · gridC: 'rgba(28,36,64,.08)' · gridW: 1.5
+          arrows: true · ext: 30 (a tengely túlnyúlása a rajzterületen túl, px) · tick: 10 (beosztás px)}
+     P.view([x0, x1], [y0, y1]) → P;  P.x0 P.x1 P.y0 P.y1, P.ux P.uy (px / egység)
+     P.lerpView(A, B, t)        A, B = {x: [..], y: [..]}; tengelyenként logaritmikus zoom (mint a MatLine.lerpView:
+                                a mindkét nézetben azonos helyen lévő pont helyben marad); t-t a hívó simítja
+     P.X(x) · P.Y(y) · P.inv(px, py) → {x, y} · P.inRect(px, py, pad) · P.inView(x, y)
+     P.ax() · P.ay()            a vízszintes tengely y-a, a függőleges x-e (px) – a 0-nál, vagy a nézet szélén
+     P.lines('x' | 'y', step) → [{v, i, p}]   a nézetbe eső i · step értékek és képernyőhelyük
+     P.step('x' | 'y', 'grid' | 'ticks' | 'labels')   a mostani lépés ('auto' feloldva)
+     P.label('x' | 'y', v)      a tengelyfelirat szövege
+     P.clip(fn, pad = 0)        fn() a rajzterületre vágva
+     P.axes(d)                  rács, tengelyek nyíllal, beosztás, feliratok, O, tengelynevek.
+                                d = {a: 1, grid: true, ticks: true, labels: true, names: true, arrows: true, gridA: 1,
+                                t: 1 (a tengelyek kirajzolódása 0..1), hi: {x: [v | {v, c}], y: […]} (kiemelt felirat),
+                                hide: {x: [v…], y: [v…]} (ezek közelében – hidePx: 40 – nincs felirat, mert ott pl. egy
+                                pont saját értéke áll), edge: {x: true, y: true} (a tengelyfeliratok a rajzterület
+                                aljára (x) / bal szélére (y) kerülnek a tengely mellől – ha a tengely a rajz belsejében
+                                fut, pl. 0-szinten, és a feliratok a görbékbe lógnának; a beosztás a tengelyen marad;
+                                az O is a saját helyén marad)}
+     P.point(x, y, o) → {x, y}  pont; o = {c: cinóber, r: 10, hollow, a, ring, name: 'P' (→ 'P(3; 2)'), coords
+                                (true: '(3; 2)'; névnél alapból true), label: {s, k} | szöveg (felülírja), math,
+                                pos: 'ne' | 'nw' | 'se' | 'sw' | 'n' | 's' | 'e' | 'w', pill: true, sz: 26, lc, k,
+                                fx(v) / fy(v) (koordináta-szöveg; alap: ≤ 2 tizedes), guides: true | 'x' | 'y'
+                                (szaggatott vetítővonal a tengelyekig), guideT: 0..1, guideC, vals: true (a vetítővonal
+                                végén a pont értéke a tengelyen, színes dobozban), drag: {id, snap: 1 | [sx, sy],
+                                box: [x0, y0, x1, y1], path(x, y) → {x, y} (megkötés, pl. egyenesen marad – a snap
+                                után fut), hit: 28, track: false (a rajzterületre kattintva is odaugrik), onDrag(x, y)}}
+                                Fogantyú r ≥ 10, találati sugár 28 px. Visszaadja a húzás utáni értéket – a lecke
+                                tárolja, és egy L.slider-rel (billentyűvel is) szinkronban tartja.
+     P.fn(f, o) → darabok       függvénygörbe; o = {x0, x1 (alap: a nézet), t: 1 (kirajzolás balról), c: cinóber,
+                                w: 4, a, dash, samples (alap: 3 px-enként), jump: 3}. Nem véges értéknél megszakad, és
+                                az értelmezési tartomány szélét felezéssel keresi meg (√x a 0-nál indul). Ha két minta
+                                közt az ugrás > jump · nézetmagasság, és a felezőpont értéke nincs a kettő között,
+                                szakadás (1/x a 0-nál). A rajzterületre vágva. → [[[x, y]…]…]
+     P.line(m, b, o)            y = m · x + b;  P.through(p, q, o) egyenes két ponton ([x, y]) át – a nézetre vágva;
+                                o = {c, w: 3, dash, a, t (kirajzolás), arrow, x0, x1 (csak ezen az x-szakaszon)}
+                                → a kirajzolt szakasz végpontjai vagy null
+     P.seg(p, q, o)             szakasz; o = {c, w: 3, dash, a, t, arrow, aw (nyílméret)}
+     P.hline(y, o) · P.vline(x, o)
+     P.rect(x0, y0, x1, y1, o)  téglalap világkoordinátákkal;  P.poly(pts, o) sokszög;
+                                o = {fill, stroke, w: 2.5, dash, a, closed: true}
+     P.text(x, y, s, o)         felirat egy világponthoz; o = mint L.tx + {dx, dy, math, pill}
+     P.click(o) → {x, y} | null   a lenyomás pillanatában, ha a rajzterületen van (o.pad px ráhagyással),
+                                o.snap-re kerekítve, o.box-ba szorítva; amit egy húzható pont elkapott, nem kattintás
+     P.hover(o) → {x, y} | null   a mutató alatti pont (o.snap, o.box, o.cursor: pl. 'crosshair')
+     P.fly(from, to, t, o) → [px, py]   képernyőpontból ([px, py]) világpontba ([x, y]) ívben (o.h: 60 px)
+   MatPlot.table(L, o) → {cell(i, j), w, h}   értéktáblázat; o = {x, y (bal felső sarok), head: [{s, k}…]
+                                (komponensenként egy fejléc), data: [[x, y, …]…] (rekordonként), dir: 'h' (vízszintes:
+                                fejlécek balra, rekord = oszlop) | 'v' (függőleges: fejlécek fent, rekord = sor),
+                                hw (fejlécszélesség 'h' / -magasság 'v'), cw: 90, ch: 56, s: 28, a, c: [szín…],
+                                fmt: [fn…], show(i) → 0..1 (rekord), showC(i, j) → 0..1 (cella), hi: i | [i…], hiC}.
+                                Érték: szám (U.fmt), szöveg vagy {s, k, c}. cell(i, j) → {x, y, w, h, cx, cy}
+                                (i rekord, −1 a fejléc; j komponens).
+   MatPlot.lerpView(A, B, t) · MatPlot.nice(min) (a legkisebb 1–2–5 · 10^k ≥ min) · MatPlot.decimals · MatPlot.round
+   v1.1 (2026-11-24): P.axes edge-opció (tengelyfeliratok a rajzterület szélén); a végjel egységesen
+   a sima „MODUL VÉGE ──” sor, név nélkül (mint a többi modulé – a blokk az első ilyen sorig tart).
+   Nincs benne (a 9–10 MatFv építi rá): transzformáció-paraméterek, „szellem” görbe, zérushely-keresés,
+   tengelyszakasz-kiemelés (egyenlőtlenség), tükrözés az y = x egyenesre.
+   ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
+const MatPlot = (() => {
+  const U = Lesson.U, F = Lesson.FONTS, TAU = Math.PI * 2, clamp = U.clamp, smooth = U.smooth;
+  const INK = '#1c2440', RED = '#c8401c', CARD = '#fffaf1', PAPER = '#f7f1e6', LINE = 'rgba(28,36,64,.16)';
+  const round = (v, d = 10) => (isFinite(v) ? +(+v).toFixed(d) : v);
+  const decimals = (x) => {
+    x = Math.abs(x);
+    for (let d = 0; d < 12; d++) { const m = x * Math.pow(10, d); if (Math.abs(m - Math.round(m)) < 1e-7 * Math.max(1, m)) return d; }
+    return 12;
+  };
+  const TX = (x) => (x == null ? null : typeof x === 'string' || typeof x === 'number' ? { s: String(x) } : x);
+  const pair = (v, d) => (v == null ? [d, d] : Array.isArray(v) ? v : [v, v]);
+  const isHex = (c) => /^#[0-9a-f]{6}$/i.test(c);
+  const dark = (c) => (isHex(c) ? U.mix(c, '#000000', .35) : INK);
+  const soft = (c, a) => U.rgba(isHex(c) ? c : INK, a);
+  const fC = (v) => { const r = round(v, 10); return U.fmt(r, Math.min(2, decimals(r))); };
+
+  function lerpView(A, B, t) {
+    t = clamp(t);
+    const wA = A[1] - A[0], wB = B[1] - B[0], cA = (A[0] + A[1]) / 2, cB = (B[0] + B[1]) / 2;
+    if (Math.abs(wA - wB) <= 1e-12 * Math.max(Math.abs(wA), Math.abs(wB))) { const m = cA + (cB - cA) * t; return [m - wA / 2, m + wA / 2]; }
+    const w = wA * Math.pow(wB / wA, t), m = cA + (cB - cA) * (w - wA) / (wB - wA);
+    return [m - w / 2, m + w / 2];
+  }
+  function nice(min) {
+    if (!(min > 0)) return 1;
+    const k = Math.floor(Math.log10(min));
+    for (let j = k; j <= k + 1; j++) for (const m of [1, 2, 5]) { const s = round(m * Math.pow(10, j), 12); if (s >= min * (1 - 1e-9)) return s; }
+    return round(Math.pow(10, k + 2), 12);
+  }
+
+  // ── húzás és kattintás: képkockánként egyszer frissül (L.t szerint) ──
+  // A gyors kattintás (le + fel egy képkockán belül) is számít: a lenyomást egy pointerdown-figyelő jegyzi fel.
+  const DRAG = { id: null, t: NaN, was: false, pressed: false, hov: '', cur: '', stage: null, latch: 0 };
+  function input(L) {
+    if (DRAG.t === L.t) return;
+    DRAG.t = L.t;
+    if (L.stage && DRAG.stage !== L.stage) { DRAG.stage = L.stage; L.stage.addEventListener('pointerdown', () => { DRAG.latch = performance.now(); }, true); }
+    const dn = !!L.pointer.down, quick = DRAG.latch && performance.now() - DRAG.latch < 400;
+    DRAG.pressed = (dn && !DRAG.was) || (!!quick && !DRAG.was); DRAG.was = dn; DRAG.latch = 0;
+    if (!dn) DRAG.id = null;
+    const want = DRAG.id ? 'grabbing' : DRAG.hov;
+    if (want !== DRAG.cur && L.stage) { L.stage.style.cursor = want; DRAG.cur = want; }
+    DRAG.hov = '';
+  }
+
+  function arrowHead(c, x, y, ang, sz, col) {
+    c.save(); c.translate(x, y); c.rotate(ang); c.beginPath();
+    c.moveTo(0, 0); c.lineTo(-sz * 1.25, -sz * .62); c.lineTo(-sz * .95, 0); c.lineTo(-sz * 1.25, sz * .62); c.closePath();
+    c.fillStyle = col; c.fill(); c.restore();
+  }
+
+  function create(L, o = {}) {
+    const P = Object.assign({ rect: [160, 120, 960, 720], x: [0, 10], y: [0, 10], grid: 1, minGrid: 28, minLabel: 64, s: 24, lw: 2.5,
+      c: INK, gridC: 'rgba(28,36,64,.08)', gridW: 1.5, arrows: true, ext: 30, tick: 10, origin: 'O', axis: {}, fmt: null }, o);
+    P.L = L;
+    const R = P.rect;
+    const SD = { grid: pair(P.grid, 1) };
+    SD.ticks = pair(o.ticks, null).map((v, i) => (v == null ? SD.grid[i] : v));
+    SD.labels = pair(o.labels, null).map((v, i) => (v == null ? SD.ticks[i] : v));
+
+    P.view = (xr, yr) => { P.x0 = xr[0]; P.x1 = xr[1]; P.y0 = yr[0]; P.y1 = yr[1]; P.ux = R[2] / (P.x1 - P.x0); P.uy = R[3] / (P.y1 - P.y0); return P; };
+    P.lerpView = (A, B, t) => P.view(lerpView(A.x, B.x, t), lerpView(A.y, B.y, t));
+    P.X = (x) => R[0] + (x - P.x0) * P.ux;
+    P.Y = (y) => R[1] + R[3] - (y - P.y0) * P.uy;
+    P.inv = (px, py) => ({ x: P.x0 + (px - R[0]) / P.ux, y: P.y0 + (R[1] + R[3] - py) / P.uy });
+    P.inRect = (px, py, pad = 0) => px >= R[0] - pad && px <= R[0] + R[2] + pad && py >= R[1] - pad && py <= R[1] + R[3] + pad;
+    P.inView = (x, y) => { const ex = 1e-9 * (P.x1 - P.x0), ey = 1e-9 * (P.y1 - P.y0); return x >= P.x0 - ex && x <= P.x1 + ex && y >= P.y0 - ey && y <= P.y1 + ey; };
+    P.ax = () => P.Y(clamp(0, P.y0, P.y1));
+    P.ay = () => P.X(clamp(0, P.x0, P.x1));
+    P.step = (ax, kind = 'grid') => {
+      const i = ax === 'x' ? 0 : 1, v = SD[kind][i];
+      if (v !== 'auto') return v;
+      const u = i ? P.uy : P.ux;
+      if (kind === 'grid') return nice(P.minGrid / u);
+      if (kind === 'ticks') return P.step(ax, 'grid');
+      const tk = P.step(ax, 'ticks'); let s = nice(Math.max(P.minLabel / u, tk));
+      const fits = (s) => { // az x tengelyen a felirat szélessége is számít (pl. 0,002)
+        if (Math.abs(s / tk - Math.round(s / tk)) > 1e-6) return false;
+        if (i) return true;
+        const d = decimals(s), w = Math.max(...[P.x0, P.x1, s].map((v) => L.measure(P.label(ax, round(Math.round(v / s) * s, 12), d), { f: F.M, s: P.s, w: 500 }).w));
+        return s * u >= w + 24;
+      };
+      for (let n = 0; n < 12 && !fits(s); n++) s = nice(s * 1.01);
+      return s;
+    };
+    P.lines = (ax, step) => {
+      const a = ax === 'x' ? P.x0 : P.y0, b = ax === 'x' ? P.x1 : P.y1, out = [];
+      if (!(step > 0)) return out;
+      const i0 = Math.ceil(a / step - 1e-9), i1 = Math.floor(b / step + 1e-9);
+      if (i1 - i0 > 4000) return out;
+      for (let i = i0; i <= i1; i++) { const v = round(i * step, 12); out.push({ v, i, p: ax === 'x' ? P.X(v) : P.Y(v) }); }
+      return out;
+    };
+    const fmtOf = (ax) => (typeof P.fmt === 'function' ? P.fmt : P.fmt && P.fmt[ax]) || null;
+    P.label = (ax, v, d) => {
+      const r = round(v, 12), dd = d == null ? Math.min(decimals(r), decimals(P.step(ax, 'labels'))) : d, f = fmtOf(ax);
+      return f ? String(f(r, dd)) : U.fmt(r, dd);
+    };
+    P.clip = (fn, pad = 0) => { const c = L.ctx; c.save(); c.beginPath(); c.rect(R[0] - pad, R[1] - pad, R[2] + 2 * pad, R[3] + 2 * pad); c.clip(); try { fn(); } finally { c.restore(); } };
+
+    P.axes = (d = {}) => {
+      input(L);
+      const c = L.ctx, A = d.a == null ? 1 : d.a; if (A <= .004) return P;
+      const t = d.t == null ? 1 : clamp(d.t), yA = P.ax(), xA = P.ay();
+      c.save(); c.setLineDash([]); c.lineCap = 'butt';
+      if (d.grid !== false) {
+        c.globalAlpha = A * (d.gridA == null ? 1 : d.gridA) * smooth(t * 1.5); c.strokeStyle = P.gridC; c.lineWidth = P.gridW;
+        c.beginPath();
+        for (const g of P.lines('x', P.step('x'))) { c.moveTo(g.p, R[1]); c.lineTo(g.p, R[1] + R[3]); }
+        for (const g of P.lines('y', P.step('y'))) { c.moveTo(R[0], g.p); c.lineTo(R[0] + R[2], g.p); }
+        c.stroke();
+      }
+      const xe = R[0] + R[2] + P.ext, ye = R[1] - P.ext, x0 = R[0], y0 = R[1] + R[3];
+      c.globalAlpha = A; c.strokeStyle = P.c; c.lineWidth = P.lw; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(x0, yA); c.lineTo(x0 + (xe - x0) * t, yA); c.moveTo(xA, y0); c.lineTo(xA, y0 + (ye - y0) * t); c.stroke();
+      c.lineCap = 'butt';
+      const full = t > .98;
+      if (P.arrows && d.arrows !== false && full) { arrowHead(c, xe + 12, yA, 0, 11, P.c); arrowHead(c, xA, ye - 12, -Math.PI / 2, 11, P.c); }
+      const orgIn = P.inView(0, 0) && P.origin != null;
+      if (full) for (const ax of ['x', 'y']) {
+        const tk = P.step(ax, 'ticks'), ls = P.step(ax, 'labels');
+        const H = ((d.hi && d.hi[ax]) || []).map((h) => (typeof h === 'object' ? h : { v: h, c: RED }));
+        const hid = (v) => ((d.hide && d.hide[ax]) || []).some((h) => Math.abs(ax === 'x' ? P.X(h) - P.X(v) : P.Y(h) - P.Y(v)) < (d.hidePx || 40));
+        for (const g of P.lines(ax, tk)) {
+          const isO = Math.abs(g.v) < 1e-12 && orgIn;
+          const h = H.find((q) => Math.abs(q.v - g.v) <= 1e-9 * Math.max(1, Math.abs(g.v)));
+          if (d.ticks !== false && !isO) {
+            c.globalAlpha = A; c.strokeStyle = h ? h.c : P.c; c.lineWidth = h ? 3 : 2; c.beginPath();
+            if (ax === 'x') { c.moveTo(g.p, yA - P.tick / 2); c.lineTo(g.p, yA + P.tick / 2); } else { c.moveTo(xA - P.tick / 2, g.p); c.lineTo(xA + P.tick / 2, g.p); }
+            c.stroke();
+          }
+          const isLab = Math.abs(g.v / ls - Math.round(g.v / ls)) < 1e-6;
+          if (d.labels === false || !isLab || isO || (!h && hid(g.v))) continue;
+          c.globalAlpha = A;
+          const s = P.label(ax, g.v), col = h ? h.c : P.c, w = h ? 700 : 500, eg = d.edge && d.edge[ax];
+          if (ax === 'x') L.tx(s, g.p, (eg ? y0 : yA) + P.tick / 2 + P.s * .95 + 4, { f: F.M, s: P.s, w, a: 'center', c: col });
+          else L.tx(s, (eg ? x0 : xA) - P.tick / 2 - 8, g.p + P.s * .34, { f: F.M, s: P.s, w, a: 'right', c: col });
+        }
+      }
+      if (full && orgIn && d.labels !== false) { c.globalAlpha = A; L.tx(P.origin, xA - 9, yA + P.tick / 2 + P.s * .95 + 4, { f: F.D, i: true, s: P.s * 1.1, w: 500, a: 'right', c: P.c }); }
+      if (full && d.names !== false) {
+        const nx = TX(P.axis.x), ny = TX(P.axis.y);
+        c.globalAlpha = A;
+        if (nx) { const one = nx.s.length === 1; L.tx(nx.s, xe + 12 + (nx.dx || 0), yA - 16 + (nx.dy || 0), { k: nx.k, f: one ? F.D : F.B, i: one, s: one ? P.s * 1.3 : P.s, w: one ? 500 : 600, a: 'right', c: P.c }); }
+        if (ny) { const one = ny.s.length === 1; L.tx(ny.s, xA + 18 + (ny.dx || 0), ye + 2 + (ny.dy || 0), { k: ny.k, f: one ? F.D : F.B, i: one, s: one ? P.s * 1.3 : P.s, w: one ? 500 : 600, a: 'left', c: P.c }); }
+      }
+      c.restore();
+      return P;
+    };
+
+    P.point = (x, y, o = {}) => {
+      const c = L.ctx, A = o.a == null ? 1 : o.a, r = o.r || 10, col = o.c || RED;
+      let vx = x, vy = y;
+      if (o.drag) {
+        input(L);
+        const g = o.drag, id = g.id || 'pont', p = L.pointer, px = P.X(vx), py = P.Y(vy);
+        const near = p.inside && Math.hypot(p.x - px, p.y - py) <= (g.hit || 28);
+        const onTrack = g.track && p.inside && P.inRect(p.x, p.y, 10);
+        if (A > .3 && DRAG.pressed && !DRAG.id && (near || onTrack)) { DRAG.id = id; DRAG.pressed = false; }
+        if (DRAG.id === id) {
+          let q = P.inv(p.x, p.y);
+          const [sx, sy] = pair(g.snap, 0), b = g.box || [P.x0, P.y0, P.x1, P.y1];
+          if (sx) q.x = round(Math.round(q.x / sx) * sx, decimals(sx) + 2);
+          if (sy) q.y = round(Math.round(q.y / sy) * sy, decimals(sy) + 2);
+          q.x = clamp(q.x, b[0], b[2]); q.y = clamp(q.y, b[1], b[3]);
+          if (g.path) q = g.path(q.x, q.y);
+          if (q.x !== vx || q.y !== vy) { vx = q.x; vy = q.y; if (g.onDrag) g.onDrag(vx, vy); }
+        }
+        if (A > .3 && (near || DRAG.id === id)) DRAG.hov = 'grab';
+      }
+      if (A <= .004) return { x: vx, y: vy };
+      const px = P.X(vx), py = P.Y(vy), fx = o.fx || fC, fy = o.fy || fC;
+      if (o.guides) {
+        const gt = o.guideT == null ? 1 : clamp(o.guideT), gc = o.guideC || col, xA = P.ay(), yA = P.ax();
+        if (gt > 0) {
+          c.save(); c.globalAlpha = A * .85; c.strokeStyle = gc; c.lineWidth = 2; c.setLineDash([7, 6]);
+          c.beginPath();
+          if (o.guides !== 'y') { c.moveTo(px, py); c.lineTo(px, py + (yA - py) * gt); }
+          if (o.guides !== 'x') { c.moveTo(px, py); c.lineTo(px + (xA - px) * gt, py); }
+          c.stroke(); c.restore();
+        }
+        if (o.vals && gt >= 1) {
+          c.globalAlpha = A;
+          if (o.guides !== 'y') L.pill(fx(vx), px, yA + P.tick / 2 + P.s * .7 + 4, { f: F.M, s: P.s, w: 700, a: 'center', c: gc, bg: CARD, bd: soft(gc, .55), pad: 6, k: o.kx });
+          if (o.guides !== 'x') L.pill(fy(vy), xA - P.tick / 2 - 4, py, { f: F.M, s: P.s, w: 700, a: 'right', c: gc, bg: CARD, bd: soft(gc, .55), pad: 6, k: o.ky });
+        }
+      }
+      c.save(); c.setLineDash([]); c.globalAlpha = A;
+      if (o.ring) { c.beginPath(); c.arc(px, py, r + 9, 0, TAU); c.fillStyle = soft(col, .16); c.fill(); }
+      c.beginPath(); c.arc(px, py, r, 0, TAU);
+      if (o.hollow) { c.fillStyle = PAPER; c.fill(); c.strokeStyle = col; c.lineWidth = 3.5; c.stroke(); }
+      else {
+        c.fillStyle = col; c.fill(); c.strokeStyle = dark(col); c.lineWidth = 2.5; c.stroke();
+        if (o.drag) { c.beginPath(); c.arc(px, py, r * .36, 0, TAU); c.fillStyle = CARD; c.fill(); }
+      }
+      c.restore();
+      let lb = TX(o.label), math = !!(o.math || (lb && lb.math));
+      if (!lb && (o.name || o.coords)) {
+        lb = { s: (o.name || '') + (o.coords !== false ? '(' + fx(vx) + '; ' + fy(vy) + ')' : ''), k: o.k };
+        if (o.name) math = true;
+      }
+      if (lb) {
+        const pos = o.pos || 'ne', sz = o.sz || 26, lc = o.lc || col, gap = r + 8, pad = o.pill === false ? 0 : 9;
+        let m;
+        if (math) m = MatText.measure(L, lb.s, { s: sz });
+        else { const mm = L.measure(lb.s, { f: o.f || F.M, s: sz, w: 700 }); m = { w: mm.w, asc: sz * .74, desc: sz * .24 }; }
+        const E = /e/.test(pos), Wd = /w/.test(pos), N = /n/.test(pos), S = /s/.test(pos), diag = (E || Wd) && (N || S);
+        const bx = E ? px + gap + pad : Wd ? px - gap - pad - m.w : px - m.w / 2;
+        const vg = diag ? gap * .55 : gap;
+        const by = N ? py - vg - pad * .8 - m.desc : S ? py + vg + pad * .8 + m.asc : py + (m.asc - m.desc) / 2;
+        c.globalAlpha = A;
+        if (pad) {
+          c.save(); c.globalAlpha = A; c.beginPath(); c.roundRect(bx - pad, by - m.asc - pad * .8, m.w + 2 * pad, m.asc + m.desc + pad * 1.6, 10);
+          c.fillStyle = CARD; c.fill(); c.strokeStyle = soft(lc, .5); c.lineWidth = 2; c.stroke(); c.restore();
+        }
+        if (math) MatText.draw(L, lb.s, bx, by, { s: sz, k: lb.k, c: lc, w: 600 });
+        else L.tx(lb.s, bx, by, { s: sz, w: 700, f: o.f || F.M, c: lc, k: lb.k });
+      }
+      return { x: vx, y: vy };
+    };
+
+    P.fn = (f, o = {}) => {
+      const c = L.ctx, A = o.a == null ? 1 : o.a;
+      const xa = Math.max(o.x0 == null ? -Infinity : o.x0, P.x0), xz = Math.min(o.x1 == null ? Infinity : o.x1, P.x1);
+      if (!(xz > xa)) return [];
+      const t = o.t == null ? 1 : clamp(o.t); if (t <= 0) return [];
+      const xb = xa + (xz - xa) * t, N = o.samples || Math.max(40, Math.ceil((xb - xa) * P.ux / 3));
+      const big = (o.jump || 3) * (P.y1 - P.y0), ok = (y) => typeof y === 'number' && isFinite(y);
+      const g = (x) => { try { return f(x); } catch (e) { return NaN; } };
+      const edge = (a, b, goodA) => { for (let k = 0; k < 50; k++) { const m = (a + b) / 2; if (ok(g(m)) === goodA) a = m; else b = m; } return goodA ? a : b; };
+      const segs = []; let cur = [], prev = null;
+      for (let i = 0; i <= N; i++) {
+        const x = xa + (xb - xa) * i / N, y = g(x);
+        if (!ok(y)) {
+          if (prev && prev.ok) { const xe = edge(prev.x, x, true); cur.push([xe, g(xe)]); }
+          if (cur.length > 1) segs.push(cur);
+          cur = []; prev = { x, ok: false }; continue;
+        }
+        if (prev && !prev.ok) { const xs = edge(prev.x, x, false); cur.push([xs, g(xs)]); }
+        else if (prev && Math.abs(y - prev.y) > big) {
+          const ym = g((x + prev.x) / 2);
+          if (!ok(ym) || ym < Math.min(y, prev.y) || ym > Math.max(y, prev.y)) { if (cur.length > 1) segs.push(cur); cur = []; }
+        }
+        cur.push([x, y]); prev = { x, y, ok: true };
+      }
+      if (cur.length > 1) segs.push(cur);
+      if (A > .004 && segs.length) P.clip(() => {
+        c.globalAlpha = A; c.strokeStyle = o.c || RED; c.lineWidth = o.w || 4; c.lineJoin = 'round'; c.lineCap = 'round'; c.setLineDash(o.dash || []);
+        const lim = 4 * (R[2] + R[3]);
+        for (const s of segs) {
+          c.beginPath();
+          s.forEach(([x, y], j) => { const X = P.X(x), Y = clamp(P.Y(y), R[1] - lim, R[1] + R[3] + lim); if (j) c.lineTo(X, Y); else c.moveTo(X, Y); });
+          c.stroke();
+        }
+      }, (o.w || 4));
+      return segs;
+    };
+
+    P.seg = (p, q, o = {}) => {
+      const c = L.ctx, A = o.a == null ? 1 : o.a, t = o.t == null ? 1 : clamp(o.t); if (A <= .004 || t <= 0) return;
+      const x1 = P.X(p[0]), y1 = P.Y(p[1]), x2 = x1 + (P.X(q[0]) - x1) * t, y2 = y1 + (P.Y(q[1]) - y1) * t, col = o.c || INK;
+      c.save(); c.globalAlpha = A; c.strokeStyle = col; c.lineWidth = o.w || 3; c.lineCap = 'round'; c.setLineDash(o.dash || []);
+      c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+      if (o.arrow && t > .05) { c.setLineDash([]); arrowHead(c, x2, y2, Math.atan2(y2 - y1, x2 - x1), o.aw || 9, col); }
+      c.restore();
+    };
+    P.through = (p, q, o = {}) => {
+      const dx = q[0] - p[0], dy = q[1] - p[1]; if (!dx && !dy) return null;
+      let s0 = -Infinity, s1 = Infinity;
+      const lim = (d, lo, hi, a) => {
+        if (Math.abs(d) < 1e-15) return a >= lo - 1e-12 && a <= hi + 1e-12;
+        let u = (lo - a) / d, v = (hi - a) / d; if (u > v) { const w = u; u = v; v = w; }
+        s0 = Math.max(s0, u); s1 = Math.min(s1, v); return true;
+      };
+      const xlo = Math.max(P.x0, o.x0 == null ? -Infinity : o.x0), xhi = Math.min(P.x1, o.x1 == null ? Infinity : o.x1);
+      if (!lim(dx, xlo, xhi, p[0]) || !lim(dy, P.y0, P.y1, p[1]) || !(s1 > s0)) return null;
+      const a = [p[0] + dx * s0, p[1] + dy * s0], b = [p[0] + dx * s1, p[1] + dy * s1];
+      P.seg(a, b, o); return [a, b];
+    };
+    P.line = (m, b, o) => P.through([0, b], [1, m + b], o);
+    P.hline = (y, o) => P.through([P.x0, y], [P.x1, y], o);
+    P.vline = (x, o) => P.through([x, P.y0], [x, P.y1], o);
+    P.poly = (pts, o = {}) => {
+      const c = L.ctx, A = o.a == null ? 1 : o.a; if (A <= .004 || !pts.length) return;
+      c.save(); c.globalAlpha = A; c.setLineDash(o.dash || []); c.lineJoin = 'round';
+      c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(P.X(x), P.Y(y)) : c.moveTo(P.X(x), P.Y(y)))); if (o.closed !== false) c.closePath();
+      if (o.fill) { c.fillStyle = o.fill; c.fill(); }
+      if (o.stroke) { c.strokeStyle = o.stroke; c.lineWidth = o.w || 2.5; c.stroke(); }
+      c.restore();
+    };
+    P.rect = (x0, y0, x1, y1, o) => P.poly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], o);
+    P.text = (x, y, s, o = {}) => {
+      const t = TX(s); if (!t) return null;
+      const X = P.X(x) + (o.dx || 0), Y = P.Y(y) + (o.dy || 0), oo = Object.assign({ k: t.k }, o);
+      if (o.math || t.math) return MatText.draw(L, t.s, X, Y, oo);
+      if (o.pill) return L.pill(t.s, X, Y, oo);
+      return L.tx(t.s, X, Y, oo);
+    };
+    const snapQ = (q, o) => {
+      const [sx, sy] = pair(o.snap, 0);
+      if (sx) q.x = round(Math.round(q.x / sx) * sx, decimals(sx) + 2);
+      if (sy) q.y = round(Math.round(q.y / sy) * sy, decimals(sy) + 2);
+      if (o.box) { q.x = clamp(q.x, o.box[0], o.box[2]); q.y = clamp(q.y, o.box[1], o.box[3]); }
+      return q;
+    };
+    P.hover = (o = {}) => {
+      input(L);
+      const p = L.pointer; if (!p.inside || !P.inRect(p.x, p.y, o.pad == null ? 16 : o.pad)) return null;
+      if (o.cursor && !DRAG.id) DRAG.hov = o.cursor;
+      return snapQ(P.inv(p.x, p.y), o);
+    };
+    P.click = (o = {}) => {
+      input(L);
+      if (!DRAG.pressed || DRAG.id) return null;
+      const q = P.hover(o); if (!q) return null;
+      DRAG.pressed = false; return q;
+    };
+    P.fly = (from, to, t, o = {}) => {
+      const e = U.inOut(clamp(t)), X = P.X(to[0]), Y = P.Y(to[1]);
+      return [from[0] + (X - from[0]) * e, from[1] + (Y - from[1]) * e - Math.sin(Math.PI * e) * (o.h == null ? 60 : o.h)];
+    };
+
+    P.view(P.x, P.y);
+    return P;
+  }
+
+  function table(L, o) {
+    const c = L.ctx, A = o.a == null ? 1 : o.a, dir = o.dir || 'h', s = o.s || 28;
+    const head = o.head || [], data = o.data || [], nC = head.length || (data[0] || []).length;
+    const hw = o.hw || (dir === 'h' ? 200 : 56), cw = o.cw || 90, ch = o.ch || 56, X0 = o.x, Y0 = o.y;
+    const W = dir === 'h' ? hw + data.length * cw : nC * cw, H = dir === 'h' ? nC * ch : hw + data.length * ch;
+    const cell = (i, j) => {
+      let x, y, w, h;
+      if (dir === 'h') { x = i < 0 ? X0 : X0 + hw + i * cw; w = i < 0 ? hw : cw; y = Y0 + j * ch; h = ch; }
+      else { x = X0 + j * cw; w = cw; y = i < 0 ? Y0 : Y0 + hw + i * ch; h = i < 0 ? hw : ch; }
+      return { x, y, w, h, cx: x + w / 2, cy: y + h / 2 };
+    };
+    const res = { cell, w: W, h: H, x: X0, y: Y0 };
+    if (A <= .004) return res;
+    const his = o.hi == null ? [] : [].concat(o.hi).filter((i) => i >= 0 && i < data.length), hc = o.hiC || RED;
+    const recBox = (i) => { const a = cell(i, 0); return dir === 'h' ? [a.x, Y0, cw, H] : [X0, a.y, W, ch]; };
+    c.save(); c.setLineDash([]); c.globalAlpha = A;
+    c.beginPath(); c.roundRect(X0, Y0, W, H, 14); c.fillStyle = CARD; c.fill();
+    c.save(); c.clip(); c.fillStyle = 'rgba(28,36,64,.06)';
+    if (dir === 'h') c.fillRect(X0, Y0, hw, H); else c.fillRect(X0, Y0, W, hw);
+    c.fillStyle = soft(hc, .12); for (const i of his) { const b = recBox(i); c.fillRect(b[0], b[1], b[2], b[3]); }
+    c.restore();
+    c.strokeStyle = LINE; c.lineWidth = 2; c.beginPath();
+    if (dir === 'h') {
+      for (let j = 1; j < nC; j++) { c.moveTo(X0, Y0 + j * ch); c.lineTo(X0 + W, Y0 + j * ch); }
+      for (let i = 0; i < data.length; i++) { const x = X0 + hw + i * cw; c.moveTo(x, Y0); c.lineTo(x, Y0 + H); }
+    } else {
+      for (let j = 1; j < nC; j++) { c.moveTo(X0 + j * cw, Y0); c.lineTo(X0 + j * cw, Y0 + H); }
+      for (let i = 0; i < data.length; i++) { const y = Y0 + hw + i * ch; c.moveTo(X0, y); c.lineTo(X0 + W, y); }
+    }
+    c.stroke();
+    c.beginPath(); c.roundRect(X0, Y0, W, H, 14); c.stroke();
+    c.strokeStyle = hc; c.lineWidth = 3; for (const i of his) { const b = recBox(i); c.beginPath(); c.roundRect(b[0] + 1.5, b[1] + 1.5, b[2] - 3, b[3] - 3, 8); c.stroke(); }
+    head.forEach((hd, j) => {
+      const t = TX(hd); if (!t) return; const b = cell(-1, j);
+      c.globalAlpha = A; L.tx(t.s, b.cx, b.cy + Math.max(22, s * .82) * .34, { f: F.B, s: Math.max(22, s * .82), w: 700, a: 'center', c: (o.c && o.c[j]) || INK, k: t.k });
+    });
+    data.forEach((rec, i) => {
+      const sh = o.show ? clamp(o.show(i)) : 1; if (sh <= .01) return;
+      rec.forEach((v, j) => {
+        const sc = o.showC ? clamp(o.showC(i, j)) : 1; if (sc <= .01 || v == null) return;
+        const b = cell(i, j), t = typeof v === 'number' ? { s: o.fmt && o.fmt[j] ? o.fmt[j](v) : fC(v) } : TX(v);
+        c.globalAlpha = A * sh * sc;
+        L.tx(t.s, b.cx, b.cy + s * .34, { f: t.f || F.M, s: s, w: his.includes(i) ? 700 : 500, a: 'center', c: t.c || (o.c && o.c[j]) || INK, k: t.k });
+      });
+    });
+    c.restore();
+    return res;
+  }
+
+  return { create, table, lerpView, nice, decimals, round };
+})();
+/* ── MODUL VÉGE ── */
+
+const al = (a = 1) => { c.globalAlpha = clamp(GA * a); };
+const lab = (k) => L.lab(k), num = (k) => L.num(k);
+const T = (k, x, y, o = {}) => L.tx(lab(k), x, y, Object.assign({ k }, o));
+const TP = (k, x, y, o = {}) => L.pill(lab(k), x, y, Object.assign({ k }, o));
+const MT = (s, x, y, o = {}) => MatText.draw(L, s, x, y, Object.assign({ math: true, frac: false }, o));
+const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
+function card(x, y, w, h, a = 1, bd = LINE) { al(a); rr(x, y, w, h, 18); c.fillStyle = CARD; c.fill(); c.strokeStyle = bd; c.lineWidth = 2; c.stroke(); }
+function ln(x1, y1, x2, y2, col, w = 2, dash) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.strokeStyle = col; c.lineWidth = w; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); }
+function stamp(k, x, y, col, a = 1, align = 'left') {
+  al(a); return L.pill(lab(k), x, y, { k, s: 22, w: 600, f: F.B, a: align, c: col, bg: CARD, bd: col, bw: 2.5, pad: 10, r: 8, ls: '1px' });
+}
+function background() {
+  c.globalAlpha = 1;
+  const g = c.createRadialGradient(680, 480, 100, 680, 540, 1300); g.addColorStop(0, '#f7f1e6'); g.addColorStop(1, '#efe6d6');
+  c.fillStyle = g; c.fillRect(0, 0, 1920, 1080);
+  c.strokeStyle = 'rgba(28,36,64,.045)'; c.lineWidth = 1; c.beginPath();
+  for (let x = 0; x <= 1920; x += 40) { c.moveTo(x + .5, 0); c.lineTo(x + .5, 1080); }
+  for (let y = 0; y <= 1080; y += 40) { c.moveTo(0, y + .5); c.lineTo(1920, y + .5); }
+  c.stroke();
+}
+
+/* ════════ fizika: minden szám az .md adataiból ════════ */
+const PH = {};
+function physInit() {
+  /* a build normálalakot nem ért: az .md a mantisszát adja, a 10-es kitevő a mértékegység része (spec), itt rögzített */
+  PH.h = num('Planck-állandó') * 1e-34; PH.e = num('elektronvolt') * 1e-19; PH.c = num('fénysebesség') * 1e8;
+  PH.hc = num('hc szorzat'); PH.me = num('elektron tömege') * 1e-31;
+  PH.W = { cink: num('cink kilépési munkája'), 'nátrium': num('nátrium kilépési munkája'), 'cézium': num('cézium kilépési munkája') };
+}
+const E_of = (lam) => PH.hc / lam;                         // eV  (E = h · c / λ)
+const f14 = (lam) => PH.c / (lam * 1e-9) / 1e14;            // 10^14 Hz
+const hEv14 = () => PH.hc * 1e-9 / PH.c * 1e14;              // eV / (10^14 Hz) – az egyenes meredeksége
+const Ek_of = (lam, W) => E_of(lam) - W;                     // eV
+const v_kms = (Ek) => (Ek > 0 ? Math.sqrt(2 * Ek * PH.e / PH.me) / 1000 : 0);
+const lam0 = (W) => PH.hc / W;                              // küszöb-hullámhossz, nm
+const METALS = ['cink', 'nátrium', 'cézium'];
+/* normálalak MatText-hez: 3,75 · 10^-19 */
+function sci(v, d = 2) { const e = Math.floor(Math.log10(Math.abs(v))); let m = v / Math.pow(10, e); if (+m.toFixed(d) >= 10) return sci(v * 1.0000001, d); return fmt(m, d) + ' · 10^' + (e < 0 ? '-' + -e : e); }
+const ev = (v, d = 2) => fmt(v, d) + ' "eV"';
+
+/* hullámhossz → megjelenítési szín (Bruton-féle szakaszos közelítés); a láthatón kívül (UV) szürkéslila */
+function lamRGB(l) {
+  const lo = num('látható tartomány alja'), hi = num('látható tartomány teteje');
+  if (l < lo) return null;
+  let r = 0, g = 0, b = 0;
+  if (l < 440) { r = (440 - l) / 60; b = 1; } else if (l < 490) { g = (l - 440) / 50; b = 1; } else if (l < 510) { g = 1; b = (510 - l) / 20; }
+  else if (l < 580) { r = (l - 510) / 70; g = 1; } else if (l < 645) { r = 1; g = (645 - l) / 65; } else r = 1;
+  let f = 1; if (l < 420) f = .45 + .55 * (l - lo) / (420 - lo); else if (l > 700) f = .45 + .55 * (hi - l) / (hi - 700);
+  return [r, g, b].map((q) => Math.round(255 * Math.pow(clamp(q * f), .8)));
+}
+const lamCol = (l) => { const q = lamRGB(l); return q ? `rgb(${q[0]},${q[1]},${q[2]})` : UVC; };
+const lamDark = (l) => U.mix(lamCol(l), INK, lamRGB(l) ? .55 : .2);
+const visible = (l) => !!lamRGB(l);
+
+/* ════════ fotonfolyam: Poisson-érkezés seedből ════════
+   T[n] = az n-edik foton „fázisa” (egységnyi gyakoriságú Poisson-folyamat), X/A: helye, iránya.
+   A fázis a lámpa erősségével arányosan nő: Φ(t) = Φ_0 + r · (t − t_0) szakaszonként (csúszkaváltás = új szakasz),
+   így bármely L.st-hez zárt alakban kiszámolható, ki hol jár. */
+function Stream(seed) {
+  const R = U.rng(seed), S = { T: [], X: [], A: [], acc: 0 };
+  S.ensure = (phi) => { while (!S.T.length || S.T[S.T.length - 1] <= phi) { S.acc += -Math.log(1 - R()); S.T.push(S.acc); S.X.push(R()); S.A.push(R()); } };
+  S.count = (phi) => { if (phi <= 0) return 0; S.ensure(phi); let lo = 0, hi = S.T.length; while (lo < hi) { const m = (lo + hi) >> 1; if (S.T[m] <= phi) lo = m + 1; else hi = m; } return lo; };
+  return S;
+}
+function labState(seed, o) {
+  const S = Object.assign({ seed, str: Stream(seed), I: 30, sign: -1, k: 1 / 24, lam: 254, rateOf: (I) => 6 }, o);
+  S.reset = () => { S.segs = [{ st: 0, phi: 0, r: S.rateOf(S.I) }]; S.resetPhi = 0; };
+  S.phiAt = (t) => { if (t <= 0) return t * S.segs[0].r; let g = S.segs[0]; for (const s of S.segs) if (s.st <= t) g = s; return g.phi + g.r * (t - g.st); };
+  S.tAt = (p) => { let g = S.segs[0]; for (const s of S.segs) if (s.phi <= p) g = s; return g.st + (p - g.phi) / g.r; };
+  S.setI = (I, st) => { const phi = S.phiAt(st); S.segs = S.segs.filter((s) => s.st < st); S.segs.push({ st, phi, r: S.rateOf(I) }); S.I = I; };
+  S.recharge = (st) => { S.resetPhi = S.phiAt(st - TT); };
+  S.reset();
+  return S;
+}
+
+/* ════════ kísérleti elrendezés (1., 2., 3., 6. lépés) ════════ */
+const PX = 560, PY = 520, PW = 280, PT = 22;               // cinklemez (középpont, szélesség, vastagság)
+const EX = 560, EY = 800, ER = 145;                          // elektroszkóp háza
+const TT = 0.9, EF = 3.2, VPX = 0.5;                         // foton repülési ideje (s), elektron követése (s), px/s per km/s
+const LAMPS = { red: { x: 140, y: 330, s: 120 }, uv: { x: 330, y: 150, s: 62 } };
+function lampGeom(id) {
+  const P = LAMPS[id], dx = PX - P.x, dy = PY - PT / 2 - P.y, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
+  return { P, ux, uy, ang: Math.atan2(uy, ux), mx: P.x + ux * P.s * .75, my: P.y + uy * P.s * .75, nx: -uy, ny: ux };
+}
+function drawLamp(id, on, a, lam) {
+  const G = lampGeom(id), s = G.P.s, col = id === 'red' ? lamCol(lam || 700) : UVC;
+  c.save(); al(a); c.translate(G.P.x, G.P.y); c.rotate(G.ang);
+  if (on) { const g = c.createRadialGradient(s * .75, 0, 4, s * .75, 0, s * .9); g.addColorStop(0, U.rgba('#ffffff', .9)); g.addColorStop(.4, col); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(s * .75, 0, s * .9, 0, U.TAU); c.fill(); }
+  rr(-s * .75, -s * .38, s * 1.25, s * .76, s * .14); c.fillStyle = '#d9d2c4'; c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
+  c.beginPath(); c.moveTo(s * .5, -s * .38); c.lineTo(s * .75, -s * .52); c.lineTo(s * .75, s * .52); c.lineTo(s * .5, s * .38); c.closePath();
+  c.fillStyle = on ? col : '#cfc6b6'; c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
+  c.restore();
+}
+function drawBeam(id, lam, I, a) {
+  const G = lampGeom(id), s = G.P.s * .42, col = id === 'uv' ? UVC : lamCol(lam);
+  al(a * (.10 + .16 * I / 100)); c.beginPath();
+  c.moveTo(G.mx + G.nx * s, G.my + G.ny * s); c.lineTo(PX + PW / 2, PY - PT / 2); c.lineTo(PX - PW / 2, PY - PT / 2); c.lineTo(G.mx - G.nx * s, G.my - G.ny * s); c.closePath();
+  c.fillStyle = col; c.fill();
+  if (id === 'uv') { al(a * .55); c.strokeStyle = UVC; c.lineWidth = 2; c.setLineDash([10, 8]); c.stroke(); c.setLineDash([]); }
+}
+/* hullámcsomag: x0,y0 középpont, irány (ux, uy), hullámhossz px-ben */
+function packet(x0, y0, ux, uy, lpx, len, amp, col, a, w = 3) {
+  al(a); c.beginPath(); const n = Math.max(40, Math.round(len / 3));
+  for (let i = 0; i <= n; i++) {
+    const s = (i / n - .5) * len, env = Math.exp(-Math.pow(s / (len * .28), 2)), y = amp * env * Math.sin(U.TAU * s / lpx);
+    const px = x0 + ux * s - uy * y, py = y0 + uy * s + ux * y; i ? c.lineTo(px, py) : c.moveTo(px, py);
+  }
+  c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke();
+}
+function electron(x, y, a, r = 10) {
+  al(a); c.beginPath(); c.arc(x, y, r, 0, U.TAU); c.fillStyle = TEAL; c.fill(); c.strokeStyle = U.mix(TEAL, INK, .5); c.lineWidth = 2; c.stroke();
+  c.strokeStyle = '#ffffff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x - r * .5, y); c.lineTo(x + r * .5, y); c.stroke();
+}
+function sign(x, y, plus, a, r = 7) {
+  al(a); c.strokeStyle = plus ? RED : TEAL; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - r, y); c.lineTo(x + r, y);
+  if (plus) { c.moveTo(x, y - r); c.lineTo(x, y + r); } c.stroke();
+}
+/* a lemez + elektroszkóp; Q: 0..1 (a kitérés aránya), plus: pozitív töltés */
+function drawScope(Q, plus, a) {
+  // állvány
+  al(a); c.fillStyle = '#d9d2c4'; c.strokeStyle = INK; c.lineWidth = 3;
+  rr(EX - 70, EY + ER + 10, 140, 24, 6); c.fill(); c.stroke();
+  ln(EX, EY + ER - 4, EX, EY + ER + 10, INK, 6);
+  // ház
+  al(a); c.beginPath(); c.arc(EX, EY, ER, 0, U.TAU); c.fillStyle = 'rgba(255,250,241,.85)'; c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
+  // skála
+  c.save(); c.translate(EX, EY);
+  for (let i = 0; i <= 6; i++) { const t = (i / 6 * 60) * Math.PI / 180; al(a * .7); ln(Math.sin(t) * (ER - 26), -Math.cos(t) * (ER - 26), Math.sin(t) * (ER - 12), -Math.cos(t) * (ER - 12), MUT, 2); }
+  c.restore();
+  // rúd a lemeztől a házon át
+  al(a); c.fillStyle = ZINC; c.strokeStyle = ZINC_D; c.lineWidth = 2.5;
+  c.beginPath(); c.rect(EX - 6, PY + PT / 2, 12, EY + ER * .62 - PY - PT / 2); c.fill(); c.stroke();
+  // szigetelő dugó
+  al(a); rr(EX - 22, EY - ER - 12, 44, 26, 6); c.fillStyle = '#5a4636'; c.fill();
+  // mutató
+  const ang = (6 + 54 * clamp(Q)) * Math.PI / 180;
+  c.save(); c.translate(EX + 6, EY + 10); c.rotate(ang); al(a);
+  rr(-4, -ER * .72, 8, ER * 1.0, 4); c.fillStyle = ZINC_D; c.fill(); c.restore();
+  al(a); c.beginPath(); c.arc(EX + 6, EY + 10, 7, 0, U.TAU); c.fillStyle = INK; c.fill();
+  // lemez
+  al(a); rr(PX - PW / 2, PY - PT / 2, PW, PT, 4); c.fillStyle = ZINC; c.fill(); c.strokeStyle = ZINC_D; c.lineWidth = 3; c.stroke();
+  // töltések
+  const n = Math.round(clamp(Q) * 9);
+  for (let i = 0; i < n; i++) sign(PX - PW / 2 + 22 + i * (PW - 44) / 8, PY, plus, a, 6);
+  for (let i = 0; i < Math.round(n / 3); i++) sign(EX - 22, EY - 60 + i * 34, plus, a, 6);
+}
+/* a teljes kísérleti jelenet; cfg: {on: 'red'|'uv'|null, lam, I, S (labState), st, a, dimRed, dimUv} */
+function labScene(cfg) {
+  const { S, st, a } = cfg, on = cfg.on, lam = on === 'uv' ? num('UV-lámpa hullámhossza') : num('vörös lámpa hullámhossza');
+  const W = PH.W.cink, E = E_of(lam), out = E > W;
+  // töltés most
+  let ej = 0;
+  if (on && out) ej = Math.max(0, S.str.count(S.phiAt(st - TT)) - S.str.count(S.resetPhi));
+  const plus = S.sign > 0, Q = plus ? 1 : clamp(1 - ej * S.k);
+  // lámpák és nyaláb
+  if (on) drawBeam(on, lam, S.I, a);
+  drawLamp('red', on === 'red', a * (cfg.dimRed ? .22 : 1), lam);
+  drawLamp('uv', on === 'uv', a * (cfg.dimUv ? .22 : 1));
+  drawScope(Q, plus, a);
+  if (on) {
+    const G = lampGeom(on), str = S.str, lpx = on === 'uv' ? 10 : 26;
+    // repülő fotonok
+    const n0 = str.count(S.phiAt(st - TT)), n1 = str.count(S.phiAt(st));
+    for (let n = n0; n < n1; n++) {
+      const te = S.tAt(str.T[n]), p = (st - te) / TT; if (p < 0 || p > 1) continue;
+      const off = (str.X[n] - .5), sx = G.mx + G.nx * off * G.P.s * .7, sy = G.my + G.ny * off * G.P.s * .7;
+      const tx = PX + off * (PW - 30), ty = PY - PT / 2 - 4, x = lerp(sx, tx, p), y = lerp(sy, ty, p), d = Math.hypot(tx - sx, ty - sy);
+      packet(x, y, (tx - sx) / d, (ty - sy) / d, lpx, 64, 11, on === 'uv' ? UVC : lamDark(lam), a, 3.5);
+    }
+    // kilépő elektronok (a lemezről felfelé); a semleges/pozitív lemez visszahúzza őket
+    if (out) {
+      const v = Math.max(60, v_kms(E - W) * VPX), r0 = str.count(S.resetPhi);
+      const m0 = str.count(S.phiAt(st - TT - EF)), m1 = str.count(S.phiAt(st - TT));
+      c.save(); c.beginPath(); c.rect(0, 0, 880, PY - PT / 2); c.clip();
+      for (let n = m0; n < m1; n++) {
+        const ta = S.tAt(str.T[n]) + TT, tau = st - ta; if (tau < 0) continue;
+        const ret = plus || (n >= r0 && 1 - (n - r0) * S.k <= 0);
+        const th = (-25 + 70 * str.A[n]) * Math.PI / 180, ux = Math.sin(th), uy = -Math.cos(th);
+        const x0 = PX + (str.X[n] - .5) * (PW - 30), y0 = PY - PT / 2 - 10;
+        let s;
+        if (ret) { const Tr = 1.1; if (tau > Tr) continue; s = v * tau - v / Tr * tau * tau; }
+        else s = v * tau;
+        const x = x0 + ux * s, y = y0 + uy * s; if (y < -20 || x > 900) continue;
+        electron(x, y, a * (ret ? .8 : 1), 9);
+      }
+      c.restore();
+    }
+  }
+  // feliratok a jelenet körül
+  al(a); T('cinklemez', PX + PW / 2 + 18, PY + 4, { s: 26, w: 700, f: F.B, c: INK, b: 'middle' });
+  al(a); T('elektroszkóp', EX + ER + 20, EY + 40, { s: 26, w: 700, f: F.B, c: INK, b: 'middle' });
+  if (on === 'uv') { al(a); TP('uv nem látható', PX - 24, PY + 56, { s: 22, w: 700, f: F.B, a: 'right', c: UVC, bg: CARD, bd: UVC, pad: 9 }); }
+  return { Q, ej, E, W, out, plus };
+}
+/* energia-sávok kártyája (jobb oldal) */
+function energyCard(E, W, lam, a, y = 110) {
+  const x = 900, w = 440, sc = 62, bx = 930;
+  card(x, y, w, 230, a);
+  al(a); T('foton energiája', bx, y + 42, { s: 24, w: 700, f: F.B, c: INK });
+  al(a); MT('≈ ' + ev(E), x + w - 26, y + 42, { s: 26, a: 'right', c: INK });
+  al(a); rr(bx, y + 60, E * sc, 34, 6); c.fillStyle = visible(lam) ? lamCol(lam) : UVC; c.fill(); c.strokeStyle = lamDark(lam); c.lineWidth = 2.5; c.stroke();
+  al(a); T('kilépési munka sáv', bx, y + 142, { s: 24, w: 700, f: F.B, c: INK });
+  al(a); MT('≈ ' + ev(W, 1), x + w - 26, y + 142, { s: 26, a: 'right', c: INK });
+  al(a); rr(bx, y + 160, W * sc, 34, 6); c.fillStyle = ZINC; c.fill(); c.strokeStyle = ZINC_D; c.lineWidth = 2.5; c.stroke();
+  al(a * .7); ln(bx + W * sc, y + 54, bx + W * sc, y + 200, BAD, 2.5, [7, 6]);
+}
+function counterRow(k, val, y, a, col = INK) {   // két sor: felirat, alatta jobbra az érték
+  al(a); T(k, 930, y, { s: 24, w: 700, f: F.B, c: MUT });
+  al(a); MT(val, 1314, y + 40, { s: 30, a: 'right', c: col });
+}
+function lampLabels(a, dimA, dimB) {
+  al(a * dimA); TP('lámpa A', LAMPS.red.x, LAMPS.red.y + 100, { s: 24, w: 700, f: F.B, a: 'center', c: lamDark(700), bg: CARD, bd: lamDark(700), pad: 10 });
+  al(a * dimB); TP('lámpa B', LAMPS.uv.x + 40, LAMPS.uv.y - 82, { s: 24, w: 700, f: F.B, a: 'center', c: UVC, bg: CARD, bd: UVC, pad: 10 });
+}
+function stampsRow(a, keys) {
+  let x = 60;
+  for (const [k, col] of keys) { const b = stamp(k, x, 1030, col, a); x = b.x + b.w + 16; }
+}
+
+/* ════════ állapotok ════════ */
+const ST = {};
+const TIP = { v: null, btn: [] };
+function syncTip() { TIP.btn.forEach((b) => b.classList.toggle('on', b.dataset.v === TIP.v)); }
+
+/* ── 1. Tippelj ── */
+function scene1(st, a) {
+  const S = ST[1];
+  labScene({ S, st, a, on: null });
+  lampLabels(a, 1, 1);
+  al(a); T('kérdés', 1120, 200, { s: 40, w: 600, f: F.D, i: true, a: 'center', c: INK, max: 430 });
+  card(910, 260, 420, 190, a);
+  al(a); T('tipped', 1120, 316, { s: 26, w: 700, f: F.B, a: 'center', c: MUT });
+  if (TIP.v) { const k = TIP.v === 'A' ? 'lámpa A' : 'lámpa B', col = TIP.v === 'A' ? lamDark(700) : UVC; al(a); TP(k, 1120, 390, { s: 28, w: 800, f: F.B, a: 'center', c: '#ffffff', bg: col, pad: 12 }); }
+  else { al(a * (.6 + .4 * Math.sin(st * 3) ** 2)); T('még nincs tipp', 1120, 392, { s: 26, w: 600, f: F.B, i: true, a: 'center', c: RED, b: 'middle' }); }
+  stampsRow(a, [['vázlat', MUT]]);
+}
+/* ── 2. Hallwachs ── */
+function scene2(st, a) {
+  const S = ST[2], R = labScene({ S, st, a, on: 'uv', dimRed: true });
+  lampLabels(a, .25, 1);
+  energyCard(R.E, R.W, num('UV-lámpa hullámhossza'), a);
+  card(900, 370, 440, 210, a);
+  counterRow('kilépett elektronok', R.plus ? '0' : String(Math.min(R.ej, Math.round(1 / S.k))), 412, a);
+  counterRow('elektron sebessége', '≈ ' + fmt(v_kms(R.E - R.W), 0) + ' km/s', 502, a, TEAL);
+  if (R.plus) { al(a); TP('visszahúzza', PX + PW / 2 + 18, PY - 70, { s: 22, w: 700, f: F.B, c: RED, bg: CARD, bd: RED, pad: 9 }); }
+  stampsRow(a, [['modell', RED], ['vázlat', MUT], ['pötty jelentése', MUT]]);
+}
+/* ── 3. Tévhit: erős vörös ── */
+function scene3(st, a) {
+  const S = ST[3], R = labScene({ S, st, a, on: 'red', dimUv: true });
+  lampLabels(a, 1, .25);
+  energyCard(R.E, R.W, num('vörös lámpa hullámhossza'), a);
+  card(900, 370, 440, 210, a);
+  counterRow('kilépett elektronok', '0', 412, a);
+  al(a); TP('nem lép ki', 1120, 535, { s: 24, w: 700, f: F.B, a: 'center', c: '#ffffff', bg: BAD, pad: 10 });
+  const k = TIP.v === 'B' ? 'tipp jó' : TIP.v === 'A' ? 'tipp rossz' : 'nem tippeltél', col = TIP.v === 'B' ? GOOD : TIP.v === 'A' ? BAD : MUT;
+  al(a * smooth((st - 2.5) / .6)); TP(k, 1120, 660, { s: 26, w: 700, f: F.B, a: 'center', c: col, bg: CARD, bd: col, pad: 12 });
+  al(a * smooth((st - 4.5) / .8)); T('várj', 1120, 750, { s: 26, w: 500, f: F.D, i: true, a: 'center', c: MUT });
+  stampsRow(a, [['modell', RED], ['vázlat', MUT], ['pötty jelentése', MUT]]);
+}
+/* ── 6. Intenzitás ── */
+function scene6(st, a) {
+  const S = ST[6], R = labScene({ S, st, a, on: 'uv', dimRed: true });
+  energyCard(R.E, R.W, num('UV-lámpa hullámhossza'), a);
+  card(900, 370, 440, 440, a);
+  const r = S.rateOf(S.I);
+  counterRow('fotonok másodpercenként', fmt(r, 1), 412, a);
+  counterRow('elektronok másodpercenként', fmt(r, 1), 502, a, TEAL);
+  counterRow('kilépett elektronok', String(Math.min(R.ej, Math.round(1 / S.k))), 592, a);
+  counterRow('elektron sebessége', '≈ ' + fmt(v_kms(R.E - R.W), 0) + ' km/s', 682, a, TEAL);
+  al(a); T('mindig ugyanannyi', 1314, 784, { s: 22, w: 600, f: F.B, i: true, a: 'right', c: TEAL, max: 400 });
+  stampsRow(a, [['modell', RED], ['vázlat', MUT], ['pötty jelentése', MUT]]);
+}
+
+/* ── 4. Foton energiája ── */
+let P4, P5, P7;
+function scene4(st, a) {
+  const S = ST[4], lam = S.lam, E = E_of(lam), f = f14(lam);
+  // repülő hullámcsomag
+  const xc = 60 + ((st * 380) % 1400) - 70;
+  c.save(); c.beginPath(); c.rect(40, 130, 1300, 140); c.clip();
+  packet(xc, 200, 1, 0, lam / 5, 420, 46, visible(lam) ? lamDark(lam) : UVC, a, 4);
+  c.restore();
+  al(a); T('foton felirat', 60, 106, { s: 26, w: 700, f: F.B, c: INK });
+  al(a); T('nem golyó', 1320, 106, { s: 26, w: 600, f: F.D, i: true, a: 'right', c: RED });
+  // számok
+  card(40, 290, 1300, 170, a);
+  al(a); MT('λ = ' + fmt(lam, 0) + ' nm', 80, 350, { s: 36, c: visible(lam) ? lamDark(lam) : UVC });
+  al(a); MT('f = c / λ ≈ ' + sci(f * 1e14) + ' Hz', 520, 350, { s: 36, c: INK });
+  al(a); MT('E = h · f ≈ ' + sci(E * PH.e) + ' J ≈ ' + ev(E), 80, 425, { s: 36, c: RED });
+  // E–λ grafikon
+  const P = P4, A = a;
+  P.axes({ a: A });
+  const lo = num('látható tartomány alja'), hi = num('látható tartomány teteje'), y0 = P.Y(0);
+  // színkép-sáv a tengely fölött
+  for (let l = 200; l < hi; l += 2) { al(a * (l < lo ? .35 : .9)); c.fillStyle = l < lo ? UVC : lamCol(l); c.fillRect(P.X(l), y0 - 22, P.X(l + 2) - P.X(l) + .5, 18); }
+  al(a); TP('uv nem látható', P.X((200 + lo) / 2), y0 - 60, { s: 22, w: 700, f: F.B, a: 'center', c: UVC, bg: CARD, bd: UVC, pad: 8 });
+  P.fn((x) => PH.hc / x, { x0: 190, x1: 800, c: RED, w: 4, a: A });
+  const refs = [['UV', num('UV-lámpa hullámhossza')], ['ibolya', num('ibolya fény hullámhossza')], ['zöld', num('zöld fény hullámhossza')], ['vörös', num('vörös lámpa hullámhossza')]];
+  for (const [k, l] of refs) {
+    const x = P.X(l), y = P.Y(E_of(l));
+    al(a); c.beginPath(); c.arc(x, y, 9, 0, U.TAU); c.fillStyle = CARD; c.fill(); c.strokeStyle = RED; c.lineWidth = 3; c.stroke();
+    al(a); L.tx(lab(k) + ' · ' + fmt(E_of(l), 2) + ' eV', x + 16, y - 22, { k, s: 24, w: 700, f: F.B, c: visible(l) ? lamDark(l) : UVC });
+  }
+  const x = P.X(lam), y = P.Y(E);
+  al(a * .8); ln(x, y, x, y0, visible(lam) ? lamDark(lam) : UVC, 2.5, [8, 7]); ln(x, y, P.X(180), y, visible(lam) ? lamDark(lam) : UVC, 2.5, [8, 7]);
+  al(a); c.beginPath(); c.arc(x, y, 14, 0, U.TAU); c.fillStyle = lamCol(lam); c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
+}
+/* ── 5. Kilépési munka ── */
+const EB = 900, ES = 80;   // energiadiagram: elektron szintje (px), px / eV
+const R5 = [900, 150, 400, 480], R7 = [120, 130, 700, 760];
+function scene5(st, a) {
+  const S = ST[5], lam = S.lam, E = E_of(lam), W = PH.W.cink, Ek = E - W, out = Ek > 0;
+  const yV = EB - W * ES, yE = EB - E * ES, xA = 430, colL = visible(lam) ? lamDark(lam) : UVC;
+  // fém
+  al(a); c.fillStyle = ZINC; c.strokeStyle = ZINC_D; c.lineWidth = 3; c.fillRect(70, EB, 560, 80); c.strokeRect(70, EB, 560, 80);
+  al(a); T('fém', 350, EB + 42, { s: 26, w: 700, f: F.B, a: 'center', c: INK, b: 'middle' });
+  // kilépési szint
+  al(a); ln(70, yV, 820, yV, INK, 2.5, [12, 8]);
+  al(a); T('kilépés szintje', 820, yV + 34, { s: 24, w: 700, f: F.B, a: 'right', c: INK });
+  // W_ki kapcsos jel
+  al(a); c.strokeStyle = MUT; c.lineWidth = 3; c.beginPath(); c.moveTo(120, EB - 6); c.lineTo(104, EB - 6); c.lineTo(104, yV + 6); c.lineTo(120, yV + 6); c.stroke();
+  al(a); MT('W_ki ≈ ' + ev(W, 1), 124, EB - 40, { s: 34, c: MUT });
+  // ciklus: foton érkezik, a nyíl nő (0,3–1,1 s), az elektron kirepül vagy visszaesik
+  const cyc = 3.4, ph = st % cyc, g = smooth((ph - .3) / .8), yT = lerp(EB, yE, g);
+  if (ph < .5) { const p = ph / .5; packet(lerp(140, xA - 24, p), lerp(EB - 300, EB - 14, p), .45, .89, lam / 22, 80, 11, colL, a, 3.5); }
+  al(a); ln(xA, EB, xA, yT, colL, 6); if (g > .05) { al(a); c.beginPath(); c.moveTo(xA, yT - 4); c.lineTo(xA - 14, yT + 20); c.lineTo(xA + 14, yT + 20); c.closePath(); c.fillStyle = colL; c.fill(); }
+  al(a * g); MT(lab('foton nyíl') + ' ≈ ' + ev(E), xA - 24, yE + 12, { s: 34, a: 'right', c: colL, k: 'foton nyíl' });
+  if (out) {
+    const t = smooth((ph - 1.1) / .3);
+    al(a * t); ln(xA + 26, yV, xA + 26, yE, RED, 6);
+    al(a * t); MT('E_k', xA + 40, (yV + yE) / 2 + 12, { s: 34, c: RED });
+    const v = v_kms(Ek), p = clamp((ph - 1.1) / 2.0);
+    electron(ph < 1.1 ? xA : lerp(xA, 800, clamp(p * (.35 + v / 900))), ph < 1.1 ? yT : yE, a, 12);
+  } else {
+    const fall = clamp((ph - 1.3) / .6), y = ph < 1.3 ? yT : lerp(yE, EB - 12, fall * fall);
+    electron(xA, y, a, 12);
+    al(a * smooth((ph - 1.2) / .3)); TP('nem lép ki', xA + 30, yE - 4, { s: 24, w: 700, f: F.B, c: '#ffffff', bg: BAD, pad: 10 });
+  }
+  // grafikon
+  const P = P5; plotFK(P, R5, a);
+  const f0 = W / hEv14(), xf = f14(lam);
+  P.seg([f0, 0], [16, hEv14() * 16 - W], { c: RED, w: 4, a });
+  al(a); T('küszöb', P.X(f0) - 12, P.Y(0) - 22, { s: 22, w: 700, f: F.B, a: 'right', c: RED });
+  al(a); c.beginPath(); c.arc(P.X(f0), P.Y(0), 8, 0, U.TAU); c.fillStyle = RED; c.fill();
+  if (out) { al(a); c.beginPath(); c.arc(P.X(xf), P.Y(Ek), 13, 0, U.TAU); c.fillStyle = lamCol(lam); c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke(); }
+  else { al(a); c.beginPath(); c.arc(P.X(Math.min(xf, 16)), P.Y(0), 12, 0, U.TAU); c.fillStyle = CARD; c.fill(); c.strokeStyle = colL; c.lineWidth = 3.5; c.stroke(); }
+  // eredmény a grafikon alatt
+  card(880, 750, 460, 190, a);
+  al(a); MT('λ = ' + fmt(lam, 0) + ' nm', 910, 802, { s: 34, c: colL });
+  if (out) {
+    al(a); MT('E_k ≈ ' + ev(Ek), 910, 860, { s: 34, c: RED });
+    al(a); MT('v ≈ ' + fmt(v_kms(Ek), 0) + ' km/s', 910, 914, { s: 34, c: TEAL });
+  } else { al(a); MT('h · f < W_ki', 910, 880, { s: 34, c: BAD }); }
+  stampsRow(a, [['modell', RED]]);
+}
+function plotFK(P, R, a) {
+  P.axes({ a, names: false });
+  al(a); MT(lab('tengely f'), R[0] + R[2] + 30, P.Y(0) + 72, { s: 34, a: 'right', c: INK, k: 'tengely f', f: F.B, math: false });
+  al(a); MT(lab('tengely E_k'), P.X(0) + 20, R[1] - 4, { s: 34, c: INK, k: 'tengely E_k', f: F.B, math: false });
+}
+/* ── 7. Más fém ── */
+const LAM_MEAS = []; for (let l = 200; l <= 620; l += 15) LAM_MEAS.push(l);
+function scene7(st, a) {
+  const S = ST[7], lam = S.lam, sel = S.metal, P = P7, hs = hEv14(), xf = f14(lam);
+  plotFK(P, R7, a);
+  const lpos = { 'cézium': [4.2, 'right'], 'nátrium': [3.0, 'left'], cink: [1.3, 'left'] };
+  for (const m of METALS) {
+    const W = PH.W[m], f0 = W / hs, on = m === sel;
+    P.seg([f0, 0], [Math.min(16, (5 + W) / hs), Math.min(5, hs * 16 - W)], { c: on ? RED : INK, w: on ? 4.5 : 2.5, a: a * (on ? 1 : .3) });
+    al(a * (on ? 1 : .3)); c.beginPath(); c.arc(P.X(f0), P.Y(0), on ? 8 : 6, 0, U.TAU); c.fillStyle = on ? RED : INK; c.fill();
+    const [e, side] = lpos[m], fx = (e + W) / hs;
+    al(a * (on ? 1 : .45)); T(m, P.X(fx) + (side === 'right' ? -16 : 16), P.Y(e), { s: 26, w: 700, f: F.B, a: side, c: on ? RED : INK, b: 'middle' });
+  }
+  // szimulált mérési pontok a választott fémre
+  const W = PH.W[sel], pts = LAM_MEAS.filter((l) => Ek_of(l, W) > 0);
+  pts.forEach((l, i) => { const t = smooth((st - S.t0 - i * .12) / .25); if (t <= 0) return; al(a * t); c.beginPath(); c.arc(P.X(f14(l)), P.Y(Ek_of(l, W)), 9 * t, 0, U.TAU); c.fillStyle = RED; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); });
+  // a mostani hullámhossz
+  const colL = visible(lam) ? lamDark(lam) : UVC, Ek = Ek_of(lam, W);
+  al(a * .8); ln(P.X(xf), P.Y(0), P.X(xf), P.Y(5), colL, 2.5, [8, 7]);
+  if (Ek > 0) { al(a); c.beginPath(); c.arc(P.X(xf), P.Y(Ek), 14, 0, U.TAU); c.fillStyle = lamCol(lam); c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke(); }
+  else { al(a); c.beginPath(); c.arc(P.X(xf), P.Y(0), 12, 0, U.TAU); c.fillStyle = CARD; c.fill(); c.strokeStyle = colL; c.lineWidth = 3.5; c.stroke(); }
+  stamp('szimulált mérés', 120, 1030, RED, a);
+  // fémek kártyája
+  card(900, 110, 440, 370, a);
+  METALS.forEach((m, i) => {
+    const y = 160 + i * 110, on = m === sel, W = PH.W[m], l0 = lam0(W);
+    if (on) { al(a); rr(912, y - 36, 416, 100, 12); c.strokeStyle = RED; c.lineWidth = 3; c.stroke(); }
+    al(a); T(m, 930, y, { s: 26, w: 700, f: F.B, c: on ? RED : INK });
+    al(a); c.beginPath(); c.arc(1060, y - 9, 10, 0, U.TAU); c.fillStyle = lamCol(l0); c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke();
+    al(a); MT('λ_0 ≈ ' + fmt(l0, 0) + ' nm', 1314, y, { s: 34, a: 'right', c: lamDark(l0) });
+    al(a); MT('W_ki ≈ ' + ev(W, 1), 930, y + 46, { s: 34, c: INK });
+  });
+  // meredekség (két szimulált pontból)
+  const la = 200, lb = 400, sl = (Ek_of(la, W) - Ek_of(lb, W)) / (f14(la) - f14(lb)) * 1e-14;
+  card(900, 510, 440, 200, a);
+  al(a); T('meredekség', 930, 556, { s: 26, w: 700, f: F.B, c: INK });
+  al(a); T('egyenlő h', 1314, 556, { s: 26, w: 700, f: F.D, i: true, a: 'right', c: TEAL });
+  al(a); MT(sci(sl) + ' "eV·s"', 930, 616, { s: 34, c: RED, max: 390 });
+  al(a); MT(sci(sl * PH.e) + ' "J·s"', 930, 676, { s: 34, c: RED, max: 390 });
+  // most
+  card(900, 740, 440, 150, a);
+  al(a); MT('λ = ' + fmt(lam, 0) + ' nm', 930, 792, { s: 34, c: colL });
+  if (Ek > 0) { al(a); MT('E_k ≈ ' + ev(Ek), 930, 852, { s: 34, c: RED }); }
+  else { al(a); TP('nem lép ki', 930, 846, { s: 24, w: 700, f: F.B, c: '#ffffff', bg: BAD, pad: 10 }); }
+  S.slope = sl;
+}
+/* ── 8. Kamera ── */
+const NX = 32, NY = 20, CS = 24, GX = 80, GY = 230, NMAX = 20000;
+const CAM = {};
+function camInit() {
+  const p = (u, v) => {
+    if (Math.hypot(u - .76, (v - .26) * .62) < .085) return 1;                       // nap
+    if (v > .74) return .07;                                                         // föld
+    if (u > .14 && u < .42 && v > .46 && v <= .74) return (u > .24 && u < .32 && v > .56) ? .03 : .78;  // ház + ajtó
+    if (v > .22 && v <= .46 && Math.abs(u - .28) < (v - .22) * .7) return .1;       // tető
+    return .34 + .12 * v;                                                             // ég
+  };
+  CAM.P = []; let pmax = 0, psum = 0;
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const q = p((i + .5) / NX, (j + .5) / NY); CAM.P.push(q); pmax = Math.max(pmax, q); psum += q; }
+  CAM.pmax = pmax; CAM.psum = psum;
+  const R = U.rng(808), pix = new Int16Array(NMAX);
+  for (let n = 0; n < NMAX; n++) { for (;;) { const k = Math.floor(R() * NX * NY); if (R() * pmax < CAM.P[k]) { pix[n] = k; break; } } }
+  CAM.pix = pix; CAM.cnt = new Int32Array(NX * NY);
+  CAM.sel = Math.floor(.26 * NY) * NX + Math.floor(.76 * NX);
+}
+function scene8(st, a) {
+  const S = ST[8], N = Math.round(S.expo * 200), n = Math.round(N * clamp((st - S.t0) / 3));
+  const cnt = CAM.cnt; cnt.fill(0); for (let i = 0; i < n; i++) cnt[CAM.pix[i]]++;
+  const full = N * CAM.pmax / CAM.psum;   // egy telített pixel várható számlálója a teljes expozíció végén
+  card(GX - 16, GY - 16, NX * CS + 32, NY * CS + 32, a);
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const k = j * NX + i, b = clamp(cnt[k] / full);
+    al(a); c.fillStyle = U.mix('#141a2e', '#fff4dc', Math.pow(b, .8)); c.fillRect(GX + i * CS, GY + j * CS, CS - 1, CS - 1);
+  }
+  // a legutóbbi becsapódások
+  for (let i = Math.max(0, n - 30); i < n; i++) { const k = CAM.pix[i], x = GX + (k % NX + .5) * CS, y = GY + (Math.floor(k / NX) + .5) * CS; al(a * .9); c.beginPath(); c.arc(x, y, 7, 0, U.TAU); c.strokeStyle = '#e0a800'; c.lineWidth = 2.5; c.stroke(); }
+  al(a); T('érzékelő', GX - 16, GY - 40, { s: 26, w: 700, f: F.B, c: INK });
+  // a kiválasztott pixel nagyítva
+  const sx = GX + (CAM.sel % NX) * CS, sy = GY + Math.floor(CAM.sel / NX) * CS, m = cnt[CAM.sel];
+  al(a); c.strokeStyle = RED; c.lineWidth = 3; c.strokeRect(sx - 2, sy - 2, CS + 3, CS + 3);
+  const bx = 1010, by = 300, bw = 220, bh = 330;
+  al(a * .8); ln(sx + CS + 2, sy + CS / 2, bx - 10, by + 40, RED, 2.5, [8, 7]);
+  al(a); T('egy pixel', bx + bw / 2, by - 40, { s: 26, w: 700, f: F.B, a: 'center', c: INK });
+  al(a); rr(bx, by, bw, bh, 12); c.fillStyle = '#e9e1d2'; c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
+  const shown = Math.min(m, 120);
+  for (let i = 0; i < shown; i++) { const cx = bx + 22 + (i % 8) * 25, cy = by + bh - 20 - Math.floor(i / 8) * 21; electron(cx, cy, a, 8); }
+  al(a); MT(String(m), bx + bw / 2, by + bh + 56, { s: 40, a: 'center', c: TEAL });
+  al(a); T('számláló', bx + bw / 2, by + bh + 100, { s: 24, w: 600, f: F.B, a: 'center', c: MUT });
+  al(a); TP('szilícium elég', 1120, 830, { s: 22, w: 700, f: F.B, a: 'center', c: TEAL, bg: CARD, bd: TEAL, pad: 9 });
+  al(a); T('beérkezett fotonok', GX - 16, GY + NY * CS + 66, { s: 26, w: 700, f: F.B, c: MUT });
+  al(a); MT(fmt(n, 0), GX + 330, GY + NY * CS + 66, { s: 30, c: INK });
+  stampsRow(a, [['modell', RED], ['vázlat', MUT]]);
+}
+/* ── 9. Összefoglalás ── */
+const SUM = [['össz foton', RED], ['össz küszöb', RED], ['össz erősség', TEAL], ['össz sebesség', TEAL], ['össz kettős', OCHRE], ['össz kamera', INK]];
+function scene9(st, a) {
+  al(a); MT('E_k = h · f − W_ki', 680, 150, { s: 60, a: 'center', c: RED, f: F.D });
+  SUM.forEach(([k, col], i) => {
+    const x = 60 + (i % 2) * 650, y = 250 + Math.floor(i / 2) * 250, t = smooth((st - .2 - i * .25) / .5);
+    card(x, y, 600, 200, a * t);
+    al(a * t); c.fillStyle = col; rr(x, y, 14, 200, 7); c.fill();
+    al(a * t); MatText.draw(L, lab(k), x + 44, y + 112, { s: 36, c: INK, k, f: F.B, max: 530 });
+  });
+}
+
+/* ════════ önellenőrzés (QA: L.checks) – a brief számpéldái ════════ */
+function checks() {
+  const r = [], near = (name, got, want, tol) => r.push({ name, ok: Math.abs(got - want) <= tol, got: +got.toFixed(4), want });
+  near('E(700 nm) eV', E_of(700), 1.77, .006); near('E(530 nm) eV', E_of(530), 2.34, .006);
+  near('E(400 nm) eV', E_of(400), 3.10, .006); near('E(254 nm) eV', E_of(254), 4.88, .006);
+  near('cink küszöb nm', lam0(PH.W.cink), 288, 1.5); near('cézium küszöb nm', lam0(PH.W['cézium']), 590, 1.5);
+  near('hc / (h·c/e)', PH.hc / (PH.h * PH.c / PH.e * 1e9), 1, .003);
+  near('v(254 nm, cink) km/s', v_kms(Ek_of(254, PH.W.cink)), 452, 4);
+  near('meredekség / (h/e)', hEv14() * 1e-14 / (PH.h / PH.e), 1, .003);
+  if (ST[7].slope) near('7. lépés meredeksége / (h/e)', ST[7].slope / (PH.h / PH.e), 1, .003);
+  return r;
+}
+
+/* ════════ lecke ════════ */
+const SCENES = [scene1, scene2, scene3, scene4, scene5, scene6, scene7, scene8, scene9];
+const SETTLE = [3, 7, 7, 4, 5, 7, 4, 4.5, 2];
+function lamSlider(L, i) {
+  return L.slider({ label: lab('hullámhossz csúszka'), k: 'hullámhossz csúszka', min: 200, max: 750, step: 1, value: ST[i].lam,
+    format: (v) => fmt(v, 0) + ' nm', onInput: (v) => { ST[i].lam = v; } });
+}
+function intSlider(L, i) {
+  return L.slider({ label: lab('erősség csúszka'), k: 'erősség csúszka', min: 10, max: 100, step: 5, value: ST[i].I,
+    format: (v) => fmt(v, 0) + ' %', onInput: (v) => ST[i].setI(v, L.st) });
+}
+L = Lesson.create({
+  content: window.LESSON_CONTENT, home: false, resetCtx: true,
+  steps: [
+    { settle: SETTLE[0], enter() { ST[1].reset(); },
+      controls(L) { TIP.btn = [['A', 'tipp A gomb'], ['B', 'tipp B gomb']].map(([v, k]) => { const b = L.button(lab(k), () => { TIP.v = v; syncTip(); }, k); b.dataset.v = v; return b; }); syncTip(); } },
+    { settle: SETTLE[1], enter() { ST[2].sign = -1; ST[2].reset(); },
+      controls(L) {
+        L.button(lab('előjel gomb'), () => { ST[2].sign *= -1; ST[2].recharge(L.st); }, 'előjel gomb');
+        L.button(lab('újra gomb'), () => ST[2].recharge(L.st), 'újra gomb');
+      } },
+    { settle: SETTLE[2], enter() { ST[3].I = 30; ST[3].reset(); }, controls(L) { ST[3].I = 30; intSlider(L, 3); } },
+    { settle: SETTLE[3], enter() { ST[4].lam = num('kezdő hullámhossz'); }, controls(L) { ST[4].lam = num('kezdő hullámhossz'); lamSlider(L, 4); } },
+    { settle: SETTLE[4], enter() { ST[5].lam = num('UV-lámpa hullámhossza'); }, controls(L) { ST[5].lam = num('UV-lámpa hullámhossza'); lamSlider(L, 5); } },
+    { settle: SETTLE[5], enter() { ST[6].I = 30; ST[6].reset(); },
+      controls(L) { ST[6].I = 30; intSlider(L, 6); L.button(lab('újra gomb'), () => ST[6].recharge(L.st), 'újra gomb'); } },
+    { settle: SETTLE[6], enter() { ST[7].metal = 'cink'; ST[7].lam = num('sárga fény hullámhossza'); ST[7].t0 = 0; syncMetal(); },
+      controls(L) {
+        ST[7].metal = 'cink'; ST[7].lam = num('sárga fény hullámhossza');
+        ST[7].btn = METALS.map((m) => { const k = 'fém gomb ' + m, b = L.button(lab(k), () => { ST[7].metal = m; ST[7].t0 = L.st; syncMetal(); }, k); b.dataset.v = m; return b; });
+        lamSlider(L, 7); syncMetal();
+      } },
+    { settle: SETTLE[7], enter() { ST[8].expo = 60; ST[8].t0 = 0; },
+      controls(L) { ST[8].expo = 60; L.slider({ label: lab('expozíció csúszka'), k: 'expozíció csúszka', min: 1, max: 100, step: 1, value: 60, format: (v) => fmt(v * 200, 0), onInput: (v) => { ST[8].expo = v; ST[8].t0 = L.st; } }); } },
+    { settle: SETTLE[8] },
+  ],
+  init(Lx) {
+    L = Lx; c = L.ctx; physInit(); camInit();
+    ST[1] = labState(11, { rateOf: () => 1 });
+    ST[2] = labState(21, { rateOf: () => 6, k: 1 / 24 });
+    ST[3] = labState(31, { rateOf: (I) => 2 + .28 * I });
+    ST[6] = labState(61, { rateOf: (I) => .3 * I, k: 1 / 90 });
+    ST[4] = { lam: num('kezdő hullámhossz') }; ST[5] = { lam: num('UV-lámpa hullámhossza') };
+    ST[7] = { metal: 'cink', lam: num('sárga fény hullámhossza'), t0: 0, btn: [] };
+    ST[8] = { expo: 60, t0: 0 };
+    P4 = MatPlot.create(L, { rect: [150, 560, 1110, 380], x: [180, 800], y: [0, 7], grid: [20, 1], ticks: [20, 1], labels: [100, 1], origin: null,
+      axis: { x: { s: lab('tengely λ'), k: 'tengely λ' }, y: { s: lab('tengely E'), k: 'tengely E' } } });
+    P5 = MatPlot.create(L, { rect: R5, x: [0, 16], y: [0, 5], grid: [1, .5], ticks: [1, .5], labels: [4, 1], origin: null });
+    P7 = MatPlot.create(L, { rect: R7, x: [0, 16], y: [0, 5], grid: [1, .5], ticks: [1, .5], labels: [2, 1], origin: null });
+    L.checks = checks;
+  },
+  draw(Lx) {
+    background();
+    for (let i = 0; i < SCENES.length; i++) {
+      const w = clamp(1 - Math.abs(L.sp - i) * 2); if (w <= 0) continue;
+      GA = 1; const st = i === L.step ? L.st : SETTLE[i];
+      c.save(); SCENES[i](st, w); c.restore();
+    }
+    c.globalAlpha = 1;
+  },
+});
+function syncMetal() { (ST[7].btn || []).forEach((b) => b.classList.toggle('on', b.dataset.v === ST[7].metal)); }
+
+/* QA: szélső állapotok (--states) */
+window.__qaStates = {
+  1: [{ name: 'tipp-B', set() { TIP.v = 'B'; syncTip(); } }],
+  2: [{ name: 'pozitiv', set(L) { ST[2].sign = 1; ST[2].recharge(L.st - 3); } }],
+  3: [{ name: 'erosseg-100', set(L) { L.sliders[0].set(100, { fire: true }); } }, { name: 'erosseg-10', set(L) { L.sliders[0].set(10, { fire: true }); } }],
+  4: [{ name: 'uv-200', set(L) { L.sliders[0].set(200, { fire: true }); } }, { name: 'voros-750', set(L) { L.sliders[0].set(750, { fire: true }); } }],
+  5: [{ name: 'uv-200', set(L) { L.sliders[0].set(200, { fire: true }); } }, { name: 'zold-530', set(L) { L.sliders[0].set(530, { fire: true }); } }],
+  6: [{ name: 'erosseg-100', set(L) { ST[6].segs = [{ st: 0, phi: 0, r: ST[6].rateOf(100) }]; ST[6].I = 100; L.sliders[0].set(100); } }, { name: 'erosseg-10', set(L) { ST[6].segs = [{ st: 0, phi: 0, r: ST[6].rateOf(10) }]; ST[6].I = 10; L.sliders[0].set(10); } }],
+  7: [{ name: 'cezium-580', set(L) { ST[7].metal = 'cézium'; ST[7].t0 = L.st - 4; syncMetal(); } }, { name: 'natrium-200', set(L) { ST[7].metal = 'nátrium'; ST[7].t0 = L.st - 4; syncMetal(); L.sliders[0].set(200, { fire: true }); } }],
+  8: [{ name: 'expo-1', set(L) { L.sliders[0].set(1, { fire: true }); ST[8].t0 = L.st - 4; } }, { name: 'expo-100', set(L) { L.sliders[0].set(100, { fire: true }); ST[8].t0 = L.st - 4; } }],
+};
+})();
+</script>
+</body>
+</html>

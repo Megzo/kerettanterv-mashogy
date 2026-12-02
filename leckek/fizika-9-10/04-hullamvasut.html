@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Milyen magasról kell indulni, hogy átjusson a hurkon? — Fizika</title>
+<link rel="stylesheet" href="../../shared/lesson.css">
+<script type="application/json" id="lesson-spec">
+{
+  "steps": 9,
+  "math": true,
+  "labels": {
+    "modell": 12, "vázlat": 12, "kitalált adat": 16, "energia cím": 16,
+    "helyzeti": 12, "mozgási": 12, "belső": 12, "összesen": 12, "felvonó": 14,
+    "jel hurok teteje": 26, "jel hmin": 24, "jel tipp": 20, "sugár": 14,
+    "leválik": 18, "átjut": 18, "visszagurul": 30, "megáll": 24,
+    "fent sor": 24, "kell sor": 30, "magasság csúszka": 30,
+    "kérdés": 48, "tipp csúszka": 36, "tippelj": 16,
+    "húzóerő sor": 28, "út sor": 20, "munka sor": 30, "helyzeti sor": 40, "lánc": 10,
+    "lankás": 18, "meredek": 18, "eredmény cím": 24, "eredmény sor": 30, "újra gomb": 14,
+    "v csúszka": 36, "nehézségi erő": 14, "nyomóerő": 8, "eredő": 20,
+    "eredő sor": 30, "nehézségi sor": 36, "nyomóerő sor": 36, "sín csak nyom": 40,
+    "skála": 40, "határ": 16,
+    "2R gomb": 10, "2,5R gomb": 10, "tipp gomb": 14, "sugár csúszka": 30,
+    "súrlódás csúszka": 36, "munkatétel sor": 30, "kell súrlódással": 36,
+    "idő csúszka": 24, "gyorsítva": 16, "óra": 12, "munka P sor": 32, "hasznos sor": 30,
+    "hatásfok sor": 24, "felvett sor": 24, "felvett": 14, "hasznos": 14, "veszteség": 20,
+    "körhurok": 20, "csepp": 26, "kis sugár": 20, "nagy sugár": 20, "terhelés felirat": 20,
+    "terhelés kör": 16, "kisebb": 12,
+    "ö cím": 20, "ö1": 50, "ö2": 70, "ö3": 50, "ö4": 60, "ö5": 50, "ö6": 70
+  },
+  "data": {
+    "nehézségi gyorsulás":        {"unit": "m/s²", "min": 9.7, "max": 9.9},
+    "kocsi tömege":               {"unit": "kg", "min": 100, "max": 2000},
+    "hurok sugara":               {"unit": "m", "min": 5, "max": 20},
+    "tipp alapértéke":            {"unit": "m", "min": 10, "max": 40},
+    "lejtő magassága":            {"unit": "m", "min": 10, "max": 50},
+    "sebesség lent":              {"unit": "m/s", "min": 10, "max": 40},
+    "sebesség lent km/h-ban":     {"unit": "km/h", "min": 30, "max": 150},
+    "sebesség fent":              {"unit": "m/s", "min": 5, "max": 15},
+    "próbasebesség fent":         {"unit": "m/s", "min": 3, "max": 15},
+    "legkisebb indulási magasság": {"unit": "m", "min": 12, "max": 50},
+    "gördülési ellenállás":       {"unit": "", "min": 0, "max": 0.05},
+    "felvonó magassága":          {"unit": "m", "min": 10, "max": 50},
+    "felvonás ideje":             {"unit": "s", "min": 10, "max": 40},
+    "hasznos teljesítmény":       {"unit": "kW", "min": 1, "max": 30},
+    "motor hatásfoka":            {"unit": "%", "min": 50, "max": 99},
+    "felvett teljesítmény":       {"unit": "kW", "min": 1, "max": 40},
+    "terhelés lent":              {"unit": "", "min": 2, "max": 10}
+  }
+}
+</script>
+</head>
+<body>
+<script src="04-hullamvasut.content.js"></script>
+<script src="../../shared/lesson.js"></script>
+<script src="../../shared/matek/mtext.js"></script>
+<script>
+(function () {
+'use strict';
+const U = Lesson.U, { clamp, lerp, smooth, out, TAU } = U, fmt = U.fmt;
+const F = Lesson.FONTS;
+const INK = '#1c2440', MUT = '#565d72', RED = '#c8401c', TEAL = '#0a6f86', GOOD = '#1d7a45', BAD = '#b3261e',
+  OCH = '#8f5a0c', PURP = '#6b3fb0', CARD = '#fffaf1', LINE = 'rgba(28,36,64,.16)';
+const EC = { h: TEAL, m: PURP, b: RED };
+let L, c, GA = 1;
+const al = (a = 1) => { c.globalAlpha = GA * clamp(a); };
+const lab = (k) => L.lab(k), num = (k) => L.num(k);
+const G = () => num('nehézségi gyorsulás'), MASS = () => num('kocsi tömege'), R0 = () => num('hurok sugara');
+const T = (k, x, y, o = {}) => L.tx(lab(k), x, y, Object.assign({ k }, o));
+const MT = (s, x, y, o = {}) => MatText.draw(L, s, x, y, Object.assign({ f: F.B, s: 26, c: INK }, o));
+const MK = (k, x, y, o = {}) => MT(lab(k), x, y, Object.assign({ k }, o));
+const fill = (k, v) => lab(k).replace('#', v);
+const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
+const ln = (x1, y1, x2, y2, col, w = 2, dash) => { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.strokeStyle = col; c.lineWidth = w; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); };
+const kJ = (E) => fmt(E / 1000, 1) + ' kJ';
+const ms = (v, d = 1) => fmt(v, d) + ' m/s';
+const mm = (v, d = 0) => fmt(v, d && Math.abs(v - Math.round(v)) > 1e-9 ? d : 0) + ' m';
+
+/* ── háttér, kártya, bélyeg, nyíl ── */
+function background() {
+  c.globalAlpha = 1;
+  const g = c.createRadialGradient(680, 480, 100, 680, 540, 1300); g.addColorStop(0, '#f7f1e6'); g.addColorStop(1, '#efe6d6');
+  c.fillStyle = g; c.fillRect(0, 0, 1920, 1080);
+  c.strokeStyle = 'rgba(28,36,64,.045)'; c.lineWidth = 1; c.beginPath();
+  for (let x = 0; x <= 1920; x += 40) { c.moveTo(x + .5, 0); c.lineTo(x + .5, 1080); }
+  for (let y = 0; y <= 1080; y += 40) { c.moveTo(0, y + .5); c.lineTo(1920, y + .5); }
+  c.stroke();
+}
+function card(x, y, w, h, a = 1) { al(a); rr(x, y, w, h, 16); c.fillStyle = CARD; c.fill(); c.strokeStyle = LINE; c.lineWidth = 2; c.stroke(); }
+function stamp(k, x, y, a = 1) { al(a); L.pill(lab(k), x, y, { k, s: 22, w: 600, f: F.B, c: MUT, bg: 'rgba(255,250,241,.9)', bd: MUT, pad: 8, a: 'left' }); }
+function arrow(x0, y0, x1, y1, col, lw = 4, head = 18, a = 1) {
+  al(a); const d = Math.hypot(x1 - x0, y1 - y0);
+  if (d < head * 1.2) { c.beginPath(); c.arc(x0, y0, lw * 1.4, 0, TAU); c.fillStyle = col; c.fill(); return; }
+  const an = Math.atan2(y1 - y0, x1 - x0), bx = x1 - Math.cos(an) * head * .8, by = y1 - Math.sin(an) * head * .8;
+  c.lineCap = 'round'; ln(x0, y0, bx, by, col, lw);
+  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - head * Math.cos(an - .42), y1 - head * Math.sin(an - .42));
+  c.lineTo(x1 - head * Math.cos(an + .42), y1 - head * Math.sin(an + .42)); c.closePath(); c.fillStyle = col; c.fill();
+}
+/* MatText-felirat szöveghez méretezett dobozban */
+function mpill(s, x, y, o = {}) {
+  const sz = o.s || 24, m = MatText.measure(L, s, Object.assign({ f: F.B, s: sz }, o)), pad = 10;
+  const x0 = o.a === 'right' ? x - m.w : o.a === 'center' ? x - m.w / 2 : x;
+  rr(x0 - pad, y - sz * .95, m.w + 2 * pad, sz * 1.45, 10); c.fillStyle = o.bg || 'rgba(255,250,241,.94)'; c.fill();
+  c.strokeStyle = o.bd || LINE; c.lineWidth = 2; c.stroke();
+  MT(s, x0, y, Object.assign({}, o, { a: 'left', s: sz }));
+}
+
+/* ════════════ világ: méter → képernyő ════════════ */
+const SCL = 13, OX = 30, OY = 930, XC = 19, LD = 30, XEND = 100, TANL = Math.tan(70 * Math.PI / 180), SINL = Math.sin(70 * Math.PI / 180);
+const wx = (x) => OX + x * SCL, wy = (y) => OY - y * SCL;
+const DS = .05;
+
+/* pálya: felvonó csúcsa (XC, h) → lejtő → (vízszintes) → körhurok (R) → vízszintes a pálya végéig.
+   kind 'fő': y = h·(1−u)², 30 m hosszan; 'meredek': y = h·(1−u)³, 20 m hosszan.  Ívhossz szerint mintavételezve. */
+function buildPath(h, R, kind) {
+  const steep = kind === 'meredek', ld = steep ? 20 : LD, pw = steep ? 3 : 2, pts = [], mark = {};
+  const ND = 2000;
+  for (let i = 0; i <= ND; i++) { const u = i / ND; pts.push([XC + ld * u, h * Math.pow(1 - u, pw)]); }
+  mark.desc = pts.length - 1;
+  let xl = null;
+  if (R) {
+    xl = XC + LD + R + 1; pts.push([xl, 0]); mark.loop0 = pts.length - 1;
+    const NC = 1440; for (let i = 1; i <= NC; i++) { const p = i / NC * TAU; pts.push([xl + R * Math.sin(p), R - R * Math.cos(p)]); }
+    mark.loop1 = pts.length - 1;
+  }
+  pts.push([XEND, 0]);
+  const cum = new Float64Array(pts.length);
+  for (let i = 1; i < pts.length; i++) cum[i] = cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  const total = cum[pts.length - 1], n = Math.floor(total / DS) + 1;
+  const X = new Float64Array(n), Y = new Float64Array(n), TH = new Float64Array(n), K = new Float64Array(n);
+  let j = 0;
+  for (let i = 0; i < n; i++) {
+    const s = i * DS; while (j < pts.length - 2 && cum[j + 1] < s) j++;
+    const f = clamp((s - cum[j]) / Math.max(1e-12, cum[j + 1] - cum[j]));
+    X[i] = lerp(pts[j][0], pts[j + 1][0], f); Y[i] = lerp(pts[j][1], pts[j + 1][1], f);
+  }
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
+    let th = Math.atan2(Y[b] - Y[a], X[b] - X[a]);
+    if (i > 0) { while (th - TH[i - 1] > Math.PI) th -= TAU; while (th - TH[i - 1] < -Math.PI) th += TAU; }
+    TH[i] = th;
+  }
+  // görbület: dθ/ds 1 m-es csúszó ablakon (a mintavételezés zaját simítja; az ugrást a hurok szélén ~0,5 m-en elkeni)
+  const Wn = 10;
+  for (let i = 0; i < n; i++) { const a = Math.max(0, i - Wn), b = Math.min(n - 1, i + Wn); K[i] = (TH[b] - TH[a]) / ((b - a) * DS || 1); }
+  const P = { h, R, kind, X, Y, TH, K, n, sEnd: (n - 1) * DS, sDesc: cum[mark.desc], xl, xd: XC + ld };
+  if (R) { P.sB = cum[mark.loop0]; P.sTop = P.sB + Math.PI * R; P.sLoopEnd = cum[mark.loop1]; }
+  return P;
+}
+function at(P, s) {
+  const fi = clamp(s / DS, 0, P.n - 1.000001), i = Math.floor(fi), f = fi - i;
+  return { x: lerp(P.X[i], P.X[i + 1], f), y: lerp(P.Y[i], P.Y[i + 1], f), th: lerp(P.TH[i], P.TH[i + 1], f), k: lerp(P.K[i], P.K[i + 1], f) };
+}
+
+/* ── mozgás: rögzített lépésű RK4 (1 ms), 1/60 s-onként táblázva. Leválás (N < 0) → hajítás a sínig. ──
+   frames[i] = {x, y, v, e (belső energia / tömeg, J/kg), th, s}.  Ki: outcome 'átjut' | 'leválik' | 'visszagurul' | 'megáll' | 'cél' */
+const REC = 1 / 60;
+function sim(P, mu, o = {}) {
+  const g = G(), dt = o.dt || 1 / 1000, Tmax = o.T || 14, sStop = o.sStop || P.sEnd;
+  let s = 0, v = 0, e = 0, t = 0, nextRec = 0, passedTop = false, vTop = null, outcome = null, back = false;
+  const F = [], fly = null;
+  const der = (s, v) => { const q = at(P, s), N = v * v * q.k + g * Math.cos(q.th); return [v, -g * Math.sin(q.th) - mu * Math.abs(N) * Math.sign(v), mu * Math.abs(N) * Math.abs(v)]; };
+  const rec = () => { const q = at(P, s); F.push({ x: q.x, y: q.y, v: Math.abs(v), e, th: q.th, s, rev: v < 0 }); };
+  const res = { P, F, mu };
+  while (t < Tmax + 1e-9) {
+    if (t >= nextRec - 1e-9) { rec(); nextRec += REC; }
+    const a = der(s, v), b = der(s + a[0] * dt / 2, v + a[1] * dt / 2), cc = der(s + b[0] * dt / 2, v + b[1] * dt / 2), d = der(s + cc[0] * dt, v + cc[1] * dt);
+    const v0 = v;
+    s += dt / 6 * (a[0] + 2 * b[0] + 2 * cc[0] + d[0]); v += dt / 6 * (a[1] + 2 * b[1] + 2 * cc[1] + d[1]); e += dt / 6 * (a[2] + 2 * b[2] + 2 * cc[2] + d[2]);
+    t += dt;
+    if (s <= 0 && v < 0) { s = 0; v = 0; }
+    const q = at(P, s), N = v * v * q.k + g * Math.cos(q.th);
+    if (P.R && !passedTop && s >= P.sTop) { passedTop = true; vTop = Math.abs(v); res.tTop = t; }
+    if (!passedTop && v < 0 && !back) { back = true; if (!outcome) outcome = 'visszagurul'; }
+    if (o.early && (passedTop || back)) break;
+    if (N < -.01 * g && Math.abs(v) > .05) {   // 1 % tűrés a numerikus görbület miatt   // leválik: innen hajítás
+      outcome = 'leválik';
+      let x = q.x, y = q.y, vx = v * Math.cos(q.th), vy = v * Math.sin(q.th), tt = 0, th = q.th;
+      const path = [[x, y]]; res.detach = { x, y, t };
+      while (tt < 6) {
+        if (t >= nextRec - 1e-9) {
+          let a2 = Math.atan2(vy, vx); while (a2 - th > Math.PI) a2 -= TAU; while (a2 - th < -Math.PI) a2 += TAU; th = a2;
+          F.push({ x, y, v: Math.hypot(vx, vy), e, th, fly: true }); nextRec += REC;
+        }
+        vy -= g * dt / 2; x += vx * dt; y += vy * dt; vy -= g * dt / 2; tt += dt; t += dt;
+        if (tt > .05 && tt % .02 < dt) path.push([x, y]);
+        const inLoop = P.xl != null && Math.hypot(x - P.xl, y - P.R) >= P.R;
+        if (tt > .05 && (inLoop || y <= 0)) { path.push([x, y]); break; }
+      }
+      res.flight = path; res.land = { x, y, t };
+      F.push({ x, y, v: Math.hypot(vx, vy), e, th, fly: true, landed: true });   // a becsapódás pillanata: innen áll
+      break;
+    }
+    if (mu > 0 && v0 * v < 0) {   // fordulópont súrlódással: megáll, ha a tapadás elég
+      const q2 = at(P, s);
+      if (Math.abs(g * Math.sin(q2.th)) <= mu * Math.abs(g * Math.cos(q2.th))) { v = 0; rec(); outcome = outcome === 'visszagurul' ? 'visszagurul' : 'megáll'; res.stopped = true; break; }
+    }
+    if (s >= sStop) { s = sStop; rec(); if (!outcome) outcome = passedTop || !P.R ? 'átjut' : 'cél'; break; }
+  }
+  res.outcome = outcome || (passedTop ? 'átjut' : 'visszagurul');
+  res.vTop = vTop; res.T = (F.length - 1) * REC;
+  return res;
+}
+/* a táblázat egy időpontban (lineáris interpoláció) */
+function frameAt(R, t) {
+  const F = R.F, fi = clamp(t / REC, 0, F.length - 1), i = Math.min(F.length - 2, Math.floor(fi)), f = fi - i;
+  if (F.length < 2) return F[0];
+  const a = F[i], b = F[i + 1];
+  return { x: lerp(a.x, b.x, f), y: lerp(a.y, b.y, f), v: lerp(a.v, b.v, f), e: lerp(a.e, b.e, f), th: lerp(a.th, b.th, f), fly: a.fly && b.fly, i: fi };
+}
+
+/* ── rajz: talaj, pálya, támaszok, kocsi ── */
+function ground(a = 1) {
+  al(a); c.fillStyle = 'rgba(143,90,12,.10)'; c.fillRect(0, OY, 1360, 1080 - OY);
+  ln(0, OY, 1360, OY, INK, 3);
+  c.save(); c.beginPath(); c.rect(0, OY, 1360, 1080 - OY); c.clip();
+  c.strokeStyle = 'rgba(143,90,12,.25)'; c.lineWidth = 2; c.beginPath();
+  for (let x = -100; x < 1400; x += 26) { c.moveTo(x, OY + 4); c.lineTo(x - 30, OY + 40); }
+  c.stroke(); c.restore();
+}
+function liftLine(h, a = 1, col = INK) {   // felvonó: 70°-os egyenes a talajtól a csúcsig + támaszok
+  const x0 = XC - h / TANL;
+  al(a * .5); for (let y = 2; y < h; y += 3) { const x = x0 + y / TANL; ln(wx(x), wy(y), wx(x), OY, MUT, 2); }
+  al(a); c.lineCap = 'round'; ln(wx(x0), OY, wx(XC), wy(h), col, 5);
+}
+function trackLine(P, a = 1, col = INK, o = {}) {
+  // támaszok a lejtő alatt
+  if (!o.noSupports) { al(a * .5); for (let x = XC + 1.5; x < P.xd - 1; x += 3) { const s0 = findS(P, x); if (s0 == null) continue; const q = at(P, s0); if (q.y > .6) ln(wx(q.x), wy(q.y), wx(q.x), OY, MUT, 2); } }
+  al(a); c.beginPath(); c.lineJoin = 'round'; c.lineCap = 'round';
+  const s1 = o.until != null ? o.until : P.sEnd;
+  for (let s = 0; s <= s1; s += .25) { const q = at(P, s); s === 0 ? c.moveTo(wx(q.x), wy(q.y)) : c.lineTo(wx(q.x), wy(q.y)); }
+  c.strokeStyle = col; c.lineWidth = o.lw || 5; c.setLineDash(o.dash || []); c.stroke(); c.setLineDash([]);
+}
+function findS(P, x) { // a lejtő azon pontja, ahol X = x (a lejtőn X monoton)
+  const nd = Math.floor(P.sDesc / DS); let lo = 0, hi = nd;
+  if (x < P.X[0] || x > P.X[nd]) return null;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P.X[m] < x) lo = m; else hi = m; }
+  return lo * DS;
+}
+function cart(x, y, th, col, a = 1, sc = 1) {
+  al(a); c.save(); c.translate(x, y); c.rotate(-th); c.scale(sc, sc);
+  rr(-24, -34, 48, 24, 7); c.fillStyle = col; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke();
+  rr(-16, -42, 14, 10, 3); c.fillStyle = '#f3d9a4'; c.fill(); c.stroke();
+  rr(4, -42, 14, 10, 3); c.fill(); c.stroke();
+  for (const wxp of [-13, 13]) { c.beginPath(); c.arc(wxp, -6, 6, 0, TAU); c.fillStyle = '#3b4554'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); }
+  c.restore();
+}
+function cartAtFrame(fr, col, a = 1) { cart(wx(fr.x), wy(fr.y), fr.th, col, a); }
+function strobe(R, t, col, a = 1) {   // stroboszkópkép: 0,25 s-onként egy pötty
+  const F = R.F, last = Math.min(F.length - 1, Math.floor(t / REC));
+  al(a * .8); c.fillStyle = col;
+  for (let i = 0; i <= last; i += 15) { const f = F[i];
+    const o = f.fly ? 0 : 14; c.beginPath(); c.arc(wx(f.x) - Math.sin(f.th) * o, wy(f.y) - Math.cos(f.th) * o, 5, 0, TAU); c.fill(); }
+}
+function flightPath(R, t, a = 1) {
+  if (!R.flight || t < R.detach.t) return;
+  al(a); c.beginPath(); const p = R.flight;
+  for (let i = 0; i < p.length; i++) { i ? c.lineTo(wx(p[i][0]), wy(p[i][1])) : c.moveTo(wx(p[i][0]), wy(p[i][1])); }
+  c.strokeStyle = BAD; c.lineWidth = 3; c.setLineDash([10, 8]); c.stroke(); c.setLineDash([]);
+}
+
+/* ── energiasávok (vízszintes) ── E: {h, m, b} J; Etot: az összeg ── */
+const EB = { x: 700, y: 28, w: 640, row: 40 };
+function ebars(E, Etot, a = 1, o = {}) {
+  const rows = [['helyzeti', E.h, EC.h], ['mozgási', E.m, EC.m], ['belső', E.b, EC.b]];
+  const H = 52 + 4 * EB.row + 8;
+  card(EB.x, EB.y, EB.w, H, a);
+  al(a); T('energia cím', EB.x + 20, EB.y + 38, { s: 26, w: 700, f: F.D, c: INK });
+  const bx = EB.x + 160, bw = 300;
+  rows.forEach(([k, v, col], i) => {
+    const y = EB.y + 52 + i * EB.row + 30;
+    al(a); T(k, EB.x + 20, y, { s: 24, f: F.B, c: col, w: 600 });
+    rr(bx, y - 20, bw, 22, 5); c.fillStyle = 'rgba(28,36,64,.06)'; c.fill();
+    const w = bw * clamp(v / Math.max(1, Etot)); if (w > .5) { rr(bx, y - 20, w, 22, 5); c.fillStyle = col; c.fill(); }
+    L.tx(kJ(Math.max(0, v)), EB.x + EB.w - 20, y, { s: 24, f: F.M, a: 'right', c: INK, k });
+  });
+  const y = EB.y + 52 + 3 * EB.row + 30, sum = E.h + E.m + E.b;
+  ln(bx, y - 30, bx + bw, y - 30, LINE, 2);
+  al(a); T('összesen', EB.x + 20, y, { s: 24, f: F.B, c: INK, w: 700 });
+  let xx = bx; for (const [, v, col] of rows) { const w = bw * clamp(v / Math.max(1, Etot)); if (w > .5) { c.fillStyle = col; c.fillRect(xx, y - 20, w, 22); } xx += w; }
+  c.strokeStyle = INK; c.lineWidth = 2; rr(bx, y - 20, bw, 22, 5); c.stroke();
+  L.tx(kJ(sum), EB.x + EB.w - 20, y, { s: 24, f: F.M, a: 'right', c: INK, w: 700, k: 'összesen' });
+  return EB.y + H;
+}
+function energies(fr, h) { const m = MASS(), g = G(); return { h: m * g * fr.y, m: .5 * m * fr.v * fr.v, b: m * fr.e, tot: m * g * h }; }
+
+/* magasságjelek a pálya mellett (szaggatott vonal + felirat) */
+function tipMark(hTop, a = 1) {   // a tipp jele: a felvonótól balra (a lejtő vonalát nem takarja)
+  const xl = wx(XC - Math.max(0, hTop - TIP) / TANL) - 22;
+  al(a * .8); ln(xl, wy(TIP), wx(XC) + 10, wy(TIP), RED, 2, [8, 7]);
+  al(a); mpill(fill('jel tipp', mm(TIP)), xl - 6, wy(TIP) + 8, { a: 'right', k: ['jel tipp', 'tipp csúszka'], c: RED, s: 24 });
+}
+function hMark(hm, s, col, a, xr, k) {
+  al(a * .8); ln(wx(XC) - 10, wy(hm), xr, wy(hm), col, 2, [8, 7]);
+  al(a); mpill(s, xr, wy(hm) + 8, { a: 'right', k, c: col, s: 24 });
+}
+function loopRadius(R, a = 1) {
+  const cx = wx(XC + LD + R + 1), cy = wy(R);
+  al(a * .6); ln(cx, cy, cx + R * SCL, cy, MUT, 2, [6, 6]); c.beginPath(); c.arc(cx, cy, 4, 0, TAU); c.fillStyle = MUT; c.fill();
+  al(a); MT(fill('sugár', mm(R)), cx + 10, cy - 12, { k: ['sugár', 'hurok sugara'], s: 24, c: MUT });
+}
+
+/* ════════════ jelenet-állapotok ════════════ */
+let TIP = 15;
+const S3 = {}, S5 = {}, S6 = {}, S7 = {};
+function runMain(S, st0) { S.P = buildPath(S.h, S.R, 'fő'); S.res = sim(S.P, S.mu || 0); S.t0 = st0; }
+const HN = {};
+function hNeeded(R, mu) {   // súrlódással a legkisebb indulási magasság (felezéssel)
+  const key = R + '|' + mu; if (key in HN) return HN[key];
+  let lo = 2.5 * R, hi = 50;   // durvább (4 ms) lépés, a tetőig: elég a tizedméteres pontossághoz
+  const ok = (h) => { const P = buildPath(h, R, 'fő'), r = sim(P, mu, { T: 20, dt: 1 / 250, early: true }); return r.outcome === 'átjut'; };
+  if (!ok(hi)) return (HN[key] = null);
+  for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (ok(m)) hi = m; else lo = m; }
+  return (HN[key] = hi);
+}
+
+/* ── 1. Tippelj ── */
+function scene1(st, act) {
+  const R = R0(), h = TIP, P = S1P(h, R);
+  ground(); liftLine(h); trackLine(P); loopRadius(R);
+  hMark(2 * R, fill('jel hurok teteje', mm(2 * R)), MUT, 1, 680, ['jel hurok teteje', 'hurok sugara']);
+  tipMark(h);
+  cart(wx(XC), wy(h), at(P, 0).th, RED);
+  al(out(L.prog(.2, .9))); L.pill(lab('tippelj'), 60, 80, { k: 'tippelj', s: 40, w: 700, f: F.D, i: 1, bg: RED, c: '#fff', pad: 14, a: 'left' });
+  al(out(L.prog(.5, 1.2))); T('kérdés', 60, 160, { s: 34, f: F.D, w: 600, c: INK, max: 620 });
+  stamp('modell', 1210, 990, 1);
+}
+let P1c = null;
+function S1P(h, R) { if (!P1c || P1c.h !== h || P1c.R !== R) P1c = buildPath(h, R, 'fő'); return P1c; }
+
+/* ── 2. A felvonó munkája ── */
+function scene2(st, act) {
+  const h = num('felvonó magassága'), R = R0(), m = MASS(), g = G();
+  const P = S2P(h, R);
+  ground(); liftLine(h, 1, INK); trackLine(P, .25);
+  const u = smooth(clamp((st - .6) / 5)), x0 = XC - h / TANL, y = u * h, x = x0 + y / TANL;
+  // lánc: mozgó szaggatás
+  al(1); c.lineCap = 'butt'; c.beginPath(); c.moveTo(wx(x0) + 9, OY - 3); c.lineTo(wx(XC) + 9, wy(h) - 3);
+  c.strokeStyle = OCH; c.lineWidth = 3; c.setLineDash([8, 6]); c.lineDashOffset = -st * 30 * (u < 1 ? 1 : 0); c.stroke(); c.setLineDash([]); c.lineDashOffset = 0;
+  T('lánc', wx(x0 + h * .25 / TANL) - 22, wy(h * .25), { s: 24, f: F.B, c: OCH, w: 600, a: 'right' });
+  T('felvonó', wx(x0 + h * .6 / TANL) - 22, wy(h * .6), { s: 24, f: F.B, c: INK, w: 600, a: 'right' });
+  const th = Math.atan2(1, 1 / TANL);
+  // húzóerő nyíl a lejtő mentén
+  const Fp = m * g * SINL, sc = .04, cx = wx(x) + 34 * Math.sin(th), cy = wy(y) + 34 * Math.cos(th);   // a lánc oldalán
+  if (u > .01 && u < .999) arrow(cx, cy, cx + Fp * sc * Math.cos(th), cy - Fp * sc * Math.sin(th), INK, 4, 16);
+  cart(wx(x), wy(y), th, RED);
+  // számok
+  const s = y / SINL, W = Fp * s, E = { h: m * g * y, m: 0, b: 0 };
+  const yb = ebars(E, m * g * h, 1);
+  const cy0 = yb + 16; card(EB.x, cy0, EB.w, 200, 1);
+  const rows = [['húzóerő sor', fmt(Fp / 1000, 2) + ' kN'], ['út sor', fmt(s, 1) + ' m'], ['munka sor', kJ(W)], ['helyzeti sor', kJ(m * g * y)]];
+  rows.forEach(([k, v], i) => { const yy = cy0 + 44 + i * 44; al(1); MK(k, EB.x + 20, yy, { s: 26, c: k === 'helyzeti sor' ? TEAL : INK });
+    L.tx(v, EB.x + EB.w - 20, yy, { s: 26, f: F.M, a: 'right', c: k === 'munka sor' ? RED : INK, w: 700, k }); });
+  stamp('kitalált adat', 40, 990, 1);
+}
+let P2c = null;
+function S2P(h, R) { if (!P2c || P2c.h !== h || P2c.R !== R) P2c = buildPath(h, R, 'fő'); return P2c; }
+
+/* ── 3. Lefelé: két pálya, ugyanaz a magasság ── */
+function init3() { const h = num('lejtő magassága'); S3.h = h; S3.A = sim(S3.PA = buildPath(h, 0, 'fő'), 0, { sStop: null }); S3.B = sim(S3.PB = buildPath(h, 0, 'meredek'), 0); S3.t0 = .8;
+  // a lejtő alja: amikor s eléri sDesc-et
+  const bot = (Rz) => { const i = Rz.F.findIndex((f) => f.s >= Rz.P.sDesc - 1e-9); return { i, t: i * REC, v: Rz.F[i].v }; };
+  S3.A.P = S3.PA; S3.B.P = S3.PB; S3.ba = bot(S3.A); S3.bb = bot(S3.B);
+}
+function scene3(st, act) {
+  const h = S3.h, t = Math.max(0, st - S3.t0);
+  ground(); liftLine(h, .5);
+  trackLine(S3.PB, .9, TEAL, { until: S3.PB.sDesc, noSupports: true, lw: 4 });
+  trackLine(S3.PA, 1, INK, { until: S3.PA.sDesc });
+  ln(wx(S3.PB.xd), OY - 2, wx(XEND), OY - 2, INK, 5);
+  const fa = S3.ba, fb = S3.bb;
+  const tA = Math.min(t, fa.t), tB = Math.min(t, fb.t);
+  const A = frameAt(S3.A, tA), B = frameAt(S3.B, tB);
+  strobe(S3.A, tA, RED, .7); strobe(S3.B, tB, TEAL, .7);
+  cart(wx(B.x), wy(B.y), B.th, TEAL); cart(wx(A.x), wy(A.y), A.th, RED);
+  // feliratok a pályákon
+  // energia (a lankás kocsié)
+  const E = energies(A, h), yb = ebars(E, E.tot, 1);
+  // eredménykártya
+  const y0 = yb + 16; card(EB.x, y0, EB.w, 150, 1);
+  al(1); T('eredmény cím', EB.x + 20, y0 + 40, { s: 26, f: F.D, w: 700 });
+  [[S3.A, fa, tA, 'lankás', RED, INK], [S3.B, fb, tB, 'meredek', TEAL, TEAL]].forEach(([Rz, b, tt, k, col, tc], i) => {
+    const yy = y0 + 84 + i * 44, done = tt >= b.t - 1e-9;
+    al(1); T(k, EB.x + 20, yy, { s: 24, f: F.B, c: tc, w: 700 });
+    al(done ? 1 : .25);
+    const s = lab('eredmény sor').replace('#', fmt(b.t, 2) + ' s').replace('#', ms(b.v) + ' ≈ ' + fmt(b.v * 3.6) + ' km/h');
+    MT(s, EB.x + 230, yy, { k: ['eredmény sor', 'sebesség lent'], s: 24, f: F.B, c: INK });
+  });
+  al(1); hMark(h, '`Δh` = ' + mm(h), MUT, 1, 600, ['lejtő magassága']);
+  stamp('modell', 1210, 990, 1);
+}
+
+/* ── 4. A hurok teteje (nagyítás) ── */
+const S4 = { v: 12 };
+const C4 = { x: 420, y: 590, r: 300 };
+function scene4(st, act) {
+  const R = R0(), g = G(), m = MASS(), v = S4.v, k = C4.r / R, vmin = Math.sqrt(g * R);
+  const Fcp = m * v * v / R, Fg = m * g, N = Math.max(0, Fcp - Fg), ok = v >= vmin - 1e-9;
+  al(1); c.beginPath(); c.arc(C4.x, C4.y, C4.r, 0, TAU); c.strokeStyle = INK; c.lineWidth = 6; c.stroke();
+  const rx = C4.x - C4.r * Math.SQRT1_2, ry = C4.y + C4.r * Math.SQRT1_2;
+  al(.5); ln(C4.x, C4.y, rx, ry, MUT, 2, [6, 6]);
+  al(1); MT(fill('sugár', mm(R)), (C4.x + rx) / 2 - 16, (C4.y + ry) / 2 - 8, { k: ['sugár', 'hurok sugara'], s: 26, c: MUT, a: 'right' });
+  c.beginPath(); c.arc(C4.x, C4.y, 5, 0, TAU); c.fillStyle = MUT; c.fill();
+  const tx = C4.x, ty = C4.y - C4.r;
+  // leválás: hajítás a tetőről (vízszintes, balra v)
+  if (!ok) {
+    al(1); c.beginPath(); let px = 0, py = 0;
+    for (let t = 0; t < 4; t += .01) { px = -v * t; py = -g * t * t / 2; const X = tx + px * k, Y = ty - py * k;
+      if (t > .02 && Math.hypot(X - C4.x, Y - C4.y) >= C4.r) break; t === 0 ? c.moveTo(X, Y) : c.lineTo(X, Y); }
+    c.strokeStyle = BAD; c.lineWidth = 3; c.setLineDash([10, 8]); c.stroke(); c.setLineDash([]);
+  }
+  // sebességnyíl (balra)
+  arrow(tx - 36, ty + 24, tx - 36 - v * 12, ty + 24, TEAL, 5, 18);
+  cart(tx, ty, Math.PI, RED, 1, 1.4);
+  // erők lefelé, rögzített skála: 0,04 px/N
+  const sc = .04, y0 = ty + 70;
+  const xg = tx - 110, xn = tx - 40, xe = tx + 30;
+  arrow(xg, y0, xg, y0 + Fg * sc, INK, 4, 18);
+  arrow(xn, y0, xn, y0 + N * sc, INK, 4, 18);
+  arrow(xe, y0, xe, y0 + Fcp * sc, RED, 6, 20);
+  MK('nehézségi erő', xg - 18, y0 + Fg * sc * .5 + 10, { s: 34, a: 'right' });
+  MK('nyomóerő', xn, y0 + Math.max(30, N * sc) + 42, { s: 34, a: 'center' });
+  MK('eredő', xe + 20, y0 + Math.max(30, Fcp * sc * .5) + 10, { s: 34, c: RED });
+  // kártya
+  const X = 780, Y = 40, Wc = 560;
+  card(X, Y, Wc, 330, 1);
+  const rows = [['eredő sor', Fcp, RED], ['nehézségi sor', Fg, INK], ['nyomóerő sor', N, INK]];
+  rows.forEach(([kk, val, col], i) => { const yy = Y + 58 + i * 58; al(1); MK(kk, X + 20, yy, { s: 34, c: col, max: 380 });
+    L.tx(fmt(val / 1000, 1) + ' kN', X + Wc - 20, yy, { s: 28, f: F.M, a: 'right', c: col, w: 700, k: kk }); });
+  al(1); T('sín csak nyom', X + 20, Y + 228, { s: 24, f: F.D, i: 1, c: MUT, max: Wc - 40 });
+  al(1); L.pill(lab(ok ? 'átjut' : 'leválik'), X + 20, Y + 292, { k: ok ? 'átjut' : 'leválik', s: 28, w: 700, f: F.B, bg: ok ? GOOD : BAD, c: '#fff', pad: 12, a: 'left' });
+  // sebességskála
+  const sx = 810, sw = 490, sy = 520, vmax = 15, X2 = (vv) => sx + sw * vv / vmax;
+  card(780, 420, 560, 210, 1);
+  al(1); MK('skála', 800, 462, { s: 24, c: MUT, max: 460 });
+  ln(sx, sy, sx + sw, sy, INK, 3);
+  for (let vv = 0; vv <= vmax; vv += 5) { ln(X2(vv), sy - 8, X2(vv), sy + 8, INK, 2); L.tx(fmt(vv), X2(vv), sy + 38, { s: 22, f: F.M, a: 'center', c: MUT }); }
+  al(1); ln(X2(vmin), sy - 30, X2(vmin), sy + 12, RED, 3, [6, 5]);
+  MK('határ', X2(vmin), 610, { s: 26, a: 'center', c: RED });
+  c.beginPath(); c.arc(X2(v), sy, 11, 0, TAU); c.fillStyle = TEAL; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke();
+  L.tx(ms(v), Math.min(X2(v), sx + sw - 50), sy - 24, { s: 24, f: F.M, a: 'center', c: TEAL, w: 700, k: 'v csúszka' });
+  stamp('vázlat', 40, 1010, 1);
+}
+
+/* ── 5–6. a teljes pálya: indítás, kimenet ── */
+function outcomePill(Rz, t, x, y, a = 1) {
+  let k = null;
+  if (Rz.outcome === 'leválik' && t >= Rz.detach.t) k = 'leválik';
+  else if (Rz.outcome === 'átjut' && Rz.tTop != null && t >= Rz.tTop) k = 'átjut';
+  else if (Rz.outcome === 'visszagurul' && t > 2 && Rz.F[Math.min(Rz.F.length - 1, Math.floor(t / REC))].rev) k = 'visszagurul';
+  else if (Rz.outcome === 'megáll' && t >= Rz.T) k = 'megáll';
+  if (!k) return;
+  al(a); L.pill(lab(k), x, y, { k, s: 28, w: 700, f: F.B, bg: k === 'átjut' ? GOOD : BAD, c: '#fff', pad: 12, a: 'left' });
+}
+function topRows(S, t, y0, a = 1) {
+  const R = S.R, vmin = Math.sqrt(G() * R), Rz = S.res;
+  const seen = Rz.tTop != null && t >= Rz.tTop;
+  al(a); MT(fill('fent sor', seen ? ms(Rz.vTop) : '–'), EB.x + 20, y0, { k: 'fent sor', s: 26, c: TEAL });
+  al(a); MT(fill('kell sor', ms(vmin)), EB.x + 300, y0, { k: ['kell sor', 'sebesség fent'], s: 26, c: RED });
+}
+function sceneRun(S, st, opt) {
+  const Rz = S.res, P = S.P, t = Math.max(0, st - S.t0), h = S.h, R = S.R;
+  ground(); liftLine(h, .6); trackLine(P);
+  if (opt.marks) {
+    hMark(2 * R, fill('jel hurok teteje', mm(2 * R)), MUT, 1, 680, ['jel hurok teteje']);
+    hMark(2.5 * R, fill('jel hmin', mm(2.5 * R, 1)), GOOD, 1, 680, ['jel hmin', 'legkisebb indulási magasság']);
+    tipMark(h);
+  }
+  flightPath(Rz, t, 1);
+  strobe(Rz, t, TEAL, .6);
+  const fr = frameAt(Rz, t);
+  cartAtFrame(fr, RED, 1);
+  const E = energies(fr, h), yb = ebars(E, E.tot, 1);
+  const y0 = yb + 14; card(EB.x, y0, EB.w, opt.mu ? 212 : 64, 1);
+  topRows(S, t, y0 + 42);
+  if (opt.mu) {
+    const Wn = E.tot - E.h, We = -E.b;
+    al(1); MK('munkatétel sor', EB.x + 20, y0 + 96, { s: 34 });
+    L.tx(fmt(E.m / 1000, 1) + ' kJ = ' + fmt(Wn / 1000, 1) + ' kJ − ' + fmt(-We / 1000, 1) + ' kJ', EB.x + 20, y0 + 142, { s: 26, f: F.M, a: 'left', c: INK, k: 'munkatétel sor' });
+    al(1); MT(fill('kell súrlódással', S.hNeed ? mm(S.hNeed, 1) : '> 50 m'), EB.x + 20, y0 + 192, { k: ['kell súrlódással', 'gördülési ellenállás'], s: 26, c: RED });
+  }
+  outcomePill(Rz, t, 40, 60, 1);
+  stamp('modell', 1210, 990, 1);
+}
+
+/* ── 7. Teljesítmény ── */
+function scene7(st, act) {
+  const h = num('felvonó magassága'), m = MASS(), g = G(), tl = S7.t, eta = num('motor hatásfoka') / 100;
+  const P = S2P(h, R0());
+  ground(); liftLine(h, 1); trackLine(P, .25);
+  const tt = clamp((st - .6) * 4, 0, tl), u = tt / tl, x0 = XC - h / TANL, y = u * h, x = x0 + y / TANL;
+  al(1); c.beginPath(); c.moveTo(wx(x0) + 9, OY - 3); c.lineTo(wx(XC) + 9, wy(h) - 3);
+  c.strokeStyle = OCH; c.lineWidth = 3; c.setLineDash([8, 6]); c.lineDashOffset = -tt * 8; c.stroke(); c.setLineDash([]); c.lineDashOffset = 0;
+  cart(wx(x), wy(y), Math.atan2(1, 1 / TANL), RED);
+  // óra
+  al(1); L.pill(lab('gyorsítva'), 40, 60, { k: 'gyorsítva', s: 24, w: 600, f: F.B, c: MUT, bg: CARD, bd: MUT, pad: 10, a: 'left' });
+  MT(fill('óra', fmt(tt, 1) + ' s'), 40, 140, { k: ['óra', 'felvonás ideje'], s: 40, f: F.M });
+  // kártya
+  const W = m * g * h, Pu = W / tl, Pin = Pu / eta, X = 640, Y = 40, Wc = 700;
+  card(X, Y, Wc, 260, 1);
+  const rows = [['munka P sor', kJ(W), INK], ['hasznos sor', fmt(Pu / 1000, 1) + ' kW', TEAL], ['hatásfok sor', fmt(eta * 100) + ' %', INK], ['felvett sor', fmt(Pin / 1000, 1) + ' kW', RED]];
+  rows.forEach(([k, v, col], i) => { const yy = Y + 56 + i * 56; al(1); MK(k, X + 24, yy, { s: 34, c: col });
+    L.tx(v, X + Wc - 24, yy, { s: 28, f: F.M, a: 'right', c: col, w: 700, k }); });
+  // teljesítménysávok (rögzített skála: 25 px / kW)
+  const bx = X + 230, Y2 = Y + 280, sc = 18 / 1000;
+  card(X, Y2, Wc, 170, 1);
+  const bars = [['felvett', Pin, RED], ['hasznos', Pu, TEAL], ['veszteség', Pin - Pu, OCH]];
+  bars.forEach(([k, v, col], i) => { const yy = Y2 + 46 + i * 44; al(1); T(k, X + 24, yy, { s: 24, f: F.B, c: col, w: 600, max: 200 });
+    const w = Math.min(Wc - 250, v * sc); rr(bx, yy - 20, Math.max(2, w), 24, 5); c.fillStyle = col; c.fill();
+    L.tx(fmt(v / 1000, 1) + ' kW', bx + w + 12, yy, { s: 24, f: F.M, c: INK, k }); });
+  stamp('kitalált adat', 1160, 990, 1);
+}
+
+/* ── 8. Csepp alakú hurok (vázlat) ── */
+function teardrop(A, B, phi) { const w = 1 - .5 * Math.pow((1 - Math.cos(phi)) / 2, 2); return [A * Math.sin(phi) * w, B * (1 - Math.cos(phi))]; }
+function scene8(st, act) {
+  const R = R0(), s8 = 20, base = 810, ap = out(L.prog(.3, 1.3)), bp = out(L.prog(1, 2));
+  // körhurok
+  const c1 = 330;
+  al(1); ln(60, base, 1320, base, INK, 3);
+  al(ap); c.beginPath(); c.arc(c1, base - R * s8, R * s8, 0, TAU); c.strokeStyle = INK; c.lineWidth = 6; c.stroke();
+  T('körhurok', c1, 330, { s: 32, f: F.D, w: 700, a: 'center' });
+  // csepp: A = 1,2·R, B = R (vázlat)
+  const c2 = 950, A = 1.2 * R, B = R;
+  al(ap); c.beginPath();
+  for (let i = 0; i <= 720; i++) { const [x, y] = teardrop(A, B, i / 720 * TAU); i ? c.lineTo(c2 + x * s8, base - y * s8) : c.moveTo(c2 + x * s8, base - y * s8); }
+  c.strokeStyle = INK; c.lineWidth = 6; c.stroke();
+  T('csepp', c2, 330, { s: 32, f: F.D, w: 700, a: 'center' });
+  // görbületi körök (szaggatott): fent rt = (A·0,5)²/B, lent rb = A²/B
+  const rt = Math.pow(A * .5, 2) / B, rb = A * A / B, yt = base - (2 * B - rt) * s8, yb = base - rb * s8;
+  al(bp * .9); c.setLineDash([8, 7]); c.lineWidth = 2.5; c.strokeStyle = RED;
+  c.beginPath(); c.arc(c2, yt, rt * s8, 0, TAU); c.stroke();
+  c.strokeStyle = TEAL; c.beginPath(); c.arc(c2, yb, rb * s8, Math.PI * .22, Math.PI * .78); c.stroke(); c.setLineDash([]);
+  al(bp * .8); ln(c2, yt, c2, yt - rt * s8, RED, 2); ln(c2, yb, c2 + rb * s8 * Math.cos(Math.PI * .3), yb + rb * s8 * Math.sin(Math.PI * .3), TEAL, 2);
+  c.fillStyle = RED; c.beginPath(); c.arc(c2, yt, 4, 0, TAU); c.fill(); c.fillStyle = TEAL; c.beginPath(); c.arc(c2, yb, 4, 0, TAU); c.fill();
+  al(bp); T('kis sugár', c2 + 90, base - 2 * B * s8 + 4, { s: 26, f: F.B, c: RED, w: 700 });
+  T('nagy sugár', c2, base - 110, { s: 26, f: F.B, c: TEAL, w: 700, a: 'center' });
+  // terhelés lent: N/(m·g) = 1 + v²/(g·r); a kocsi épp a legkisebb magasságról indul (modell)
+  const nCirc = 1 + 2 * 2.5 * R / R, hT = 2 * B + rt / 2, nTear = 1 + 2 * hT / rb;
+  S8.nCirc = nCirc; S8.nTear = nTear;
+  const by = 900, bsc = 40;
+  card(40, by - 46, 1280, 92, bp);
+  al(bp); T('terhelés felirat', 60, by + 9, { s: 26, f: F.B, w: 700, c: INK });
+  rr(c1 - 30, by - 13, nCirc * bsc, 26, 6); c.fillStyle = BAD; c.fill();
+  MT(fill('terhelés kör', fmt(nCirc)), c1 - 30 + nCirc * bsc + 14, by + 10, { k: ['terhelés kör', 'terhelés lent'], s: 30, c: BAD });
+  rr(c2 - 210, by - 13, nTear * bsc, 26, 6); c.fillStyle = GOOD; c.fill();
+  T('kisebb', c2 - 210 + nTear * bsc + 14, by + 10, { s: 30, f: F.B, w: 700, c: GOOD });
+  stamp('vázlat', 40, 60, 1);
+}
+const S8 = {};
+
+/* ── 9. Összefoglalás ── */
+function scene9(st, act) {
+  card(60, 50, 1260, 980, 1);
+  al(1); T('ö cím', 100, 130, { s: 50, f: F.D, w: 700, c: INK });
+  ['ö1', 'ö2', 'ö3', 'ö4', 'ö5', 'ö6'].forEach((k, i) => {
+    const a = out(L.prog(.3 + i * .25, .9 + i * .25)), y = 250 + i * 130;
+    al(a); c.beginPath(); c.arc(116, y - 12, 10, 0, TAU); c.fillStyle = i === 3 ? RED : TEAL; c.fill();
+    MK(k, 150, y, { s: 36, c: i === 3 ? RED : INK, max: 1130 });
+  });
+}
+
+/* ════════════ motor ════════════ */
+const sT = new Array(9).fill(0);
+const SCENES = [scene1, scene2, scene3, scene4, (st, a) => sceneRun(S5, st, { marks: true }), (st, a) => sceneRun(S6, st, { marks: false, mu: true }), scene7, scene8, scene9];
+function reset5() { Object.assign(S5, { R: R0(), mu: 0 }); S5.h = 2 * S5.R; runMain(S5, .8); }
+function reset6() { Object.assign(S6, { R: R0(), mu: num('gördülési ellenállás'), h: num('legkisebb indulási magasság') }); runMain(S6, .8); S6.hNeed = hNeeded(S6.R, S6.mu); }
+function reset7() { S7.t = num('felvonás ideje'); }
+const restart = (S) => { runMain(S, L.st + .2); };
+
+L = Lesson.create({
+  content: window.LESSON_CONTENT,
+  home: false,
+  resetCtx: true,
+  steps: [
+    { settle: 2,
+      controls(L) { L.slider({ label: lab('tipp csúszka'), k: 'tipp csúszka', min: 10, max: 40, step: 1, value: TIP, format: (v) => mm(v), onInput: (v) => { TIP = v; } }); } },
+    { settle: 7 },
+    { settle: 6, enter() { init3(); },
+      controls(L) { L.button(lab('újra gomb'), () => { S3.t0 = L.st + .2; }, 'újra gomb'); } },
+    { settle: 2, enter() { S4.v = num('próbasebesség fent'); },
+      controls(L) { L.slider({ label: lab('v csúszka'), k: 'v csúszka', min: 3, max: 15, step: .1, value: num('próbasebesség fent'), format: (v) => ms(v), onInput: (v) => { S4.v = v; } }); } },
+    { settle: 9, enter() { reset5(); },
+      controls(L) {
+        const hs = L.slider({ label: lab('magasság csúszka'), k: 'magasság csúszka', min: 10, max: 50, step: .5, value: 2 * R0(), format: (v) => mm(v, 1), onInput: (v) => { S5.h = v; restart(S5); } });
+        const rs = L.slider({ label: lab('sugár csúszka'), k: 'sugár csúszka', min: 5, max: 20, step: 1, value: R0(), format: (v) => mm(v), onInput: (v) => { S5.R = v; S5.h = Math.min(50, S5.h); restart(S5); } });
+        const setH = (h) => { S5.h = clamp(h, 10, 50); hs.set(S5.h); restart(S5); };
+        L.button(lab('2R gomb'), () => setH(2 * S5.R), '2R gomb');
+        L.button(lab('2,5R gomb'), () => setH(2.5 * S5.R), '2,5R gomb');
+        L.button(lab('tipp gomb'), () => setH(TIP), 'tipp gomb');
+      } },
+    { settle: 10, enter() { reset6(); },
+      controls(L) {
+        L.slider({ label: lab('magasság csúszka'), k: 'magasság csúszka', min: 20, max: 50, step: .5, value: num('legkisebb indulási magasság'), format: (v) => mm(v, 1), onInput: (v) => { S6.h = v; restart(S6); } });
+        L.slider({ label: lab('súrlódás csúszka'), k: 'súrlódás csúszka', min: 0, max: .05, step: .005, value: num('gördülési ellenállás'), format: (v) => fmt(v, 3),
+          onInput: (v) => { S6.mu = v; S6.hNeed = hNeeded(S6.R, v); restart(S6); } });
+      } },
+    { settle: 6.5, enter() { reset7(); },
+      controls(L) { L.slider({ label: lab('idő csúszka'), k: 'idő csúszka', min: 10, max: 40, step: 1, value: num('felvonás ideje'), format: (v) => fmt(v) + ' s', onInput: (v) => { S7.t = v; } }); } },
+    { settle: 2.5 },
+    { settle: 2.5 },
+  ],
+  init(Lx) {
+    L = Lx; c = L.ctx; TIP = num('tipp alapértéke');
+    init3(); reset5(); reset6(); reset7(); S4.v = num('próbasebesség fent');
+    selfCheck();
+  },
+  draw(Lx) {
+    L = Lx; c = L.ctx; GA = 1; background();
+    const sp = L.sp;
+    if (L.step >= 0) sT[L.step] = L.st;
+    for (let i = 0; i < SCENES.length; i++) {
+      const w = clamp(1 - Math.abs(sp - i) * 2); if (w <= .005) continue;
+      GA = w; c.save(); SCENES[i](sT[i], L.step === i); c.restore(); c.globalAlpha = 1;
+    }
+  },
+});
+
+/* ── fizikai önellenőrzés: a brief számpéldái és a modell ── */
+let CHK = [];
+function selfCheck() {
+  const g = G(), R = R0(), m = MASS(), o = [];
+  const add = (name, got, want, eps, key) => { const ok = Math.abs(got - want) <= eps; o.push({ name, ok, got, want }); if (key) MatText.check(L, key, ok ? num(key) : got, 1e-9); };
+  add('h_min = 2,5 · R', 2.5 * R, num('legkisebb indulási magasság'), 1e-9, 'legkisebb indulási magasság');
+  add('v_fent = √(g·R)', Math.sqrt(g * R), num('sebesség fent'), .05, 'sebesség fent');
+  const vb = Math.sqrt(2 * g * num('lejtő magassága'));
+  add('v_lent = √(2·g·Δh)', vb, num('sebesség lent'), .05, 'sebesség lent');
+  add('v_lent km/h', vb * 3.6, num('sebesség lent km/h-ban'), .5, 'sebesség lent km/h-ban');
+  add('terhelés lent = 6', 1 + 2 * (2.5 * R - 0) / R, num('terhelés lent'), 1e-9, 'terhelés lent');
+  const Pu = m * g * num('felvonó magassága') / num('felvonás ideje');
+  add('P = W / t', Pu / 1000, num('hasznos teljesítmény'), .05, 'hasznos teljesítmény');
+  add('P_fel = P / η', Pu / 1000 / (num('motor hatásfoka') / 100), num('felvett teljesítmény'), .05, 'felvett teljesítmény');
+  // szimuláció: h = 2,5·R → átjut, fent v ≈ √(g·R); energiaösszeg állandó
+  const P = buildPath(2.5 * R, R, 'fő'), r = sim(P, 0);
+  o.push({ name: 'h = 2,5·R: átjut', ok: r.outcome === 'átjut', got: r.outcome, want: 'átjut' });
+  o.push({ name: 'szim. v_fent ≈ √(g·R)', ok: r.vTop != null && Math.abs(r.vTop - Math.sqrt(g * R)) < .1, got: r.vTop, want: Math.sqrt(g * R) });
+  let dev = 0; const E0 = g * 2.5 * R; for (const f of r.F) if (!f.landed) dev = Math.max(dev, Math.abs(g * f.y + f.v * f.v / 2 - E0) / E0);
+  o.push({ name: 'energiaösszeg ≤ 0,5 %', ok: dev < .005, got: dev, want: '< 0,005' });
+  const r2 = sim(buildPath(2 * R, R, 'fő'), 0);
+  o.push({ name: 'h = 2·R: leválik', ok: r2.outcome === 'leválik', got: r2.outcome, want: 'leválik' });
+  const rf = sim(buildPath(2.5 * R, R, 'fő'), .02); let dev2 = 0;
+  for (const f of rf.F) if (!f.fly) dev2 = Math.max(dev2, Math.abs(g * f.y + f.v * f.v / 2 + f.e - E0) / E0);
+  o.push({ name: 'súrlódással: helyzeti + mozgási + belső állandó', ok: dev2 < .005, got: dev2, want: '< 0,005' });
+  o.push({ name: 'lejtő alján egyforma sebesség', ok: Math.abs(S3.ba.v - S3.bb.v) / S3.ba.v < .005 && Math.abs(S3.ba.v - vb) < .05, got: [S3.ba.v, S3.bb.v], want: vb });
+  for (const q of o) if (!q.ok) { const e = document.getElementById('lesson-error'); console.error('önellenőrzés:', q.name, q.got, q.want); }
+  CHK = o;
+}
+L.checks = () => CHK;
+
+/* QA: szélső állapotok */
+function q5(h, R, t0) { S5.h = h; S5.R = R; L.sliders['magasság csúszka'].set(h); L.sliders['sugár csúszka'].set(R); runMain(S5, t0); }
+function q6(h, mu) { S6.h = h; S6.mu = mu; S6.hNeed = hNeeded(S6.R, mu); L.sliders['magasság csúszka'].set(h); L.sliders['súrlódás csúszka'].set(mu); runMain(S6, 0); }
+window.__qaStates = {
+  1: [{ name: 'tipp10', set(L) { TIP = 10; L.sliders['tipp csúszka'] && L.sliders['tipp csúszka'].set(10); } },
+      { name: 'tipp40', set(L) { TIP = 40; L.sliders['tipp csúszka'] && L.sliders['tipp csúszka'].set(40); } }],
+  4: [{ name: 'v5', set(L) { L.sliders['v csúszka'].set(5, { fire: true }); } },
+      { name: 'v15', set(L) { L.sliders['v csúszka'].set(15, { fire: true }); } },
+      { name: 'v9,9', set(L) { L.sliders['v csúszka'].set(9.9, { fire: true }); } }],
+  5: [{ name: 'h25', st: 12, set(L) { q5(25, 10, 0); } },
+      { name: 'h25-teton', st: 4.75, set(L) { q5(25, 10, 0); } },
+      { name: 'h50R20', st: 12, set(L) { q5(50, 20, 0); } },
+      { name: 'h10', st: 12, set(L) { q5(10, 10, 0); } },
+      { name: 'h16R5', st: 12, set(L) { q5(16, 5, 0); } },
+      { name: 'h20-repul', st: 5.4, set(L) { q5(20, 10, 0); } }],
+  6: [{ name: 'mu0', st: 12, set(L) { q6(25, 0); } },
+      { name: 'mu05-h50', st: 13, set(L) { q6(50, .05); } },
+      { name: 'mu02-h30', st: 12, set(L) { q6(30, .02); } }],
+  7: [{ name: 't10', set(L) { L.sliders['idő csúszka'].set(10, { fire: true }); } },
+      { name: 't40', st: 12, set(L) { L.sliders['idő csúszka'].set(40, { fire: true }); } }],
+};
+})();
+</script>
+</body>
+</html>

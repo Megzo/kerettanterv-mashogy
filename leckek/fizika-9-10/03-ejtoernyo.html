@@ -1,0 +1,1284 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miért nem gyorsul tovább az ejtőernyős? — Fizika</title>
+<link rel="stylesheet" href="../../shared/lesson.css">
+<style>
+  .lp-text b { color: var(--ink); }
+</style>
+<!-- A lecke által várt tartalomkulcsok. A tools/build_lesson.py ez alapján ellenőrzi a .md-t. -->
+<script type="application/json" id="lesson-spec">
+{
+  "steps": 9,
+  "math": true,
+  "labels": {
+    "jel nehézségi erő": 10, "jel közegellenállás": 10, "jel eredő erő": 10, "jel sebesség": 6, "jel gyorsulás": 6,
+    "nehézségi erő": 24, "közegellenállás": 24, "eredő erő": 24, "sebesség": 24, "gyorsulás": 24,
+    "tengely t": 12, "tengely v": 12, "erőskála": 20, "sebességskála": 20, "vázlat bélyeg": 12, "modell bélyeg": 12,
+    "határsebesség": 20, "gyorsítva": 16, "eltelt idő": 16, "megtett út": 16, "eredő nulla": 24,
+    "tipp kérdés": 44, "tipp 1 gomb": 20, "tipp 2 gomb": 20, "tipp 3 gomb": 20, "tippelj": 36,
+    "légüres térben": 30, "levegőben": 30, "a te tipped": 20, "tipp eredmény": 44,
+    "jégpálya": 36, "korong": 16, "lökés gomb": 20, "lökés": 14, "fél másodpercenként": 34, "Voyager": 16,
+    "hajtómű nélkül": 30, "csak a lökéskor": 40,
+    "pillanatkép": 36, "összefűzve": 30, "tömeg csúszka": 30,
+    "sebesség csúszka": 30, "tengely F": 12, "négyszeres": 30, "metszés": 36,
+    "tömeg csúszka 5": 30, "80 kg-mal": 16, "95 százalék": 34,
+    "hason gomb": 20, "fejjel lefelé gomb": 20, "hason": 20, "fejjel lefelé": 20,
+    "ernyő gomb": 20, "újra gomb": 14, "ernyőnyitás": 20, "lassul": 34, "ernyővel": 16,
+    "levegő": 16, "Föld": 16, "ugró": 16, "1. erőpár": 16, "2. erőpár": 16,
+    "levegő a testre": 26, "test a levegőre": 26, "Föld a testre": 26, "test a Földre": 26,
+    "nem erőpár": 44, "ugyanarra": 36,
+    "összegzés I": 16, "összegzés II": 16, "összegzés III": 16, "I szöveg": 40, "II szöveg": 40, "III szöveg": 40,
+    "teljes ugrás": 30, "szabadesés": 20
+  },
+  "data": {
+    "ugró tömege": {"unit": "kg", "min": 50, "max": 120},
+    "levegő sűrűsége": {"unit": "kg/m³", "min": 0.5, "max": 1.4},
+    "nehézségi gyorsulás": {"unit": "m/s²", "min": 9.7, "max": 9.9},
+    "C·A hason": {"unit": "m²", "min": 0.2, "max": 1},
+    "C·A fejjel lefelé": {"unit": "m²", "min": 0.05, "max": 0.3},
+    "C·A nyitott ernyővel": {"unit": "m²", "min": 20, "max": 100},
+    "ernyő nyílási ideje": {"unit": "s", "min": 1, "max": 6},
+    "zuhanás ideje": {"unit": "s", "min": 30, "max": 90},
+    "sebesség 1 perc után levegő nélkül": {"unit": "km/h", "min": 1000, "max": 3000},
+    "korong sebessége": {"unit": "m/s", "min": 0.5, "max": 4},
+    "lökés sebességváltozása": {"unit": "m/s", "min": 0.2, "max": 2},
+    "Voyager 1 sebessége": {"unit": "km/s", "min": 10, "max": 25},
+    "pillanatnyi sebesség": {"unit": "m/s", "min": 5, "max": 50},
+    "határsebesség hason": {"unit": "km/h", "min": 100, "max": 300},
+    "95 % eléréséig": {"unit": "s", "min": 3, "max": 30},
+    "út a 95 %-ig": {"unit": "m", "min": 100, "max": 1000},
+    "határsebesség fejjel lefelé": {"unit": "km/h", "min": 200, "max": 500},
+    "határsebesség ernyővel": {"unit": "m/s", "min": 2, "max": 10}
+  }
+}
+</script>
+</head>
+<body>
+<script src="03-ejtoernyo.content.js"></script>
+<script src="../../shared/lesson.js"></script>
+<script src="../../shared/matek/mtext.js"></script>
+<script>
+(function () {
+'use strict';
+const U = Lesson.U, { clamp, lerp, smooth, out, inOut, TAU } = U, fmt = U.fmt;
+const F = Lesson.FONTS;
+
+/* ── MODUL: Koordináta-rendszer (MatPlot) · forrás: matematika-5-6/09-aranyossag, 2026-11-23 · v1.1 (2026-11-24) ──
+   Terv: pilot/matematika-5-6/terv.md 4. fejezet (API-vázlat) · pilot/matematika-9-10/terv.md 5.1 („MatKoord”);
+   a 9–10 MatFv (paraméteres függvényrajzoló) erre épül. Csak a Lesson motorra (L.ctx, L.tx, L.pill, L.measure,
+   L.pointer, L.t, L.stage) és – matematikai feliratnál – a shared/matek/mtext.js MatText-jére épül. Változtatás
+   nélkül átemelhető (javaslat: shared/matek/plot.js). Konvenciók, mint a MatLine-nál: szöveg {s, k} (szöveg +
+   md-kulcs) vagy sima szöveg (kódban rögzített szám, jel); minden felirat L.tx / L.pill / MatText.draw útján kerül
+   a vászonra (QA, review mód); az átlátszóság (a) ABSZOLÚT – a hívó szorozza bele a jelenet-áttűnést; a modul
+   állapotot nem tart, csak az éppen húzott pontét (zárt képletű rajzhoz jó).
+
+   const P = MatPlot.create(L, o)
+     o = {rect: [x, y, w, h]       a rajzterület (logikai px); a nézet [x0; x1] × [y0; y1] pontosan ezt tölti ki
+          x: [x0, x1], y: [y0, y1]  kezdő nézet (világkoordináta)
+          grid: 1 | [gx, gy] | 'auto'   rácsvonal-lépés világegységben ('auto': 1–2–5 · 10^k, ≥ minGrid px)
+          ticks (alap: grid) · labels (alap: ticks)   beosztás- és feliratlépés: szám, [x, y] pár vagy 'auto'.
+                                    A vonalak helye mindig i · lépés (i egész) → nincs lebegőpontos csúszás.
+          minGrid: 28 · minLabel: 64   'auto' esetén a legkisebb rácsköz / feliratköz (px); x-en a felirat szélessége + 24 px is
+          fmt: fn | {x: fn, y: fn}  tengelyfelirat (v, d) → szöveg (alap: U.fmt, valódi mínusz, tizedesvessző)
+          axis: {x: {s, k}, y: {s, k}}   tengelynév (x: a tengely fölött, a nyílhoz jobbra igazítva; y: a nyíl
+                                    mellett jobbra); egybetűs név dőlt Fraunces, a többi Bricolage. {s, k, dx, dy}
+          origin: 'O'               felirat a (0; 0)-nál (null: nincs, ilyenkor mindkét 0 felirat megjelenik)
+          s: 24 (felirat px) · lw: 2.5 · c: tinta · gridC: 'rgba(28,36,64,.08)' · gridW: 1.5
+          arrows: true · ext: 30 (a tengely túlnyúlása a rajzterületen túl, px) · tick: 10 (beosztás px)}
+     P.view([x0, x1], [y0, y1]) → P;  P.x0 P.x1 P.y0 P.y1, P.ux P.uy (px / egység)
+     P.lerpView(A, B, t)        A, B = {x: [..], y: [..]}; tengelyenként logaritmikus zoom (mint a MatLine.lerpView:
+                                a mindkét nézetben azonos helyen lévő pont helyben marad); t-t a hívó simítja
+     P.X(x) · P.Y(y) · P.inv(px, py) → {x, y} · P.inRect(px, py, pad) · P.inView(x, y)
+     P.ax() · P.ay()            a vízszintes tengely y-a, a függőleges x-e (px) – a 0-nál, vagy a nézet szélén
+     P.lines('x' | 'y', step) → [{v, i, p}]   a nézetbe eső i · step értékek és képernyőhelyük
+     P.step('x' | 'y', 'grid' | 'ticks' | 'labels')   a mostani lépés ('auto' feloldva)
+     P.label('x' | 'y', v)      a tengelyfelirat szövege
+     P.clip(fn, pad = 0)        fn() a rajzterületre vágva
+     P.axes(d)                  rács, tengelyek nyíllal, beosztás, feliratok, O, tengelynevek.
+                                d = {a: 1, grid: true, ticks: true, labels: true, names: true, arrows: true, gridA: 1,
+                                t: 1 (a tengelyek kirajzolódása 0..1), hi: {x: [v | {v, c}], y: […]} (kiemelt felirat),
+                                hide: {x: [v…], y: [v…]} (ezek közelében – hidePx: 40 – nincs felirat, mert ott pl. egy
+                                pont saját értéke áll), edge: {x: true, y: true} (a tengelyfeliratok a rajzterület
+                                aljára (x) / bal szélére (y) kerülnek a tengely mellől – ha a tengely a rajz belsejében
+                                fut, pl. 0-szinten, és a feliratok a görbékbe lógnának; a beosztás a tengelyen marad;
+                                az O is a saját helyén marad)}
+     P.point(x, y, o) → {x, y}  pont; o = {c: cinóber, r: 10, hollow, a, ring, name: 'P' (→ 'P(3; 2)'), coords
+                                (true: '(3; 2)'; névnél alapból true), label: {s, k} | szöveg (felülírja), math,
+                                pos: 'ne' | 'nw' | 'se' | 'sw' | 'n' | 's' | 'e' | 'w', pill: true, sz: 26, lc, k,
+                                fx(v) / fy(v) (koordináta-szöveg; alap: ≤ 2 tizedes), guides: true | 'x' | 'y'
+                                (szaggatott vetítővonal a tengelyekig), guideT: 0..1, guideC, vals: true (a vetítővonal
+                                végén a pont értéke a tengelyen, színes dobozban), drag: {id, snap: 1 | [sx, sy],
+                                box: [x0, y0, x1, y1], path(x, y) → {x, y} (megkötés, pl. egyenesen marad – a snap
+                                után fut), hit: 28, track: false (a rajzterületre kattintva is odaugrik), onDrag(x, y)}}
+                                Fogantyú r ≥ 10, találati sugár 28 px. Visszaadja a húzás utáni értéket – a lecke
+                                tárolja, és egy L.slider-rel (billentyűvel is) szinkronban tartja.
+     P.fn(f, o) → darabok       függvénygörbe; o = {x0, x1 (alap: a nézet), t: 1 (kirajzolás balról), c: cinóber,
+                                w: 4, a, dash, samples (alap: 3 px-enként), jump: 3}. Nem véges értéknél megszakad, és
+                                az értelmezési tartomány szélét felezéssel keresi meg (√x a 0-nál indul). Ha két minta
+                                közt az ugrás > jump · nézetmagasság, és a felezőpont értéke nincs a kettő között,
+                                szakadás (1/x a 0-nál). A rajzterületre vágva. → [[[x, y]…]…]
+     P.line(m, b, o)            y = m · x + b;  P.through(p, q, o) egyenes két ponton ([x, y]) át – a nézetre vágva;
+                                o = {c, w: 3, dash, a, t (kirajzolás), arrow, x0, x1 (csak ezen az x-szakaszon)}
+                                → a kirajzolt szakasz végpontjai vagy null
+     P.seg(p, q, o)             szakasz; o = {c, w: 3, dash, a, t, arrow, aw (nyílméret)}
+     P.hline(y, o) · P.vline(x, o)
+     P.rect(x0, y0, x1, y1, o)  téglalap világkoordinátákkal;  P.poly(pts, o) sokszög;
+                                o = {fill, stroke, w: 2.5, dash, a, closed: true}
+     P.text(x, y, s, o)         felirat egy világponthoz; o = mint L.tx + {dx, dy, math, pill}
+     P.click(o) → {x, y} | null   a lenyomás pillanatában, ha a rajzterületen van (o.pad px ráhagyással),
+                                o.snap-re kerekítve, o.box-ba szorítva; amit egy húzható pont elkapott, nem kattintás
+     P.hover(o) → {x, y} | null   a mutató alatti pont (o.snap, o.box, o.cursor: pl. 'crosshair')
+     P.fly(from, to, t, o) → [px, py]   képernyőpontból ([px, py]) világpontba ([x, y]) ívben (o.h: 60 px)
+   MatPlot.table(L, o) → {cell(i, j), w, h}   értéktáblázat; o = {x, y (bal felső sarok), head: [{s, k}…]
+                                (komponensenként egy fejléc), data: [[x, y, …]…] (rekordonként), dir: 'h' (vízszintes:
+                                fejlécek balra, rekord = oszlop) | 'v' (függőleges: fejlécek fent, rekord = sor),
+                                hw (fejlécszélesség 'h' / -magasság 'v'), cw: 90, ch: 56, s: 28, a, c: [szín…],
+                                fmt: [fn…], show(i) → 0..1 (rekord), showC(i, j) → 0..1 (cella), hi: i | [i…], hiC}.
+                                Érték: szám (U.fmt), szöveg vagy {s, k, c}. cell(i, j) → {x, y, w, h, cx, cy}
+                                (i rekord, −1 a fejléc; j komponens).
+   MatPlot.lerpView(A, B, t) · MatPlot.nice(min) (a legkisebb 1–2–5 · 10^k ≥ min) · MatPlot.decimals · MatPlot.round
+   v1.1 (2026-11-24): P.axes edge-opció (tengelyfeliratok a rajzterület szélén); a végjel egységesen
+   a sima „MODUL VÉGE ──” sor, név nélkül (mint a többi modulé – a blokk az első ilyen sorig tart).
+   Nincs benne (a 9–10 MatFv építi rá): transzformáció-paraméterek, „szellem” görbe, zérushely-keresés,
+   tengelyszakasz-kiemelés (egyenlőtlenség), tükrözés az y = x egyenesre.
+   ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
+const MatPlot = (() => {
+  const U = Lesson.U, F = Lesson.FONTS, TAU = Math.PI * 2, clamp = U.clamp, smooth = U.smooth;
+  const INK = '#1c2440', RED = '#c8401c', CARD = '#fffaf1', PAPER = '#f7f1e6', LINE = 'rgba(28,36,64,.16)';
+  const round = (v, d = 10) => (isFinite(v) ? +(+v).toFixed(d) : v);
+  const decimals = (x) => {
+    x = Math.abs(x);
+    for (let d = 0; d < 12; d++) { const m = x * Math.pow(10, d); if (Math.abs(m - Math.round(m)) < 1e-7 * Math.max(1, m)) return d; }
+    return 12;
+  };
+  const TX = (x) => (x == null ? null : typeof x === 'string' || typeof x === 'number' ? { s: String(x) } : x);
+  const pair = (v, d) => (v == null ? [d, d] : Array.isArray(v) ? v : [v, v]);
+  const isHex = (c) => /^#[0-9a-f]{6}$/i.test(c);
+  const dark = (c) => (isHex(c) ? U.mix(c, '#000000', .35) : INK);
+  const soft = (c, a) => U.rgba(isHex(c) ? c : INK, a);
+  const fC = (v) => { const r = round(v, 10); return U.fmt(r, Math.min(2, decimals(r))); };
+
+  function lerpView(A, B, t) {
+    t = clamp(t);
+    const wA = A[1] - A[0], wB = B[1] - B[0], cA = (A[0] + A[1]) / 2, cB = (B[0] + B[1]) / 2;
+    if (Math.abs(wA - wB) <= 1e-12 * Math.max(Math.abs(wA), Math.abs(wB))) { const m = cA + (cB - cA) * t; return [m - wA / 2, m + wA / 2]; }
+    const w = wA * Math.pow(wB / wA, t), m = cA + (cB - cA) * (w - wA) / (wB - wA);
+    return [m - w / 2, m + w / 2];
+  }
+  function nice(min) {
+    if (!(min > 0)) return 1;
+    const k = Math.floor(Math.log10(min));
+    for (let j = k; j <= k + 1; j++) for (const m of [1, 2, 5]) { const s = round(m * Math.pow(10, j), 12); if (s >= min * (1 - 1e-9)) return s; }
+    return round(Math.pow(10, k + 2), 12);
+  }
+
+  // ── húzás és kattintás: képkockánként egyszer frissül (L.t szerint) ──
+  // A gyors kattintás (le + fel egy képkockán belül) is számít: a lenyomást egy pointerdown-figyelő jegyzi fel.
+  const DRAG = { id: null, t: NaN, was: false, pressed: false, hov: '', cur: '', stage: null, latch: 0 };
+  function input(L) {
+    if (DRAG.t === L.t) return;
+    DRAG.t = L.t;
+    if (L.stage && DRAG.stage !== L.stage) { DRAG.stage = L.stage; L.stage.addEventListener('pointerdown', () => { DRAG.latch = performance.now(); }, true); }
+    const dn = !!L.pointer.down, quick = DRAG.latch && performance.now() - DRAG.latch < 400;
+    DRAG.pressed = (dn && !DRAG.was) || (!!quick && !DRAG.was); DRAG.was = dn; DRAG.latch = 0;
+    if (!dn) DRAG.id = null;
+    const want = DRAG.id ? 'grabbing' : DRAG.hov;
+    if (want !== DRAG.cur && L.stage) { L.stage.style.cursor = want; DRAG.cur = want; }
+    DRAG.hov = '';
+  }
+
+  function arrowHead(c, x, y, ang, sz, col) {
+    c.save(); c.translate(x, y); c.rotate(ang); c.beginPath();
+    c.moveTo(0, 0); c.lineTo(-sz * 1.25, -sz * .62); c.lineTo(-sz * .95, 0); c.lineTo(-sz * 1.25, sz * .62); c.closePath();
+    c.fillStyle = col; c.fill(); c.restore();
+  }
+
+  function create(L, o = {}) {
+    const P = Object.assign({ rect: [160, 120, 960, 720], x: [0, 10], y: [0, 10], grid: 1, minGrid: 28, minLabel: 64, s: 24, lw: 2.5,
+      c: INK, gridC: 'rgba(28,36,64,.08)', gridW: 1.5, arrows: true, ext: 30, tick: 10, origin: 'O', axis: {}, fmt: null }, o);
+    P.L = L;
+    const R = P.rect;
+    const SD = { grid: pair(P.grid, 1) };
+    SD.ticks = pair(o.ticks, null).map((v, i) => (v == null ? SD.grid[i] : v));
+    SD.labels = pair(o.labels, null).map((v, i) => (v == null ? SD.ticks[i] : v));
+
+    P.view = (xr, yr) => { P.x0 = xr[0]; P.x1 = xr[1]; P.y0 = yr[0]; P.y1 = yr[1]; P.ux = R[2] / (P.x1 - P.x0); P.uy = R[3] / (P.y1 - P.y0); return P; };
+    P.lerpView = (A, B, t) => P.view(lerpView(A.x, B.x, t), lerpView(A.y, B.y, t));
+    P.X = (x) => R[0] + (x - P.x0) * P.ux;
+    P.Y = (y) => R[1] + R[3] - (y - P.y0) * P.uy;
+    P.inv = (px, py) => ({ x: P.x0 + (px - R[0]) / P.ux, y: P.y0 + (R[1] + R[3] - py) / P.uy });
+    P.inRect = (px, py, pad = 0) => px >= R[0] - pad && px <= R[0] + R[2] + pad && py >= R[1] - pad && py <= R[1] + R[3] + pad;
+    P.inView = (x, y) => { const ex = 1e-9 * (P.x1 - P.x0), ey = 1e-9 * (P.y1 - P.y0); return x >= P.x0 - ex && x <= P.x1 + ex && y >= P.y0 - ey && y <= P.y1 + ey; };
+    P.ax = () => P.Y(clamp(0, P.y0, P.y1));
+    P.ay = () => P.X(clamp(0, P.x0, P.x1));
+    P.step = (ax, kind = 'grid') => {
+      const i = ax === 'x' ? 0 : 1, v = SD[kind][i];
+      if (v !== 'auto') return v;
+      const u = i ? P.uy : P.ux;
+      if (kind === 'grid') return nice(P.minGrid / u);
+      if (kind === 'ticks') return P.step(ax, 'grid');
+      const tk = P.step(ax, 'ticks'); let s = nice(Math.max(P.minLabel / u, tk));
+      const fits = (s) => { // az x tengelyen a felirat szélessége is számít (pl. 0,002)
+        if (Math.abs(s / tk - Math.round(s / tk)) > 1e-6) return false;
+        if (i) return true;
+        const d = decimals(s), w = Math.max(...[P.x0, P.x1, s].map((v) => L.measure(P.label(ax, round(Math.round(v / s) * s, 12), d), { f: F.M, s: P.s, w: 500 }).w));
+        return s * u >= w + 24;
+      };
+      for (let n = 0; n < 12 && !fits(s); n++) s = nice(s * 1.01);
+      return s;
+    };
+    P.lines = (ax, step) => {
+      const a = ax === 'x' ? P.x0 : P.y0, b = ax === 'x' ? P.x1 : P.y1, out = [];
+      if (!(step > 0)) return out;
+      const i0 = Math.ceil(a / step - 1e-9), i1 = Math.floor(b / step + 1e-9);
+      if (i1 - i0 > 4000) return out;
+      for (let i = i0; i <= i1; i++) { const v = round(i * step, 12); out.push({ v, i, p: ax === 'x' ? P.X(v) : P.Y(v) }); }
+      return out;
+    };
+    const fmtOf = (ax) => (typeof P.fmt === 'function' ? P.fmt : P.fmt && P.fmt[ax]) || null;
+    P.label = (ax, v, d) => {
+      const r = round(v, 12), dd = d == null ? Math.min(decimals(r), decimals(P.step(ax, 'labels'))) : d, f = fmtOf(ax);
+      return f ? String(f(r, dd)) : U.fmt(r, dd);
+    };
+    P.clip = (fn, pad = 0) => { const c = L.ctx; c.save(); c.beginPath(); c.rect(R[0] - pad, R[1] - pad, R[2] + 2 * pad, R[3] + 2 * pad); c.clip(); try { fn(); } finally { c.restore(); } };
+
+    P.axes = (d = {}) => {
+      input(L);
+      const c = L.ctx, A = d.a == null ? 1 : d.a; if (A <= .004) return P;
+      const t = d.t == null ? 1 : clamp(d.t), yA = P.ax(), xA = P.ay();
+      c.save(); c.setLineDash([]); c.lineCap = 'butt';
+      if (d.grid !== false) {
+        c.globalAlpha = A * (d.gridA == null ? 1 : d.gridA) * smooth(t * 1.5); c.strokeStyle = P.gridC; c.lineWidth = P.gridW;
+        c.beginPath();
+        for (const g of P.lines('x', P.step('x'))) { c.moveTo(g.p, R[1]); c.lineTo(g.p, R[1] + R[3]); }
+        for (const g of P.lines('y', P.step('y'))) { c.moveTo(R[0], g.p); c.lineTo(R[0] + R[2], g.p); }
+        c.stroke();
+      }
+      const xe = R[0] + R[2] + P.ext, ye = R[1] - P.ext, x0 = R[0], y0 = R[1] + R[3];
+      c.globalAlpha = A; c.strokeStyle = P.c; c.lineWidth = P.lw; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(x0, yA); c.lineTo(x0 + (xe - x0) * t, yA); c.moveTo(xA, y0); c.lineTo(xA, y0 + (ye - y0) * t); c.stroke();
+      c.lineCap = 'butt';
+      const full = t > .98;
+      if (P.arrows && d.arrows !== false && full) { arrowHead(c, xe + 12, yA, 0, 11, P.c); arrowHead(c, xA, ye - 12, -Math.PI / 2, 11, P.c); }
+      const orgIn = P.inView(0, 0) && P.origin != null;
+      if (full) for (const ax of ['x', 'y']) {
+        const tk = P.step(ax, 'ticks'), ls = P.step(ax, 'labels');
+        const H = ((d.hi && d.hi[ax]) || []).map((h) => (typeof h === 'object' ? h : { v: h, c: RED }));
+        const hid = (v) => ((d.hide && d.hide[ax]) || []).some((h) => Math.abs(ax === 'x' ? P.X(h) - P.X(v) : P.Y(h) - P.Y(v)) < (d.hidePx || 40));
+        for (const g of P.lines(ax, tk)) {
+          const isO = Math.abs(g.v) < 1e-12 && orgIn;
+          const h = H.find((q) => Math.abs(q.v - g.v) <= 1e-9 * Math.max(1, Math.abs(g.v)));
+          if (d.ticks !== false && !isO) {
+            c.globalAlpha = A; c.strokeStyle = h ? h.c : P.c; c.lineWidth = h ? 3 : 2; c.beginPath();
+            if (ax === 'x') { c.moveTo(g.p, yA - P.tick / 2); c.lineTo(g.p, yA + P.tick / 2); } else { c.moveTo(xA - P.tick / 2, g.p); c.lineTo(xA + P.tick / 2, g.p); }
+            c.stroke();
+          }
+          const isLab = Math.abs(g.v / ls - Math.round(g.v / ls)) < 1e-6;
+          if (d.labels === false || !isLab || isO || (!h && hid(g.v))) continue;
+          c.globalAlpha = A;
+          const s = P.label(ax, g.v), col = h ? h.c : P.c, w = h ? 700 : 500, eg = d.edge && d.edge[ax];
+          if (ax === 'x') L.tx(s, g.p, (eg ? y0 : yA) + P.tick / 2 + P.s * .95 + 4, { f: F.M, s: P.s, w, a: 'center', c: col });
+          else L.tx(s, (eg ? x0 : xA) - P.tick / 2 - 8, g.p + P.s * .34, { f: F.M, s: P.s, w, a: 'right', c: col });
+        }
+      }
+      if (full && orgIn && d.labels !== false) { c.globalAlpha = A; L.tx(P.origin, xA - 9, yA + P.tick / 2 + P.s * .95 + 4, { f: F.D, i: true, s: P.s * 1.1, w: 500, a: 'right', c: P.c }); }
+      if (full && d.names !== false) {
+        const nx = TX(P.axis.x), ny = TX(P.axis.y);
+        c.globalAlpha = A;
+        if (nx) { const one = nx.s.length === 1; L.tx(nx.s, xe + 12 + (nx.dx || 0), yA - 16 + (nx.dy || 0), { k: nx.k, f: one ? F.D : F.B, i: one, s: one ? P.s * 1.3 : P.s, w: one ? 500 : 600, a: 'right', c: P.c }); }
+        if (ny) { const one = ny.s.length === 1; L.tx(ny.s, xA + 18 + (ny.dx || 0), ye + 2 + (ny.dy || 0), { k: ny.k, f: one ? F.D : F.B, i: one, s: one ? P.s * 1.3 : P.s, w: one ? 500 : 600, a: 'left', c: P.c }); }
+      }
+      c.restore();
+      return P;
+    };
+
+    P.point = (x, y, o = {}) => {
+      const c = L.ctx, A = o.a == null ? 1 : o.a, r = o.r || 10, col = o.c || RED;
+      let vx = x, vy = y;
+      if (o.drag) {
+        input(L);
+        const g = o.drag, id = g.id || 'pont', p = L.pointer, px = P.X(vx), py = P.Y(vy);
+        const near = p.inside && Math.hypot(p.x - px, p.y - py) <= (g.hit || 28);
+        const onTrack = g.track && p.inside && P.inRect(p.x, p.y, 10);
+        if (A > .3 && DRAG.pressed && !DRAG.id && (near || onTrack)) { DRAG.id = id; DRAG.pressed = false; }
+        if (DRAG.id === id) {
+          let q = P.inv(p.x, p.y);
+          const [sx, sy] = pair(g.snap, 0), b = g.box || [P.x0, P.y0, P.x1, P.y1];
+          if (sx) q.x = round(Math.round(q.x / sx) * sx, decimals(sx) + 2);
+          if (sy) q.y = round(Math.round(q.y / sy) * sy, decimals(sy) + 2);
+          q.x = clamp(q.x, b[0], b[2]); q.y = clamp(q.y, b[1], b[3]);
+          if (g.path) q = g.path(q.x, q.y);
+          if (q.x !== vx || q.y !== vy) { vx = q.x; vy = q.y; if (g.onDrag) g.onDrag(vx, vy); }
+        }
+        if (A > .3 && (near || DRAG.id === id)) DRAG.hov = 'grab';
+      }
+      if (A <= .004) return { x: vx, y: vy };
+      const px = P.X(vx), py = P.Y(vy), fx = o.fx || fC, fy = o.fy || fC;
+      if (o.guides) {
+        const gt = o.guideT == null ? 1 : clamp(o.guideT), gc = o.guideC || col, xA = P.ay(), yA = P.ax();
+        if (gt > 0) {
+          c.save(); c.globalAlpha = A * .85; c.strokeStyle = gc; c.lineWidth = 2; c.setLineDash([7, 6]);
+          c.beginPath();
+          if (o.guides !== 'y') { c.moveTo(px, py); c.lineTo(px, py + (yA - py) * gt); }
+          if (o.guides !== 'x') { c.moveTo(px, py); c.lineTo(px + (xA - px) * gt, py); }
+          c.stroke(); c.restore();
+        }
+        if (o.vals && gt >= 1) {
+          c.globalAlpha = A;
+          if (o.guides !== 'y') L.pill(fx(vx), px, yA + P.tick / 2 + P.s * .7 + 4, { f: F.M, s: P.s, w: 700, a: 'center', c: gc, bg: CARD, bd: soft(gc, .55), pad: 6, k: o.kx });
+          if (o.guides !== 'x') L.pill(fy(vy), xA - P.tick / 2 - 4, py, { f: F.M, s: P.s, w: 700, a: 'right', c: gc, bg: CARD, bd: soft(gc, .55), pad: 6, k: o.ky });
+        }
+      }
+      c.save(); c.setLineDash([]); c.globalAlpha = A;
+      if (o.ring) { c.beginPath(); c.arc(px, py, r + 9, 0, TAU); c.fillStyle = soft(col, .16); c.fill(); }
+      c.beginPath(); c.arc(px, py, r, 0, TAU);
+      if (o.hollow) { c.fillStyle = PAPER; c.fill(); c.strokeStyle = col; c.lineWidth = 3.5; c.stroke(); }
+      else {
+        c.fillStyle = col; c.fill(); c.strokeStyle = dark(col); c.lineWidth = 2.5; c.stroke();
+        if (o.drag) { c.beginPath(); c.arc(px, py, r * .36, 0, TAU); c.fillStyle = CARD; c.fill(); }
+      }
+      c.restore();
+      let lb = TX(o.label), math = !!(o.math || (lb && lb.math));
+      if (!lb && (o.name || o.coords)) {
+        lb = { s: (o.name || '') + (o.coords !== false ? '(' + fx(vx) + '; ' + fy(vy) + ')' : ''), k: o.k };
+        if (o.name) math = true;
+      }
+      if (lb) {
+        const pos = o.pos || 'ne', sz = o.sz || 26, lc = o.lc || col, gap = r + 8, pad = o.pill === false ? 0 : 9;
+        let m;
+        if (math) m = MatText.measure(L, lb.s, { s: sz });
+        else { const mm = L.measure(lb.s, { f: o.f || F.M, s: sz, w: 700 }); m = { w: mm.w, asc: sz * .74, desc: sz * .24 }; }
+        const E = /e/.test(pos), Wd = /w/.test(pos), N = /n/.test(pos), S = /s/.test(pos), diag = (E || Wd) && (N || S);
+        const bx = E ? px + gap + pad : Wd ? px - gap - pad - m.w : px - m.w / 2;
+        const vg = diag ? gap * .55 : gap;
+        const by = N ? py - vg - pad * .8 - m.desc : S ? py + vg + pad * .8 + m.asc : py + (m.asc - m.desc) / 2;
+        c.globalAlpha = A;
+        if (pad) {
+          c.save(); c.globalAlpha = A; c.beginPath(); c.roundRect(bx - pad, by - m.asc - pad * .8, m.w + 2 * pad, m.asc + m.desc + pad * 1.6, 10);
+          c.fillStyle = CARD; c.fill(); c.strokeStyle = soft(lc, .5); c.lineWidth = 2; c.stroke(); c.restore();
+        }
+        if (math) MatText.draw(L, lb.s, bx, by, { s: sz, k: lb.k, c: lc, w: 600 });
+        else L.tx(lb.s, bx, by, { s: sz, w: 700, f: o.f || F.M, c: lc, k: lb.k });
+      }
+      return { x: vx, y: vy };
+    };
+
+    P.fn = (f, o = {}) => {
+      const c = L.ctx, A = o.a == null ? 1 : o.a;
+      const xa = Math.max(o.x0 == null ? -Infinity : o.x0, P.x0), xz = Math.min(o.x1 == null ? Infinity : o.x1, P.x1);
+      if (!(xz > xa)) return [];
+      const t = o.t == null ? 1 : clamp(o.t); if (t <= 0) return [];
+      const xb = xa + (xz - xa) * t, N = o.samples || Math.max(40, Math.ceil((xb - xa) * P.ux / 3));
+      const big = (o.jump || 3) * (P.y1 - P.y0), ok = (y) => typeof y === 'number' && isFinite(y);
+      const g = (x) => { try { return f(x); } catch (e) { return NaN; } };
+      const edge = (a, b, goodA) => { for (let k = 0; k < 50; k++) { const m = (a + b) / 2; if (ok(g(m)) === goodA) a = m; else b = m; } return goodA ? a : b; };
+      const segs = []; let cur = [], prev = null;
+      for (let i = 0; i <= N; i++) {
+        const x = xa + (xb - xa) * i / N, y = g(x);
+        if (!ok(y)) {
+          if (prev && prev.ok) { const xe = edge(prev.x, x, true); cur.push([xe, g(xe)]); }
+          if (cur.length > 1) segs.push(cur);
+          cur = []; prev = { x, ok: false }; continue;
+        }
+        if (prev && !prev.ok) { const xs = edge(prev.x, x, false); cur.push([xs, g(xs)]); }
+        else if (prev && Math.abs(y - prev.y) > big) {
+          const ym = g((x + prev.x) / 2);
+          if (!ok(ym) || ym < Math.min(y, prev.y) || ym > Math.max(y, prev.y)) { if (cur.length > 1) segs.push(cur); cur = []; }
+        }
+        cur.push([x, y]); prev = { x, y, ok: true };
+      }
+      if (cur.length > 1) segs.push(cur);
+      if (A > .004 && segs.length) P.clip(() => {
+        c.globalAlpha = A; c.strokeStyle = o.c || RED; c.lineWidth = o.w || 4; c.lineJoin = 'round'; c.lineCap = 'round'; c.setLineDash(o.dash || []);
+        const lim = 4 * (R[2] + R[3]);
+        for (const s of segs) {
+          c.beginPath();
+          s.forEach(([x, y], j) => { const X = P.X(x), Y = clamp(P.Y(y), R[1] - lim, R[1] + R[3] + lim); if (j) c.lineTo(X, Y); else c.moveTo(X, Y); });
+          c.stroke();
+        }
+      }, (o.w || 4));
+      return segs;
+    };
+
+    P.seg = (p, q, o = {}) => {
+      const c = L.ctx, A = o.a == null ? 1 : o.a, t = o.t == null ? 1 : clamp(o.t); if (A <= .004 || t <= 0) return;
+      const x1 = P.X(p[0]), y1 = P.Y(p[1]), x2 = x1 + (P.X(q[0]) - x1) * t, y2 = y1 + (P.Y(q[1]) - y1) * t, col = o.c || INK;
+      c.save(); c.globalAlpha = A; c.strokeStyle = col; c.lineWidth = o.w || 3; c.lineCap = 'round'; c.setLineDash(o.dash || []);
+      c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+      if (o.arrow && t > .05) { c.setLineDash([]); arrowHead(c, x2, y2, Math.atan2(y2 - y1, x2 - x1), o.aw || 9, col); }
+      c.restore();
+    };
+    P.through = (p, q, o = {}) => {
+      const dx = q[0] - p[0], dy = q[1] - p[1]; if (!dx && !dy) return null;
+      let s0 = -Infinity, s1 = Infinity;
+      const lim = (d, lo, hi, a) => {
+        if (Math.abs(d) < 1e-15) return a >= lo - 1e-12 && a <= hi + 1e-12;
+        let u = (lo - a) / d, v = (hi - a) / d; if (u > v) { const w = u; u = v; v = w; }
+        s0 = Math.max(s0, u); s1 = Math.min(s1, v); return true;
+      };
+      const xlo = Math.max(P.x0, o.x0 == null ? -Infinity : o.x0), xhi = Math.min(P.x1, o.x1 == null ? Infinity : o.x1);
+      if (!lim(dx, xlo, xhi, p[0]) || !lim(dy, P.y0, P.y1, p[1]) || !(s1 > s0)) return null;
+      const a = [p[0] + dx * s0, p[1] + dy * s0], b = [p[0] + dx * s1, p[1] + dy * s1];
+      P.seg(a, b, o); return [a, b];
+    };
+    P.line = (m, b, o) => P.through([0, b], [1, m + b], o);
+    P.hline = (y, o) => P.through([P.x0, y], [P.x1, y], o);
+    P.vline = (x, o) => P.through([x, P.y0], [x, P.y1], o);
+    P.poly = (pts, o = {}) => {
+      const c = L.ctx, A = o.a == null ? 1 : o.a; if (A <= .004 || !pts.length) return;
+      c.save(); c.globalAlpha = A; c.setLineDash(o.dash || []); c.lineJoin = 'round';
+      c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(P.X(x), P.Y(y)) : c.moveTo(P.X(x), P.Y(y)))); if (o.closed !== false) c.closePath();
+      if (o.fill) { c.fillStyle = o.fill; c.fill(); }
+      if (o.stroke) { c.strokeStyle = o.stroke; c.lineWidth = o.w || 2.5; c.stroke(); }
+      c.restore();
+    };
+    P.rect = (x0, y0, x1, y1, o) => P.poly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], o);
+    P.text = (x, y, s, o = {}) => {
+      const t = TX(s); if (!t) return null;
+      const X = P.X(x) + (o.dx || 0), Y = P.Y(y) + (o.dy || 0), oo = Object.assign({ k: t.k }, o);
+      if (o.math || t.math) return MatText.draw(L, t.s, X, Y, oo);
+      if (o.pill) return L.pill(t.s, X, Y, oo);
+      return L.tx(t.s, X, Y, oo);
+    };
+    const snapQ = (q, o) => {
+      const [sx, sy] = pair(o.snap, 0);
+      if (sx) q.x = round(Math.round(q.x / sx) * sx, decimals(sx) + 2);
+      if (sy) q.y = round(Math.round(q.y / sy) * sy, decimals(sy) + 2);
+      if (o.box) { q.x = clamp(q.x, o.box[0], o.box[2]); q.y = clamp(q.y, o.box[1], o.box[3]); }
+      return q;
+    };
+    P.hover = (o = {}) => {
+      input(L);
+      const p = L.pointer; if (!p.inside || !P.inRect(p.x, p.y, o.pad == null ? 16 : o.pad)) return null;
+      if (o.cursor && !DRAG.id) DRAG.hov = o.cursor;
+      return snapQ(P.inv(p.x, p.y), o);
+    };
+    P.click = (o = {}) => {
+      input(L);
+      if (!DRAG.pressed || DRAG.id) return null;
+      const q = P.hover(o); if (!q) return null;
+      DRAG.pressed = false; return q;
+    };
+    P.fly = (from, to, t, o = {}) => {
+      const e = U.inOut(clamp(t)), X = P.X(to[0]), Y = P.Y(to[1]);
+      return [from[0] + (X - from[0]) * e, from[1] + (Y - from[1]) * e - Math.sin(Math.PI * e) * (o.h == null ? 60 : o.h)];
+    };
+
+    P.view(P.x, P.y);
+    return P;
+  }
+
+  function table(L, o) {
+    const c = L.ctx, A = o.a == null ? 1 : o.a, dir = o.dir || 'h', s = o.s || 28;
+    const head = o.head || [], data = o.data || [], nC = head.length || (data[0] || []).length;
+    const hw = o.hw || (dir === 'h' ? 200 : 56), cw = o.cw || 90, ch = o.ch || 56, X0 = o.x, Y0 = o.y;
+    const W = dir === 'h' ? hw + data.length * cw : nC * cw, H = dir === 'h' ? nC * ch : hw + data.length * ch;
+    const cell = (i, j) => {
+      let x, y, w, h;
+      if (dir === 'h') { x = i < 0 ? X0 : X0 + hw + i * cw; w = i < 0 ? hw : cw; y = Y0 + j * ch; h = ch; }
+      else { x = X0 + j * cw; w = cw; y = i < 0 ? Y0 : Y0 + hw + i * ch; h = i < 0 ? hw : ch; }
+      return { x, y, w, h, cx: x + w / 2, cy: y + h / 2 };
+    };
+    const res = { cell, w: W, h: H, x: X0, y: Y0 };
+    if (A <= .004) return res;
+    const his = o.hi == null ? [] : [].concat(o.hi).filter((i) => i >= 0 && i < data.length), hc = o.hiC || RED;
+    const recBox = (i) => { const a = cell(i, 0); return dir === 'h' ? [a.x, Y0, cw, H] : [X0, a.y, W, ch]; };
+    c.save(); c.setLineDash([]); c.globalAlpha = A;
+    c.beginPath(); c.roundRect(X0, Y0, W, H, 14); c.fillStyle = CARD; c.fill();
+    c.save(); c.clip(); c.fillStyle = 'rgba(28,36,64,.06)';
+    if (dir === 'h') c.fillRect(X0, Y0, hw, H); else c.fillRect(X0, Y0, W, hw);
+    c.fillStyle = soft(hc, .12); for (const i of his) { const b = recBox(i); c.fillRect(b[0], b[1], b[2], b[3]); }
+    c.restore();
+    c.strokeStyle = LINE; c.lineWidth = 2; c.beginPath();
+    if (dir === 'h') {
+      for (let j = 1; j < nC; j++) { c.moveTo(X0, Y0 + j * ch); c.lineTo(X0 + W, Y0 + j * ch); }
+      for (let i = 0; i < data.length; i++) { const x = X0 + hw + i * cw; c.moveTo(x, Y0); c.lineTo(x, Y0 + H); }
+    } else {
+      for (let j = 1; j < nC; j++) { c.moveTo(X0 + j * cw, Y0); c.lineTo(X0 + j * cw, Y0 + H); }
+      for (let i = 0; i < data.length; i++) { const y = Y0 + hw + i * ch; c.moveTo(X0, y); c.lineTo(X0 + W, y); }
+    }
+    c.stroke();
+    c.beginPath(); c.roundRect(X0, Y0, W, H, 14); c.stroke();
+    c.strokeStyle = hc; c.lineWidth = 3; for (const i of his) { const b = recBox(i); c.beginPath(); c.roundRect(b[0] + 1.5, b[1] + 1.5, b[2] - 3, b[3] - 3, 8); c.stroke(); }
+    head.forEach((hd, j) => {
+      const t = TX(hd); if (!t) return; const b = cell(-1, j);
+      c.globalAlpha = A; L.tx(t.s, b.cx, b.cy + Math.max(22, s * .82) * .34, { f: F.B, s: Math.max(22, s * .82), w: 700, a: 'center', c: (o.c && o.c[j]) || INK, k: t.k });
+    });
+    data.forEach((rec, i) => {
+      const sh = o.show ? clamp(o.show(i)) : 1; if (sh <= .01) return;
+      rec.forEach((v, j) => {
+        const sc = o.showC ? clamp(o.showC(i, j)) : 1; if (sc <= .01 || v == null) return;
+        const b = cell(i, j), t = typeof v === 'number' ? { s: o.fmt && o.fmt[j] ? o.fmt[j](v) : fC(v) } : TX(v);
+        c.globalAlpha = A * sh * sc;
+        L.tx(t.s, b.cx, b.cy + s * .34, { f: t.f || F.M, s: s, w: his.includes(i) ? 700 : 500, a: 'center', c: t.c || (o.c && o.c[j]) || INK, k: t.k });
+      });
+    });
+    c.restore();
+    return res;
+  }
+
+  return { create, table, lerpView, nice, decimals, round };
+})();
+/* ── MODUL VÉGE ── */
+
+/* ── MODUL: Vektornyíl (FizVec) · forrás: fizika-9-10/03-ejtoernyo, 2026-12-02 ──────────────────────────────
+   Terv: pilot/fizika-9-10/terv.md 5.2. Csak a Lesson motorra (L.ctx, L.tx, L.measure) és – matematikai
+   feliratnál – a shared/matek/mtext.js MatText-jére épül; a lecke kódjára nem hivatkozik. Állapotot nem tart
+   (zárt képlettel animálható). Az átlátszóság (o.a) ABSZOLÚT – a hívó szorozza bele a jelenet-áttűnést.
+   Minden felirat L.tx / MatText.draw útján kerül a vászonra (QA, review mód). Változtatás nélkül átemelhető
+   (javaslat: shared/fizika/vec.js).
+
+   Színszerepek (SZERZODES 23.): FizVec.C = {force: tinta #1c2440 (lw 4), net: cinóber #c8401c (lw 6),
+   vel: kékeszöld #0a6f86, acc: okker #8f5a0c}. A skálát (px / egység) a lecke rögzíti, és a leckén belül
+   nem változtatja; a nyíl hossza = |V| · scale.
+
+   FizVec.arrow(L, x0, y0, x1, y1, o) → {x, y, dot, lab}   képernyő-px; nyílhegy a végponton.
+       o = {c: szín (alap tinta), lw: 5, head: 18 (px), a: 1, dash: null ([on, off] – csak a szár),
+            label: {s, k, math} | 'szöveg', lpos: 'end' | 'mid' | 'side', ldx, ldy (px eltolás),
+            ls: 26 (felirat px, ≥ 24), lc: a felirat színe (alap: c), math: false (a felirat MatText-képlet,
+            pl. 'F_k', 'm · g'), lw8: 600 (betűvastagság)}
+       Ha a hossz < head · 1,2 → nulla vektor: csak pötty a kezdőponton (dot: true), a felirat jobbra mellette.
+       lpos: 'end' – a hegy mögött, a nyíl irányában (függőleges nyílnál középre igazítva alá/fölé, vízszintesnél
+       balra/jobbra); 'side' – a hegy mellett, a nyílra merőlegesen (jobbra / fölé); 'mid' – a szár közepe mellett.
+       o.lflip: true → 'side' / 'mid' a másik oldalra (balra / alá).
+       lab: a felirat doboza ({x, y, w, h}) vagy null.
+   FizVec.vec(L, P, V, o) → [x1, y1]   P = [px, py] támadáspont (képernyő), V = [vx, vy] fizikai érték (N, m/s…),
+       y felfelé pozitív; o.scale (px / egység) KÖTELEZŐ (hiánya hibát dob); a többi kulcs mint az arrow-nál.
+   FizVec.sum(L, P, list, o) → [vx, vy]   list = [V1, V2, …] eredője; rajz alapból cinóber, lw 6, head 22.
+       o.chain: true → előbb a tagokat fűzi össze (szaggatott, halvány, o.chainC / o.chainA), utána az eredőt.
+       o.draw: false → csak számol.
+   FizVec.comp(L, P, V, dir, o) → {par, perp}   V felbontása dir irányú és arra merőleges összetevőre; mindkettő
+       szaggatott nyíl (o.dash alap [10, 8], lw 3); o.labels: [párhuzamos, merőleges] felirat (mint label).
+   FizVec.len(V) · FizVec.add(A, B, …) · FizVec.scale(V, s) · FizVec.dot(A, B)   segédfüggvények
+   ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
+const FizVec = (() => {
+  const C = { force: '#1c2440', net: '#c8401c', vel: '#0a6f86', acc: '#8f5a0c' };
+  const cl = (v) => Math.min(1, Math.max(0, v));
+  const len = (V) => Math.hypot(V[0], V[1]);
+  const add = (...Vs) => Vs.reduce((s, V) => [s[0] + V[0], s[1] + V[1]], [0, 0]);
+  const scale = (V, s) => [V[0] * s, V[1] * s];
+  const dot = (A, B) => A[0] * B[0] + A[1] * B[1];
+  const TL = (x) => (x == null ? null : typeof x === 'string' || typeof x === 'number' ? { s: String(x) } : x);
+
+  function label(L, lb, x, y, al, bl, o, col) {
+    const c = L.ctx, sz = o.ls || 26, opt = { s: sz, c: col, a: al, b: bl, k: lb.k, w: o.lw8 || 600 };
+    if ((o.math || lb.math) && typeof MatText !== 'undefined') return MatText.draw(L, lb.s, x, y, Object.assign(opt, { math: true }));
+    return L.tx(lb.s, x, y, Object.assign(opt, { f: Lesson.FONTS.B }));
+  }
+
+  function arrow(L, x0, y0, x1, y1, o = {}) {
+    const c = L.ctx, col = o.c || C.force, lw = o.lw || 5, head = o.head || 18, A = o.a == null ? 1 : o.a;
+    const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy), dot0 = d < head * 1.2;
+    const res = { x: x1, y: y1, dot: dot0, lab: null };
+    if (A <= .004) return res;
+    c.save(); c.globalAlpha = cl(A); c.lineCap = 'round'; c.lineJoin = 'round';
+    if (dot0) {
+      c.beginPath(); c.arc(x0, y0, Math.max(5, lw * 1.3), 0, Math.PI * 2); c.fillStyle = col; c.fill();
+    } else {
+      const ux = dx / d, uy = dy / d, hw = head * .5 + lw * .35, bx = x1 - ux * head * .8, by = y1 - uy * head * .8;
+      c.strokeStyle = col; c.lineWidth = lw; c.setLineDash(o.dash || []);
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(bx, by); c.stroke(); c.setLineDash([]);
+      c.beginPath(); c.moveTo(x1, y1);
+      c.lineTo(x1 - ux * head - uy * hw, y1 - uy * head + ux * hw);
+      c.lineTo(x1 - ux * head * .78, y1 - uy * head * .78);
+      c.lineTo(x1 - ux * head + uy * hw, y1 - uy * head - ux * hw);
+      c.closePath(); c.fillStyle = col; c.fill();
+    }
+    const lb = TL(o.label);
+    if (lb && lb.s) {
+      const lc = o.lc || col, gap = 12, ldx = o.ldx || 0, ldy = o.ldy || 0;
+      let x, y, al, bl = 'middle';
+      if (dot0) { x = x0 + Math.max(5, lw * 1.3) + gap; y = y0; al = 'left'; }
+      else {
+        const ux = dx / d, uy = dy / d, pos = o.lpos || 'end', sz = o.ls || 26;
+        if (pos === 'mid' || pos === 'side') {
+          // merőleges irány: a nyíl „jobb” oldala képernyőn (függőlegesnél jobbra, vízszintesnél fölé)
+          let nx = -uy, ny = ux; if (nx < -1e-6 || (Math.abs(nx) < 1e-6 && ny > 0)) { nx = -nx; ny = -ny; }
+          if (o.lflip) { nx = -nx; ny = -ny; }
+          const bx = pos === 'mid' ? (x0 + x1) / 2 : x1 - ux * head * .5, by = pos === 'mid' ? (y0 + y1) / 2 : y1 - uy * head * .5;
+          x = bx + nx * (gap + lw); y = by + ny * (gap + sz * .4);
+          al = Math.abs(nx) > .35 ? (nx > 0 ? 'left' : 'right') : 'center';
+        } else if (Math.abs(ux) >= .6) { x = x1 + ux * gap; y = y1 + uy * gap; al = ux > 0 ? 'left' : 'right'; }
+        else { x = x1 + ux * gap; y = y1 + uy * (gap + sz * .55); al = 'center'; }
+      }
+      c.globalAlpha = cl(A);
+      res.lab = label(L, lb, x + ldx, y + ldy, al, bl, o, lc);
+    }
+    c.restore();
+    return res;
+  }
+  function vec(L, P, V, o = {}) {
+    if (!(o.scale > 0)) throw new Error('FizVec.vec: o.scale (px / egység) kötelező');
+    const x1 = P[0] + V[0] * o.scale, y1 = P[1] - V[1] * o.scale;
+    arrow(L, P[0], P[1], x1, y1, o);
+    return [x1, y1];
+  }
+  function sum(L, P, list, o = {}) {
+    const S = add(...list);
+    if (o.draw === false) return S;
+    if (o.chain) {
+      let Q = P.slice();
+      for (const V of list) {
+        const E = [Q[0] + V[0] * o.scale, Q[1] - V[1] * o.scale];
+        arrow(L, Q[0], Q[1], E[0], E[1], { c: o.chainC || C.force, lw: 3, head: 14, a: (o.a == null ? 1 : o.a) * (o.chainA == null ? .45 : o.chainA), dash: [8, 6] });
+        Q = E;
+      }
+    }
+    vec(L, P, S, Object.assign({ c: C.net, lw: 6, head: 22 }, o));
+    return S;
+  }
+  function comp(L, P, V, dir, o = {}) {
+    const dl = len(dir) || 1, u = [dir[0] / dl, dir[1] / dl], k = dot(V, u), par = [u[0] * k, u[1] * k], perp = [V[0] - par[0], V[1] - par[1]];
+    const lbs = o.labels || [];
+    const base = Object.assign({ dash: [10, 8], lw: 3, head: 14 }, o); delete base.labels;
+    vec(L, P, par, Object.assign({}, base, { label: lbs[0] || null }));
+    vec(L, P, perp, Object.assign({}, base, { label: lbs[1] || null }));
+    return { par, perp };
+  }
+  return { C, arrow, vec, sum, comp, len, add, scale, dot };
+})();
+/* ── MODUL VÉGE ── */
+
+/* ════════ lecke ════════ */
+const INK = '#1c2440', MUT = '#565d72', RED = '#c8401c', TEAL = '#0a6f86', OCHRE = '#8f5a0c', GOOD = '#1d7a45', BAD = '#b3261e',
+  CARD = '#fffaf1', LINE = 'rgba(28,36,64,.16)', WATER = '#1b5a94';
+let L, c, GA = 1;
+const al = (a = 1) => { c.globalAlpha = GA * clamp(a); };
+const lab = (k) => L.lab(k), num = (k) => L.num(k);
+const T = (k, x, y, o = {}) => L.tx(lab(k), x, y, Object.assign({ k }, o));
+const PL = (k, x, y, o = {}) => L.pill(lab(k), x, y, Object.assign({ k, bg: CARD, bd: LINE, s: 24, f: F.B, w: 600 }, o));
+const MX = (s, x, y, o = {}) => MatText.draw(L, s, x, y, Object.assign({ s: 32, math: true }, o));
+const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
+const srcOf = (k) => (L.content && L.content.src && L.content.src[k]) || 0;
+
+/* ── skálák: a leckén belül állandók ── */
+const SF = 0.16;   // px / N  (erő)
+const SV = 2.4;    // px / (m/s)  (sebesség)
+const SA = 9;      // px / (m/s²)  (gyorsulás)
+
+/* ════════ fizika ════════
+   F_k = ½ · ρ · C·A · v²;  v_h = √(2 · m · g / (ρ · C·A));  nyugalomból: v = v_h · tanh(g · t / v_h),
+   s = v_h² / g · ln cosh(g · t / v_h).  Ernyőnyitás: C·A(t) = CA0 + (CA1 − CA0) · (t / T)², rögzített lépésű RK4. */
+const g = () => num('nehézségi gyorsulás'), rho = () => num('levegő sűrűsége');
+const CAb = () => num('C·A hason'), CAh = () => num('C·A fejjel lefelé'), CAo = () => num('C·A nyitott ernyővel');
+const M0 = () => num('ugró tömege');
+const vhOf = (m, ca) => Math.sqrt(2 * m * g() / (rho() * ca));
+const FkOf = (v, ca) => .5 * rho() * ca * v * v;
+const vFree = (t, vh) => vh * Math.tanh(g() * t / vh);
+const xFree = (t, vh) => vh * vh / g() * Math.log(Math.cosh(g() * t / vh));
+const kmh = (v) => v * 3.6;
+
+const TABS = new Map();
+function openTab(m, v0, ca0, ca1, Tn) {
+  const key = [m, v0, ca0, ca1, Tn].join('|'); let R = TABS.get(key); if (R) return R;
+  const h = .01, n = 2000, V = new Float64Array(n + 1), X = new Float64Array(n + 1);
+  const ca = (t) => (t >= Tn ? ca1 : ca0 + (ca1 - ca0) * (t / Tn) * (t / Tn));
+  const G = g(), r = rho(), acc = (t, v) => G - r * ca(t) * v * v / (2 * m);
+  V[0] = v0; X[0] = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i * h, v = V[i];
+    const k1 = acc(t, v), k2 = acc(t + h / 2, v + h / 2 * k1), k3 = acc(t + h / 2, v + h / 2 * k2), k4 = acc(t + h, v + h * k3);
+    const l1 = v, l2 = v + h / 2 * k1, l3 = v + h / 2 * k2, l4 = v + h * k3;
+    V[i + 1] = v + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4); X[i + 1] = X[i] + h / 6 * (l1 + 2 * l2 + 2 * l3 + l4);
+  }
+  const at = (A, t) => { if (t <= 0) return A[0]; const u = t / h; if (u >= n) return A[n]; const i = Math.floor(u), f = u - i; return A[i] + (A[i + 1] - A[i]) * f; };
+  R = { m, ca, v: (t) => at(V, t), x: (t) => at(X, t), a: (t) => acc(Math.max(0, t), at(V, t)), dur: n * h };
+  if (TABS.size > 40) TABS.clear(); TABS.set(key, R); return R;
+}
+
+/* ── háttér ── */
+function background() {
+  c.globalAlpha = 1;
+  const gr = c.createRadialGradient(680, 480, 100, 680, 540, 1300); gr.addColorStop(0, '#f7f1e6'); gr.addColorStop(1, '#efe6d6');
+  c.fillStyle = gr; c.fillRect(0, 0, 1920, 1080);
+  c.strokeStyle = 'rgba(28,36,64,.045)'; c.lineWidth = 1; c.beginPath();
+  for (let x = 0; x <= 1920; x += 40) { c.moveTo(x + .5, 0); c.lineTo(x + .5, 1080); }
+  for (let y = 0; y <= 1080; y += 40) { c.moveTo(0, y + .5); c.lineTo(1920, y + .5); }
+  c.stroke();
+}
+
+/* ════════ az égbolt-oszlop és az ugró ════════ */
+const CX0 = 40, CX1 = 540, CY0 = 60, CY1 = 1020, JX = 290;
+const CLOUDS = (() => { const r = U.rng(7), a = []; for (let i = 0; i < 9; i++) a.push({ x: CX0 + 50 + r() * (CX1 - CX0 - 100), y: i * 150 + r() * 60, s: .7 + r() * .6 }); return a; })();
+function sky(off, a = 1) {
+  al(a); rr(CX0, CY0, CX1 - CX0, CY1 - CY0, 22);
+  const gr = c.createLinearGradient(0, CY0, 0, CY1); gr.addColorStop(0, 'rgba(70,150,215,.16)'); gr.addColorStop(1, 'rgba(70,150,215,.34)');
+  c.fillStyle = gr; c.fill(); c.strokeStyle = LINE; c.lineWidth = 2; c.stroke();
+  c.save(); rr(CX0, CY0, CX1 - CX0, CY1 - CY0, 22); c.clip();
+  const span = 9 * 150;
+  for (const k of CLOUDS) {
+    const y = CY0 - 80 + ((((k.y - off) % span) + span) % span);
+    cloud(k.x, y, k.s, a);
+  }
+  c.restore();
+}
+function cloud(x, y, s, a) {
+  al(a * .9); c.fillStyle = 'rgba(255,250,241,.85)'; c.strokeStyle = 'rgba(28,36,64,.12)'; c.lineWidth = 2;
+  c.beginPath();
+  c.ellipse(x, y, 60 * s, 20 * s, 0, 0, TAU); c.moveTo(x - 10 * s + 34 * s, y - 12 * s);
+  c.ellipse(x - 10 * s, y - 12 * s, 34 * s, 22 * s, 0, 0, TAU); c.moveTo(x + 28 * s + 26 * s, y - 8 * s);
+  c.ellipse(x + 28 * s, y - 8 * s, 26 * s, 18 * s, 0, 0, TAU);
+  c.fill(); c.stroke();
+}
+const SUIT = '#cfc6ea', SUITD = '#3c3166';
+function limb(pts, w, a) {
+  al(a); c.lineCap = 'round'; c.lineJoin = 'round';
+  c.strokeStyle = SUITD; c.lineWidth = w + 5; c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke();
+  c.strokeStyle = SUIT; c.lineWidth = w; c.stroke();
+}
+function headAt(x, y, a) {
+  al(a); c.beginPath(); c.arc(x, y, 18, 0, TAU); c.fillStyle = '#e9d6bd'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke();
+  c.beginPath(); c.arc(x, y, 19, Math.PI * .9, Math.PI * 2.1); c.fillStyle = '#4a4f63'; c.fill(); c.stroke();
+}
+/* pose: 0 hason (vízszintes, végtagok fel), 1 fejjel lefelé, 2 ernyő alatt (álló); open: az ernyő nyitottsága 0..1 */
+function diver(x, y, pose, a = 1, open = 0) {
+  if (a <= .004) return;
+  if (pose === 0) {
+    limb([[x - 40, y - 4], [x - 72, y - 34], [x - 100, y - 30]], 14, a);
+    limb([[x + 28, y - 8], [x + 52, y - 42], [x + 80, y - 52]], 12, a);
+    limb([[x - 52, y], [x + 40, y - 2]], 30, a);
+    headAt(x + 62, y - 6, a);
+  } else if (pose === 1) {
+    limb([[x - 6, y - 48], [x - 14, y - 110]], 13, a);
+    limb([[x + 6, y - 48], [x + 16, y - 110]], 13, a);
+    limb([[x, y + 30], [x - 20, y + 2], [x - 22, y - 26]], 11, a);
+    limb([[x, y - 52], [x, y + 36]], 30, a);
+    headAt(x, y + 62, a);
+  } else {
+    if (open > 0) canopy(x, y, open, a);
+    limb([[x - 6, y + 30], [x - 12, y + 92]], 13, a);
+    limb([[x + 6, y + 30], [x + 14, y + 92]], 13, a);
+    limb([[x - 10, y - 30], [x - 30, y - 62], [x - 34, y - 92]], 11, a);
+    limb([[x + 10, y - 30], [x + 30, y - 62], [x + 34, y - 92]], 11, a);
+    limb([[x, y - 36], [x, y + 34]], 30, a);
+    headAt(x, y - 60, a);
+  }
+}
+function canopy(x, y, open, a) {
+  const o = clamp(open), w = lerp(40, 300, smooth(o)), hgt = lerp(70, 64, o), top = y - lerp(120, 270, smooth(Math.min(1, o * 1.5)));
+  al(a); c.strokeStyle = 'rgba(28,36,64,.55)'; c.lineWidth = 1.6; c.beginPath();
+  for (let i = 0; i <= 6; i++) { const px = x - w / 2 + w * i / 6; c.moveTo(px, top + hgt * .55); c.lineTo(x + (i < 3 ? -26 : 26) * (i === 3 ? 0 : 1), y - 70); }
+  c.stroke();
+  c.beginPath(); c.moveTo(x - w / 2, top + hgt * .6);
+  c.quadraticCurveTo(x, top - hgt * .5, x + w / 2, top + hgt * .6);
+  c.quadraticCurveTo(x, top + hgt * .15, x - w / 2, top + hgt * .6); c.closePath();
+  const gr = c.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+  gr.addColorStop(0, '#f4c27a'); gr.addColorStop(.5, '#f7dca6'); gr.addColorStop(1, '#f4c27a');
+  c.fillStyle = gr; c.fill(); c.strokeStyle = '#7a4a12'; c.lineWidth = 3; c.stroke();
+}
+/* erők és sebesség az ugrón (képernyő: JX, y); m tömeg, v sebesség (lefelé +), Fk közegellenállás */
+function forces(y, m, v, Fk, a = 1, o = {}) {
+  const G = m * g(), Fe = Fk - G;   // felfelé pozitív
+  const A = GA * a;
+  if (o.vel !== false) FizVec.vec(L, [JX - 100, y], [0, -v], { scale: SV, c: TEAL, lw: 5, head: clamp(v * SV / 1.4, 8, 18), a: A, label: { s: lab('jel sebesség'), k: 'jel sebesség', math: true }, ls: 34 });
+  FizVec.vec(L, [JX, y], [0, -G], { scale: SF, c: INK, lw: 4, a: A, label: { s: lab('jel nehézségi erő'), k: 'jel nehézségi erő', math: true }, ls: 34 });
+  FizVec.vec(L, [JX, y], [0, Fk], { scale: SF, c: INK, lw: 4, a: A, label: { s: lab('jel közegellenállás'), k: 'jel közegellenállás', math: true }, ls: 34 });
+  if (o.net !== false) FizVec.sum(L, [JX + 100, y], [[0, -G], [0, Fk]], { scale: SF, a: A, label: { s: lab('jel eredő erő'), k: 'jel eredő erő', math: true }, ls: 34 });
+  if (o.acc) FizVec.vec(L, [JX + 180, y], [0, Fe / m], { scale: SA, c: OCHRE, lw: 5, a: A, label: { s: lab('jel gyorsulás'), k: 'jel gyorsulás', math: true }, ls: 34 });
+  return { G, Fe };
+}
+function scales(a = 1, o = {}) {
+  const y = CY1 - 40;
+  al(a); c.lineCap = 'butt';
+  c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.moveTo(CX0 + 24, y); c.lineTo(CX0 + 24 + 500 * SF, y); c.stroke();
+  T('erőskála', CX0 + 24, y - 16, { s: 22, f: F.B, w: 600, c: MUT });
+  L.tx('500 N', CX0 + 32 + 500 * SF, y + 8, { s: 22, f: F.M, w: 500, c: INK });
+  if (o.v !== false) {
+    const x0 = CX0 + 260;
+    al(a); c.strokeStyle = TEAL; c.lineWidth = 4; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + 50 * SV, y); c.stroke();
+    T('sebességskála', x0, y - 16, { s: 22, f: F.B, w: 600, c: MUT });
+    L.tx('50 m/s', x0 + 8 + 50 * SV, y + 8, { s: 22, f: F.M, w: 500, c: TEAL });
+  }
+}
+const stamp = (k, x, y, a = 1, col = OCHRE, align = 'left') => { al(a); return L.pill(lab(k), x, y, { k, s: 22, f: F.M, w: 600, c: col, bg: CARD, bd: U.rgba(col, .6), pad: 10, a: align }); };
+
+/* ── grafikonok (MatPlot) ── */
+let PV5, PV6, PV7, PF4, PV9;
+const GRECT = [720, 150, 580, 600];
+function mkPlots() {
+  const ax = { x: { s: lab('tengely t'), k: 'tengely t' }, y: { s: lab('tengely v'), k: 'tengely v' } };
+  PV5 = MatPlot.create(L, { rect: GRECT, x: [0, 20], y: [0, 80], grid: [2, 10], labels: [4, 10], axis: ax, origin: null });
+  PV6 = MatPlot.create(L, { rect: GRECT, x: [0, 30], y: [0, 120], grid: [2, 10], labels: [5, 20], axis: ax, origin: null });
+  PV7 = MatPlot.create(L, { rect: GRECT, x: [0, 12], y: [0, 60], grid: [1, 10], labels: [2, 10], axis: ax, origin: null });
+  PF4 = MatPlot.create(L, { rect: GRECT, x: [0, 70], y: [0, 1400], grid: [5, 100], labels: [10, 200], axis: { x: { s: lab('tengely v'), k: 'tengely v' }, y: { s: lab('tengely F'), k: 'tengely F' } }, origin: null });
+  PV9 = MatPlot.create(L, { rect: [720, 190, 580, 520], x: [0, 40], y: [0, 60], grid: [5, 10], labels: [10, 10], axis: ax, origin: null });
+}
+const vtxt = (v) => fmt(v, v < 10 ? 1 : 0) + ' m/s ≈ ' + fmt(kmh(v), 0) + ' km/h';   // a readouts első (széles) oszlopába
+function readouts(items, y, a = 1) {
+  // items: [[kulcs, érték-szöveg, szín]…] egymás mellett, a grafikon alatt
+  let x = GRECT[0] - 20;
+  al(a); rr(x - 10, y - 46, 1320 - x + 10, 128, 18); c.fillStyle = CARD; c.fill(); c.strokeStyle = LINE; c.lineWidth = 2; c.stroke();
+  const ws = items.map((it, i) => (i === 0 && items.length > 2 ? 2 : 1.2)), tw = ws.reduce((p, q) => p + q, 0);
+  let cx = x + 14;
+  items.forEach(([k, s, col, kk], i) => {
+    const w = (1320 - x - 14) * ws[i] / tw; if (i) cx += (1320 - x - 14) * ws[i - 1] / tw;
+    al(a); T(k, cx, y - 8, { s: 22, f: F.B, w: 600, c: MUT, max: w - 24 });
+    MX(s, cx, y + 38, { s: 34, c: col || INK, max: w - 20, k: kk || undefined });
+  });
+}
+
+/* ════════ 1. Tippelj ════════ */
+const S1 = { pick: null, p: 0 };
+const TIPS = [200, 1000, 2000];
+function scene1(st) {
+  const tau = S1.pick == null ? 0 : num('zuhanás ideje') * clamp((st - S1.p - .4) / 6);
+  const vh = vhOf(M0(), CAb()), vAir = kmh(vFree(tau, vh)), vVac = kmh(g() * tau);
+  sky(S1.pick == null ? st * 25 : xFree(tau, vh) * .6 + S1.p * 25);
+  diver(JX, 470, 0);
+  stamp('vázlat bélyeg', CX0 + 16, CY0 + 34);
+  al(1); T('tipp kérdés', 930, 120, { s: 42, f: F.D, w: 600, a: 'center', max: 740 });
+  const X0 = 600, W = 700, K = W / 2200, XP = (v) => X0 + v * K;
+  // tengely
+  al(1); c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.moveTo(X0, 600); c.lineTo(X0 + W, 600); c.stroke();
+  for (let v = 0; v <= 2000; v += 500) {
+    c.beginPath(); c.moveTo(XP(v), 594); c.lineTo(XP(v), 606); c.stroke();
+    L.tx(fmt(v, 0), XP(v), 636, { s: 22, f: F.M, a: 'center', c: INK });
+  }
+  L.tx('km/h', X0 + W, 672, { s: 22, f: F.M, a: 'right', c: MUT });
+  const rows = [['légüres térben', vVac, MUT, 300], ['levegőben', vAir, RED, 470]];
+  for (const [k, v, col, y] of rows) {
+    al(1); T(k, X0, y - 36, { s: 28, f: F.B, w: 600, c: col === MUT ? INK : RED });
+    rr(X0, y - 22, W, 44, 10); c.fillStyle = 'rgba(28,36,64,.05)'; c.fill(); c.strokeStyle = LINE; c.lineWidth = 1.5; c.stroke();
+    if (v > 0) { rr(X0, y - 22, Math.max(6, v * K), 44, 10); c.fillStyle = col === MUT ? 'rgba(86,93,114,.55)' : RED; c.fill(); }
+    if (S1.pick != null) {
+      const s = fmt(v, 0) + ' km/h', w = L.measure(s, { s: 28, f: F.M, w: 700 }).w, ex = XP(v);
+      if (ex + 14 + w < X0 + W + 30) L.tx(s, ex + 14, y + 10, { s: 28, f: F.M, w: 700, c: col === MUT ? INK : RED });
+      else L.tx(s, ex - 14, y + 10, { s: 28, f: F.M, w: 700, c: '#fffaf1', a: 'right' });
+    }
+  }
+  if (S1.pick == null) { al(.5 + .5 * Math.sin(st * 3) ** 2); PL('tippelj', 950, 820, { a: 'center', s: 30, c: RED, bd: U.rgba(RED, .6) }); }
+  else {
+    const gx = XP(TIPS[S1.pick]);
+    al(1); c.strokeStyle = TEAL; c.lineWidth = 3; c.setLineDash([8, 7]); c.beginPath(); c.moveTo(gx, 520); c.lineTo(gx, 588); c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.moveTo(gx, 598); c.lineTo(gx - 11, 580); c.lineTo(gx + 11, 580); c.closePath(); c.fillStyle = TEAL; c.fill();
+    L.pill(lab('a te tipped') + ': ' + lab(['tipp 1 gomb', 'tipp 2 gomb', 'tipp 3 gomb'][S1.pick]), clamp(gx, 760, 1140), 716,
+      { k: ['a te tipped', ['tipp 1 gomb', 'tipp 2 gomb', 'tipp 3 gomb'][S1.pick]], s: 24, f: F.B, w: 600, c: TEAL, bg: CARD, bd: U.rgba(TEAL, .6), a: 'center' });
+    al(1); T('eltelt idő', 600, 800, { s: 24, f: F.B, w: 600, c: MUT });
+    L.tx(fmt(tau, 0) + ' s', 600, 840, { s: 32, f: F.M, w: 700, c: INK });
+    L.pill('10× ' + lab('gyorsítva'), 1300, 820, { k: 'gyorsítva', s: 22, f: F.B, w: 600, c: MUT, bg: CARD, bd: LINE, a: 'right' });
+    const done = clamp((st - S1.p - 6.6) / .6);
+    if (done > 0) { al(done); PL('tipp eredmény', 950, 930, { a: 'center', s: 32, f: F.D, w: 600, c: RED, bd: U.rgba(RED, .6) }); }
+  }
+}
+
+/* ════════ 2. Newton I. ════════ */
+const S2 = { pushes: [] };
+const RINK = [80, 540, 1240, 300], RL = 12;   // pálya (px) és hossza (m)
+function puck(t) {   // t ≥ 0 → {x (m), v (m/s)}
+  const v0 = num('korong sebessége'), dv = num('lökés sebességváltozása');
+  let x = v0 * t, v = v0;
+  for (const p of S2.pushes) if (t > p) { x += dv * (t - p); v += dv; }
+  return { x, v };
+}
+const PX2 = RINK[2] / RL;
+const rinkX = (xm) => RINK[0] + ((xm % RL) + RL) % RL * PX2;
+function scene2(st) {
+  // űrszonda
+  al(1); rr(80, 70, 1240, 330, 22); c.fillStyle = 'rgba(28,36,64,.05)'; c.fill(); c.strokeStyle = LINE; c.lineWidth = 2; c.stroke();
+  c.save(); rr(80, 70, 1240, 330, 22); c.clip();
+  const r = U.rng(3); al(.5); c.fillStyle = INK;
+  for (let i = 0; i < 70; i++) { const x = 80 + ((r() * 1240 - st * 14 * (0.4 + r())) % 1240 + 1240) % 1240, y = 80 + r() * 310; c.beginPath(); c.arc(x, y, 1.6 + r() * 1.4, 0, TAU); c.fill(); }
+  c.restore();
+  probe(330, 235, 1);
+  al(1); T('Voyager', 560, 180, { s: 32, f: F.D, w: 600 });
+  T('hajtómű nélkül', 560, 228, { s: 26, f: F.B, w: 500, c: MUT });
+  L.pill('≈ ' + L.val('Voyager 1 sebessége'), 560, 290, { k: 'Voyager 1 sebessége', s: 28, f: F.M, w: 700, c: TEAL, bg: CARD, bd: U.rgba(TEAL, .5) });
+  stamp('vázlat bélyeg', 1300, 110, 1, OCHRE, 'right');
+  // jégpálya
+  const [rx, ry, rw, rh] = RINK;
+  al(1); T('jégpálya', rx, ry - 20, { s: 26, f: F.B, w: 600 });
+  rr(rx - 20, ry, rw + 40, rh, 26); c.fillStyle = '#e6f1f6'; c.fill(); c.strokeStyle = WATER; c.lineWidth = 3; c.stroke();
+  al(.25); c.strokeStyle = WATER; c.lineWidth = 2;
+  for (let i = 0; i <= RL; i++) { const x = rx + i * PX2; c.beginPath(); c.moveTo(x, ry + rh - 26); c.lineTo(x, ry + rh - 10); c.stroke(); }
+  const t = Math.max(0, st - .3), P = puck(t), py = ry + 175;
+  // stroboszkóp
+  const lap = Math.floor(P.x / RL);
+  for (let k = 4; k >= 1; k--) {
+    const tk = t - k * .5; if (tk < 0) continue;
+    const q = puck(tk); if (Math.floor(q.x / RL) !== lap) continue;
+    al(.14 + .07 * (4 - k)); disc(rinkX(q.x), py);
+  }
+  const x = rinkX(P.x);
+  al(1); disc(x, py);
+  // a legutóbbi két villanás közti távolság
+  if (t >= .5) {
+    const q = puck(t - .5), x1 = rinkX(q.x), d = P.x - q.x;
+    if (Math.floor(q.x / RL) === lap) {
+      al(1); c.strokeStyle = INK; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.moveTo(x1, py - 44); c.lineTo(x, py - 44); c.stroke(); c.setLineDash([]);
+      L.tx(fmt(d, 1) + ' m', (x + x1) / 2, py - 56, { s: 24, f: F.M, w: 600, a: 'center', c: INK });
+    }
+  }
+  { const s = lab('jel sebesség') + ' = ' + fmt(P.v, 1) + ' m/s', m = MatText.measure(L, s, { s: 30, math: true }), bx = clamp(x, rx + 110, rx + rw - 110);
+    al(1); rr(bx - m.w / 2 - 14, py + 40, m.w + 28, 50, 25); c.fillStyle = CARD; c.fill(); c.strokeStyle = U.rgba(TEAL, .5); c.lineWidth = 2; c.stroke();
+    MX(s, bx, py + 75, { s: 30, c: TEAL, a: 'center', k: 'jel sebesség' }); }
+  // lökés villanása
+  const lp = S2.pushes.length ? S2.pushes[S2.pushes.length - 1] : -9, ago = t - lp;
+  if (ago >= 0 && ago < 1) { const q = puck(lp); al(1 - ago); PL('lökés', clamp(rinkX(q.x), rx + 60, rx + rw - 60), ry + 70, { a: 'center', c: RED, bd: U.rgba(RED, .6) }); }
+  else { al(1); L.pill(lab('eredő nulla'), rx + rw - 10, ry + 46, { k: 'eredő nulla', s: 24, f: F.B, w: 600, c: RED, bg: CARD, bd: U.rgba(RED, .5), a: 'right' }); }
+  al(1); T('fél másodpercenként', rx, ry + rh + 40, { s: 24, f: F.B, w: 500, c: MUT });
+  T('csak a lökéskor', rx + rw, ry + rh + 40, { s: 24, f: F.B, w: 600, c: INK, a: 'right' });
+  stamp('modell bélyeg', rx + 10, ry + 46);
+}
+function disc(x, y) {
+  c.beginPath(); c.ellipse(x, y + 6, 34, 13, 0, 0, TAU); c.fillStyle = '#10152a'; c.fill();
+  c.beginPath(); c.ellipse(x, y, 34, 13, 0, 0, TAU); c.fillStyle = '#2c3350'; c.fill(); c.strokeStyle = '#05070f'; c.lineWidth = 2; c.stroke();
+}
+function probe(x, y, a) {
+  al(a); c.lineCap = 'round';
+  c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(x + 20, y + 10); c.lineTo(x + 140, y + 60); c.moveTo(x - 10, y + 20); c.lineTo(x - 90, y + 90); c.stroke();
+  c.beginPath(); c.ellipse(x - 10, y - 30, 70, 26, -.2, 0, TAU); c.fillStyle = '#e8e2d4'; c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
+  c.beginPath(); c.moveTo(x - 10, y - 30); c.lineTo(x + 10, y - 70); c.stroke();
+  rr(x - 22, y - 8, 44, 34, 6); c.fillStyle = '#c9b98f'; c.fill(); c.stroke();
+}
+
+/* ════════ 3. Newton II. ════════ */
+const S3 = { m: 80 };
+function scene3(st) {
+  const m = S3.m, v = num('pillanatnyi sebesség'), Fk = FkOf(v, CAb()), G = m * g(), Fe = G - Fk, a = Fe / m;
+  sky(st * v * .6);
+  diver(JX, 470, 0);
+  const k = smooth(clamp((st - .3) / .8));
+  forces(470, m, v, Fk, k, { acc: true });
+  scales(1);
+  stamp('vázlat bélyeg', CX0 + 16, CY0 + 34);
+  // pillanatkép + összefűzés
+  al(1); T('pillanatkép', 620, 110, { s: 34, f: F.D, w: 600 });
+  MX('v = ' + fmt(v, 0) + ' m/s', 620, 160, { s: 30, c: TEAL });
+  const k2 = smooth(clamp((st - 1.2) / .8)), k3 = smooth(clamp((st - 2.2) / .8)), k4 = smooth(clamp((st - 3) / .8));
+  al(k2); T('összefűzve', 620, 250, { s: 26, f: F.B, w: 600, c: MUT });
+  const y0 = 320, xg = 700, xk = 790, xe = 640, yG = y0 + G * SF, yE = yG - Fk * SF;
+  FizVec.arrow(L, xg, y0, xg, yG, { c: INK, lw: 4, a: GA * k2, label: { s: lab('jel nehézségi erő'), k: 'jel nehézségi erő', math: true }, ls: 34 });
+  if (k3 > 0) {
+    al(k3 * .6); c.strokeStyle = MUT; c.lineWidth = 2; c.setLineDash([5, 5]); c.beginPath(); c.moveTo(xg, yG); c.lineTo(xk, yG); c.stroke(); c.setLineDash([]);
+    FizVec.arrow(L, xk, yG, xk, yG - Fk * SF * k3, { c: INK, lw: 4, a: GA * k3, label: k3 > .9 ? { s: lab('jel közegellenállás'), k: 'jel közegellenállás', math: true } : null, ls: 34 });
+  }
+  if (k4 > 0) {
+    al(k4 * .6); c.strokeStyle = MUT; c.lineWidth = 2; c.setLineDash([5, 5]); c.beginPath(); c.moveTo(xe, y0); c.lineTo(xg, y0); c.moveTo(xe, yE); c.lineTo(xk, yE); c.stroke(); c.setLineDash([]);
+    FizVec.sum(L, [xe, y0], [[0, -G], [0, Fk]], { scale: SF, a: GA * k4, label: { s: lab('jel eredő erő'), k: 'jel eredő erő', math: true }, lpos: 'mid', lflip: true, ls: 34 });
+  }
+  // számok
+  const bx = 900, by = 230, rows = [
+    ['nehézségi erő', lab('jel nehézségi erő') + ' = ' + fmt(G, 0) + ' N', INK, 'jel nehézségi erő'],
+    ['közegellenállás', lab('jel közegellenállás') + ' = ' + fmt(Fk, 0) + ' N', INK, 'jel közegellenállás'],
+    ['eredő erő', lab('jel eredő erő') + ' = ' + fmt(Fe, 0) + ' N', RED, 'jel eredő erő'],
+    ['gyorsulás', lab('jel gyorsulás') + ' = ' + lab('jel eredő erő') + ' / m ≈ ' + fmt(a, 1) + ' m/s^2', OCHRE, ['jel gyorsulás', 'jel eredő erő']],
+  ];
+  al(1); rr(bx - 24, by - 60, 1320 - bx + 24, rows.length * 104 + 40, 20); c.fillStyle = CARD; c.fill(); c.strokeStyle = LINE; c.lineWidth = 2; c.stroke();
+  rows.forEach(([k, s, col, kk], i) => {
+    const kk2 = smooth(clamp((st - 1.2 - i * .6) / .6)); if (kk2 <= 0) return;
+    al(kk2); T(k, bx, by + i * 104 - 12, { s: 24, f: F.B, w: 600, c: MUT });
+    MX(s, bx, by + i * 104 + 34, { s: 34, c: col, k: kk, max: 1320 - bx - 10 });
+  });
+  al(1); T('tömeg csúszka', bx, 760, { s: 24, f: F.B, w: 600, c: MUT });
+  MX('m = ' + fmt(m, 0) + ' kg', bx, 806, { s: 34 });
+}
+
+/* ════════ 4. Közegellenállás ════════ */
+const S4 = { v: 30 };
+function scene4(st) {
+  const v = S4.v, ca = CAb(), Fk = FkOf(v, ca), m = M0(), G = m * g(), vh = vhOf(m, ca);
+  sky(st * v * .6);
+  diver(JX, 470, 0);
+  forces(470, m, v, Fk, 1, { net: false });
+  scales(1);
+  stamp('vázlat bélyeg', CX0 + 16, CY0 + 34);
+  const P = PF4, k = smooth(clamp((st - .2) / .8));
+  P.axes({ a: GA, t: k });
+  stamp('modell bélyeg', GRECT[0] + 150, GRECT[1] - 22);
+  P.fn((x) => FkOf(x, ca), { c: RED, w: 4, a: GA, t: smooth(clamp((st - .8) / 1.2)) });
+  P.hline(G, { c: INK, w: 2.5, dash: [10, 8], a: GA * k });
+  P.text(70, G, lab('jel nehézségi erő'), { k: 'jel nehézségi erő', math: true, dx: -8, dy: -14, a: 'right', s: 30, c: INK });
+  const k2 = smooth(clamp((st - 2) / .6));
+  if (k2 > 0) {
+    P.point(vh, G, { c: INK, r: 9, a: GA * k2, hollow: true });
+    P.text(vh, G, lab('metszés'), { k: 'metszés', dx: -14, dy: -26, a: 'right', s: 24, f: F.B, w: 600, c: INK });
+    // 2× sebesség → 4× erő
+    P.point(20, FkOf(20, ca), { c: MUT, r: 7, a: GA * k2 });
+    P.point(40, FkOf(40, ca), { c: MUT, r: 7, a: GA * k2 });
+    P.seg([20, FkOf(20, ca)], [40, FkOf(20, ca)], { c: MUT, w: 2, dash: [5, 5], a: GA * k2 });
+    P.seg([40, FkOf(20, ca)], [40, FkOf(40, ca)], { c: MUT, w: 2, dash: [5, 5], a: GA * k2 });
+    P.text(42, (FkOf(20, ca) + FkOf(40, ca)) / 2, lab('négyszeres'), { k: 'négyszeres', a: 'left', s: 24, f: F.B, w: 600, c: MUT, dy: 8 });
+  }
+  P.point(v, Fk, { c: RED, r: 11, a: GA, guides: true });
+  readouts([['sebesség', vtxt(v), TEAL], ['közegellenállás', lab('jel közegellenállás') + ' = ' + fmt(Fk, 0) + ' N', INK, 'jel közegellenállás']], 900, 1);
+}
+
+/* ════════ 5. Határsebesség ════════ */
+const S5 = { m: 80, t0: 0 };
+const tau5 = (st) => Math.min(20, 2 * Math.max(0, st - S5.t0 - .6));
+function scene5(st) {
+  const m = S5.m, ca = CAb(), vh = vhOf(m, ca), tau = tau5(st), v = vFree(tau, vh), Fk = FkOf(v, ca), x = xFree(tau, vh);
+  sky(x * 1.0);
+  diver(JX, 470, 0);
+  forces(470, m, v, Fk, 1);
+  scales(1);
+  stamp('vázlat bélyeg', CX0 + 16, CY0 + 34);
+  const P = PV5;
+  P.axes({ a: GA });
+  stamp('modell bélyeg', GRECT[0] + 150, GRECT[1] - 22);
+  L.pill('2× ' + lab('gyorsítva'), 1290, GRECT[1] + GRECT[3] - 70, { k: 'gyorsítva', s: 22, f: F.B, w: 600, c: MUT, bg: CARD, bd: LINE, a: 'right' });
+  const vh0 = vhOf(M0(), ca);
+  if (Math.abs(m - M0()) > .5) {
+    P.fn((t) => vFree(t, vh0), { c: MUT, w: 3, dash: [8, 7], a: GA * .7 });
+    P.text(20, vFree(20, vh0), lab('80 kg-mal'), { k: '80 kg-mal', a: 'right', dx: -6, dy: m > M0() ? 30 : -14, s: 22, f: F.B, w: 600, c: MUT });
+  }
+  P.hline(vh, { c: INK, w: 2.5, dash: [10, 8], a: GA });
+  P.text(20, vh, lab('határsebesség') + ' ≈ ' + fmt(kmh(vh), 0) + ' km/h', { k: 'határsebesség', a: 'right', dx: -6, dy: -14, s: 24, f: F.B, w: 600, c: INK });
+  if (tau > 0) P.fn((t) => vFree(t, vh), { x0: 0, x1: tau, c: RED, w: 4, a: GA });
+  const t95 = vh / g() * Math.atanh(.95), x95 = xFree(t95, vh);
+  if (tau >= t95) {
+    P.point(t95, .95 * vh, { c: INK, r: 8, a: GA });
+    P.text(t95, .95 * vh, lab('95 százalék'), { k: '95 százalék', dx: 14, dy: 40, a: 'left', s: 22, f: F.B, w: 600, c: INK });
+    P.text(t95, .95 * vh, fmt(t95, 1) + ' s · ' + fmt(x95, 0) + ' m', { dx: 14, dy: 70, a: 'left', s: 22, f: F.M, w: 600, c: INK });
+  }
+  P.point(tau, v, { c: RED, r: 10, a: GA });
+  readouts([['sebesség', vtxt(v), TEAL], ['eltelt idő', fmt(tau, 1) + ' s', INK], ['megtett út', fmt(x, 0) + ' m', INK]], 900, 1);
+}
+
+/* ════════ 6. Testtartás ════════ */
+const S6 = { pose: 1, t0: 0 };
+const tau6 = (st) => Math.min(30, 3 * Math.max(0, st - S6.t0 - .6));
+function scene6(st) {
+  const m = M0(), cas = [CAb(), CAh()], ca = cas[S6.pose], vh = vhOf(m, ca), tau = tau6(st), v = vFree(tau, vh), Fk = FkOf(v, ca), x = xFree(tau, vh);
+  sky(x * .6);
+  diver(JX, S6.pose ? 450 : 470, S6.pose);
+  forces(S6.pose ? 450 : 470, m, v, Fk, 1);
+  scales(1);
+  stamp('vázlat bélyeg', CX0 + 16, CY0 + 34);
+  const P = PV6;
+  P.axes({ a: GA });
+  stamp('modell bélyeg', GRECT[0] + 150, GRECT[1] - 22);
+  L.pill('3× ' + lab('gyorsítva'), 1290, GRECT[1] + GRECT[3] - 70, { k: 'gyorsítva', s: 22, f: F.B, w: 600, c: MUT, bg: CARD, bd: LINE, a: 'right' });
+  ['hason', 'fejjel lefelé'].forEach((k, i) => {
+    const vhi = vhOf(m, cas[i]), act = i === S6.pose;
+    P.hline(vhi, { c: INK, w: 2, dash: [10, 8], a: GA * (act ? 1 : .5) });
+    P.text(30, vhi, lab(k) + ': ≈ ' + fmt(kmh(vhi), 0) + ' km/h', { k, a: 'right', dx: -6, dy: -14, s: 24, f: F.B, w: 600, c: act ? INK : MUT });
+    if (!act) P.fn((t) => vFree(t, vhi), { c: MUT, w: 3, dash: [8, 7], a: GA * .6 });
+  });
+  if (tau > 0) P.fn((t) => vFree(t, vh), { x0: 0, x1: tau, c: RED, w: 4, a: GA });
+  P.point(tau, v, { c: RED, r: 10, a: GA });
+  readouts([['sebesség', vtxt(v), TEAL], ['eltelt idő', fmt(tau, 1) + ' s', INK], ['megtett út', fmt(x, 0) + ' m', INK]], 900, 1);
+}
+
+/* ════════ 7. Ernyőnyitás ════════ */
+const S7 = { t0: 0, tO: null };
+const JY7 = 770;
+const tau7 = (st) => Math.min(12, Math.max(0, st - S7.t0 - .6));
+const tOpen = () => (S7.tO == null ? 3 : S7.tO);
+function jump7(tau) {   // → {v, x, ca, open}
+  const m = M0(), vh = vhOf(m, CAb()), to = tOpen();
+  if (tau <= to) return { v: vh, x: vh * tau, ca: CAb(), open: 0 };
+  const R = openTab(m, vh, CAb(), CAo(), num('ernyő nyílási ideje')), u = tau - to;
+  return { v: R.v(u), x: vh * to + R.x(u), ca: R.ca(u), open: clamp(u / num('ernyő nyílási ideje')) };
+}
+function scene7(st) {
+  const m = M0(), tau = tau7(st), J = jump7(tau), Fk = FkOf(J.v, J.ca), to = tOpen();
+  sky(J.x * .9);
+  const pk = smooth(clamp((tau - to) / .6));
+  diver(JX, JY7, 0, 1 - pk);
+  if (pk > 0) diver(JX, JY7, 2, pk, J.open);
+  const f = forces(JY7, m, J.v, Fk, 1);
+  scales(1);
+  stamp('vázlat bélyeg', CX0 + 16, CY0 + 34);
+  const P = PV7;
+  P.axes({ a: GA });
+  stamp('modell bélyeg', GRECT[0] + 150, GRECT[1] - 22);
+  const vh2 = vhOf(m, CAo());
+  P.hline(vh2, { c: INK, w: 2.5, dash: [10, 8], a: GA });
+  P.text(12, vh2, lab('ernyővel') + ': ≈ ' + fmt(vh2, 1) + ' m/s', { k: 'ernyővel', a: 'right', dx: -6, dy: -14, s: 24, f: F.B, w: 600, c: INK });
+  if (tau > to) {
+    P.vline(to, { c: MUT, w: 2, dash: [6, 6], a: GA });
+    P.text(to, 57.5, lab('ernyőnyitás'), { k: 'ernyőnyitás', a: 'left', dx: 10, s: 24, f: F.B, w: 600, c: MUT });
+  }
+  if (tau > 0) P.fn((t) => jump7(t).v, { x0: 0, x1: tau, c: RED, w: 4, a: GA });
+  P.point(tau, J.v, { c: RED, r: 10, a: GA });
+  if (f.Fe > 50 && J.v > vh2 * 1.05) { al(1); PL('lassul', 1290, 420, { a: 'right', c: GOOD, bd: U.rgba(GOOD, .6), s: 28 }); }
+  readouts([['sebesség', vtxt(J.v), TEAL], ['gyorsulás', (f.Fe / m > 0.05 ? '−' : '') + fmt(Math.abs(f.Fe / m), 1) + ' m/s²', OCHRE], ['eltelt idő', fmt(tau, 1) + ' s', INK]], 900, 1);
+}
+
+/* ════════ 8. Newton III. ════════ */
+function scene8(st) {
+  const m = M0(), G = m * g(), y = 400;
+  sky(st * 30);
+  // a Föld
+  al(1); c.save(); rr(CX0, CY0, CX1 - CX0, CY1 - CY0, 22); c.clip();
+  c.beginPath(); c.arc(JX, 2600, 1700, 0, TAU); c.fillStyle = '#cfe0b4'; c.fill(); c.strokeStyle = '#3f6b2a'; c.lineWidth = 3; c.stroke();
+  c.restore();
+  // levegő-párna az ugró alatt
+  const ay = 560;
+  al(1); c.beginPath(); c.ellipse(JX, ay, 170, 52, 0, 0, TAU); c.fillStyle = 'rgba(70,150,215,.30)'; c.fill(); c.strokeStyle = WATER; c.lineWidth = 2.5; c.setLineDash([8, 6]); c.stroke(); c.setLineDash([]);
+  diver(JX, y, 0);
+  T('levegő', JX - 150, ay + 6, { s: 24, f: F.B, w: 600, c: WATER });
+  T('Föld', CX1 - 24, 950, { s: 26, f: F.B, w: 600, c: '#2f5520', a: 'right' });
+  T('ugró', JX - 120, y - 70, { s: 26, f: F.B, w: 600, c: SUITD, a: 'right' });
+  const k1 = smooth(clamp((st - .4) / .6)), k2 = smooth(clamp((st - 1.6) / .6)), k3 = smooth(clamp((st - 2.8) / .6));
+  const x1 = JX + 50, x2 = JX - 50, yE = 900;
+  // 1. erőpár: levegő ↔ ugró
+  FizVec.vec(L, [x1, y], [0, G], { scale: SF, c: INK, lw: 4, a: GA * k1, label: { s: lab('jel közegellenállás'), k: 'jel közegellenállás', math: true }, ls: 34 });
+  FizVec.vec(L, [x1, ay], [0, -G], { scale: SF, c: INK, lw: 4, a: GA * k1 });
+  badge(x1 + 14, ay + G * SF * .5, '1', k1);
+  badge(x1 + 14, y - G * SF * .5 - 10, '1', k1);
+  // 2. erőpár: Föld ↔ ugró
+  FizVec.vec(L, [x2, y], [0, -G], { scale: SF, c: INK, lw: 4, a: GA * k2, label: { s: lab('jel nehézségi erő'), k: 'jel nehézségi erő', math: true }, lpos: 'side', lflip: true, ls: 34 });
+  FizVec.vec(L, [x2, yE], [0, G], { scale: SF, c: INK, lw: 4, a: GA * k2 });
+  badge(x2 - 14, yE - G * SF * .5, '2', k2, true);
+  badge(x2 + 14, y + G * SF * .4, '2', k2);
+  scales(1, { v: false });
+  stamp('vázlat bélyeg', CX0 + 16, CY0 + 34);
+  // kártyák
+  const card = (x, y0, title, a1, a2, kk) => {
+    al(kk); rr(x, y0, 700, 190, 20); c.fillStyle = CARD; c.fill(); c.strokeStyle = LINE; c.lineWidth = 2; c.stroke();
+    T(title, x + 24, y0 + 44, { s: 30, f: F.D, w: 600 });
+    FizVec.arrow(L, x + 50, y0 + 112, x + 50, y0 + 72, { c: INK, lw: 4, head: 16, a: GA * kk });
+    T(a1, x + 84, y0 + 102, { s: 26, f: F.B, w: 500 });
+    FizVec.arrow(L, x + 50, y0 + 128, x + 50, y0 + 172, { c: INK, lw: 4, head: 16, a: GA * kk });
+    T(a2, x + 84, y0 + 160, { s: 26, f: F.B, w: 500 });
+  };
+  card(620, 110, '1. erőpár', 'levegő a testre', 'test a levegőre', k1);
+  card(620, 340, '2. erőpár', 'test a Földre', 'Föld a testre', k2);
+  if (k3 > 0) {
+    al(k3); rr(620, 580, 700, 170, 20); c.fillStyle = U.rgba(RED, .07); c.fill(); c.strokeStyle = U.rgba(RED, .5); c.lineWidth = 2; c.stroke();
+    MatText.draw(L, lab('nem erőpár'), 644, 640, { s: 34, c: RED, k: 'nem erőpár', max: 650, w: 600, f: F.B });
+    T('ugyanarra', 644, 700, { s: 26, f: F.B, w: 500, c: INK, max: 650 });
+  }
+}
+function badge(x, y, s, a, left) {
+  if (a <= 0) return;
+  al(a); const bx = left ? x - 18 : x + 18;
+  c.beginPath(); c.arc(bx, y, 17, 0, TAU); c.fillStyle = CARD; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke();
+  L.tx(s, bx, y + 1, { s: 24, f: F.M, w: 700, a: 'center', b: 'middle', c: INK, qa: false });
+}
+
+/* ════════ 9. Összefoglalás ════════ */
+const TO9 = 25;
+function jump9(t) {
+  const m = M0(), vh = vhOf(m, CAb());
+  if (t <= TO9) return vFree(t, vh);
+  return openTab(m, vFree(TO9, vh), CAb(), CAo(), num('ernyő nyílási ideje')).v(t - TO9);
+}
+function scene9(st) {
+  const cards = [['összegzés I', 'I szöveg'], ['összegzés II', 'II szöveg'], ['összegzés III', 'III szöveg']];
+  cards.forEach(([t, s], i) => {
+    const k = smooth(clamp((st - .2 - i * .5) / .6)); if (k <= 0) return;
+    const y0 = 110 + i * 280;
+    al(k); rr(50, y0, 600, 240, 22); c.fillStyle = CARD; c.fill(); c.strokeStyle = LINE; c.lineWidth = 2; c.stroke();
+    T(t, 80, y0 + 56, { s: 36, f: F.D, w: 600, c: RED });
+    MatText.draw(L, lab(s), 80, y0 + 130, { s: 34, c: INK, k: s, max: 410, f: F.B, w: 500 });
+    // kis ábra a kártya jobb oldalán
+    const ix = 540, iy = y0 + 120;
+    if (i === 0) { FizVec.arrow(L, ix - 20, iy + 50, ix + 100, iy + 50, { c: TEAL, lw: 5, a: GA * k }); }
+    else if (i === 1) { FizVec.arrow(L, ix, iy - 70, ix, iy + 70, { c: RED, lw: 6, head: 22, a: GA * k }); FizVec.arrow(L, ix + 50, iy - 40, ix + 50, iy + 40, { c: OCHRE, lw: 5, a: GA * k }); }
+    else { FizVec.arrow(L, ix - 20, iy, ix - 20, iy - 80, { c: INK, lw: 4, a: GA * k }); FizVec.arrow(L, ix + 20, iy, ix + 20, iy + 80, { c: INK, lw: 4, a: GA * k }); }
+  });
+  const P = PV9, k = smooth(clamp((st - 1.5) / .8));
+  al(k); T('teljes ugrás', 720, 110, { s: 32, f: F.D, w: 600 });
+  P.axes({ a: GA * k });
+  const vh = vhOf(M0(), CAb()), vh2 = vhOf(M0(), CAo()), d = smooth(clamp((st - 2.2) / 3.5)) * 40;
+  if (k > 0) {
+    stamp('modell bélyeg', 1300 - L.measure(lab('modell bélyeg'), { s: 22, f: F.M, w: 600 }).w - 20, 110, k);
+    P.hline(vh, { c: INK, w: 2, dash: [10, 8], a: GA * k });
+    P.text(TO9 - 1, vh, lab('határsebesség') + ' ≈ ' + fmt(kmh(vh), 0) + ' km/h', { k: 'határsebesség', a: 'right', dy: -14, s: 22, f: F.B, w: 600, c: INK });
+    P.hline(vh2, { c: INK, w: 2, dash: [10, 8], a: GA * k });
+    P.text(TO9 - 1, vh2, lab('ernyővel') + ': ≈ ' + fmt(vh2, 1) + ' m/s', { k: 'ernyővel', a: 'right', dx: 0, dy: -14, s: 22, f: F.B, w: 600, c: INK });
+    P.text(3, 20, lab('szabadesés'), { k: 'szabadesés', a: 'left', s: 22, f: F.B, w: 600, c: MUT });
+    if (d > TO9) { P.vline(TO9, { c: MUT, w: 2, dash: [6, 6], a: GA * k }); P.text(TO9, 30, lab('ernyőnyitás'), { k: 'ernyőnyitás', a: 'right', dx: -10, s: 22, f: F.B, w: 600, c: MUT }); }
+    if (d > 0) P.fn(jump9, { x0: 0, x1: d, c: RED, w: 4, a: GA * k });
+  }
+}
+
+/* ════════ önellenőrzés (SZERZODES 23.): a kiírt értékek = a modell ════════ */
+function checks() {
+  const out = [], m = M0();
+  const add = (name, got, want, tol) => out.push({ name, ok: Math.abs(got - want) <= tol, got: +got.toFixed(3), want });
+  add('határsebesség hason (km/h)', kmh(vhOf(m, CAb())), num('határsebesség hason'), 1);
+  add('határsebesség fejjel lefelé (km/h)', kmh(vhOf(m, CAh())), num('határsebesség fejjel lefelé'), 1);
+  add('határsebesség ernyővel (m/s)', vhOf(m, CAo()), num('határsebesség ernyővel'), .05);
+  const vh = vhOf(m, CAb()), t95 = vh / g() * Math.atanh(.95);
+  add('95 % ideje (s)', t95, num('95 % eléréséig'), .05);
+  add('95 % útja (m)', xFree(t95, vh), num('út a 95 %-ig'), 1);
+  add('1 perc levegő nélkül (km/h)', kmh(g() * num('zuhanás ideje')), num('sebesség 1 perc után levegő nélkül'), 1);
+  add('tanh-képlet: F_k = m · g a határsebességnél (N)', FkOf(vh, CAb()), m * g(), 1e-6);
+  const R = openTab(m, vh, CAb(), CAo(), num('ernyő nyílási ideje'));
+  add('ernyő: RK4-tábla végsebessége (m/s)', R.v(15), vhOf(m, CAo()), .02);
+  const R0 = openTab(m, 0, CAb(), CAb(), 1);   // állandó C·A, nyugalomból: a tábla = a tanh-képlet
+  add('RK4-tábla = tanh-képlet (10 s, m/s)', R0.v(10), vFree(10, vh), .01);
+  return out;
+}
+
+/* ════════════════════════════════════════════════════════════════ */
+const SCENES = [scene1, scene2, scene3, scene4, scene5, scene6, scene7, scene8, scene9];
+const sT = new Array(SCENES.length).fill(0);
+L = Lesson.create({
+  content: window.LESSON_CONTENT,
+  home: false,
+  resetCtx: true,
+  steps: [
+    { settle: 8,
+      enter() { S1.pick = null; S1.p = 0; },
+      controls(L) {
+        ['tipp 1 gomb', 'tipp 2 gomb', 'tipp 3 gomb'].forEach((k, i) => L.button(lab(k), () => { S1.pick = i; S1.p = L.st; }, k));
+      } },
+    { settle: 6,
+      enter() { S2.pushes = []; },
+      controls(L) {
+        L.button(lab('lökés gomb'), () => { const t = Math.max(0, L.st - .3); if (S2.pushes.length < 3) S2.pushes.push(t); else S2.pushes = [t]; }, 'lökés gomb');
+      } },
+    { settle: 5,
+      enter() { S3.m = M0(); },
+      controls(L) {
+        L.slider({ label: lab('tömeg csúszka'), k: 'tömeg csúszka', min: 50, max: 120, step: 1, value: M0(), format: (v) => fmt(v, 0) + ' kg', onInput: (v) => { S3.m = v; } });
+      } },
+    { settle: 4,
+      enter() { S4.v = num('pillanatnyi sebesség'); },
+      controls(L) {
+        L.slider({ label: lab('sebesség csúszka'), k: 'sebesség csúszka', min: 0, max: 60, step: 1, value: num('pillanatnyi sebesség'), format: (v) => fmt(v, 0) + ' m/s', onInput: (v) => { S4.v = v; } });
+      } },
+    { settle: 11,
+      enter() { S5.m = M0(); S5.t0 = 0; },
+      controls(L) {
+        L.slider({ label: lab('tömeg csúszka 5'), k: 'tömeg csúszka 5', min: 50, max: 120, step: 1, value: M0(), format: (v) => fmt(v, 0) + ' kg', onInput: (v) => { S5.m = v; S5.t0 = L.st; } });
+      } },
+    { settle: 11,
+      enter() { S6.pose = 1; S6.t0 = 0; },
+      controls(L) {
+        L.button(lab('hason gomb'), () => { S6.pose = 0; S6.t0 = L.st; }, 'hason gomb');
+        L.button(lab('fejjel lefelé gomb'), () => { S6.pose = 1; S6.t0 = L.st; }, 'fejjel lefelé gomb');
+      } },
+    { settle: 11,
+      enter() { S7.t0 = 0; S7.tO = null; },
+      controls(L) {
+        L.button(lab('ernyő gomb'), () => { const t = tau7(L.st); if (t < tOpen()) S7.tO = Math.max(.2, t); }, 'ernyő gomb');
+        L.button(lab('újra gomb'), () => { S7.t0 = L.st; S7.tO = null; }, 'újra gomb');
+      } },
+    { settle: 4 },
+    { settle: 6 },
+  ],
+  init(Lx) { L = Lx; c = L.ctx; mkPlots(); L.checks = checks; },
+  draw(Lx) {
+    L = Lx; c = L.ctx; GA = 1; background();
+    if (L.step >= 0) sT[L.step] = L.st;
+    for (let i = 0; i < SCENES.length; i++) {
+      const w = clamp(1 - Math.abs(L.sp - i) * 2); if (w <= .005) continue;
+      GA = w; c.save(); SCENES[i](sT[i]); c.restore();
+    }
+    c.globalAlpha = 1;
+  },
+});
+
+/* QA: szélső állapotok (1-alapú lépésszám) */
+window.__qaStates = {
+  1: [{ name: 'tipp-200', set(L) { S1.pick = 0; S1.p = L.st - 8; } }, { name: 'tipp-2000-kozben', set(L) { S1.pick = 2; S1.p = L.st - 3; } }],
+  2: [{ name: 'harom-lokes', set(L) { S2.pushes = [1, 2.5, 4]; } }],
+  3: [{ name: 'm50', set(L) { L.sliders['tömeg csúszka'].set(50, { fire: true }); } }, { name: 'm120', set(L) { L.sliders['tömeg csúszka'].set(120, { fire: true }); } }],
+  4: [{ name: 'v0', set(L) { L.sliders['sebesség csúszka'].set(0, { fire: true }); } }, { name: 'v60', set(L) { L.sliders['sebesség csúszka'].set(60, { fire: true }); } }],
+  5: [{ name: 'm50', set(L) { L.sliders['tömeg csúszka 5'].set(50, { fire: true }); S5.t0 = L.st - 11; } }, { name: 'm120', set(L) { L.sliders['tömeg csúszka 5'].set(120, { fire: true }); S5.t0 = L.st - 11; } }],
+  6: [{ name: 'hason', set(L) { S6.pose = 0; S6.t0 = L.st - 11; } }],
+  7: [{ name: 'nyitas-kozben', set(L) { S7.t0 = L.st - 4.5; S7.tO = null; } }, { name: 'korai-nyitas', set(L) { S7.t0 = L.st - 11; S7.tO = .5; } }],
+};
+})();
+</script>
+</body>
+</html>
