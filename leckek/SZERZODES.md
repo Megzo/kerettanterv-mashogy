@@ -1026,6 +1026,8 @@ a saját briefed (3. fejezet), a modulok (4.), a szerkesztői elvek (5.) és a b
   dőlt (`` `n = m/M` ``); a vásznon ugyanez a `MatText` v1.2 (`{chem: true}`). **A ⇌-es és állapotjeles egyenlet
   `equation` adat** (build-ellenőrzéssel), nem Unicode-felirat; a `KemTx.check` az `L.checks()`-ben ettől még kell
   (a vásznon számolt egyenletre).
+- **Általános képlet indexe:** a `C_nH_…` mohón olvasódik (`_nH` egy index lenne) – írd zárójelezve:
+  `C_(n)H_(2n+2)` (tapasztalat a 08-izomeria gyártásából).
 - **Modulok – átvétel:** minden `Kem…` modult és a `BioPlot`-ot a terv 4.1 táblájában megadott **forrásleckéből**
   másold, a `/* ── MODUL: … ── */` sortól a `/* ── MODUL VÉGE ── */` sorig, **bájtra azonosan** (ellenőrzés: `diff`),
   a függőségi sorrendben (terv 4.1). A v1.2-es `KemTx`/`KemMol` és a `KemOrg`, `KemEq`, `KemCell` forrása a
