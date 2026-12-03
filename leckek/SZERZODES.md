@@ -991,3 +991,73 @@ szerint (a matematikai „bizonyítás”/MatQ-szabályok nem kötelezők). **K�
 - **Kész, ha** (a 10. fejezeten felül): [ ] a brief „Ne ismételd” sora teljesül; [ ] van „Tippelj előbb!” és tévhit-lépés;
   [ ] minden modell/vázlat/kitalált adat bélyeges, és a panel kimondja a modell korlátját; [ ] a MatPlot-blokk `diff`-je üres
   a forráshoz képest; [ ] a fizikai önellenőrzés nem jelez hibát.
+
+## 24. Kémia-kiegészítés (9–10. évfolyam, gimnázium)
+
+Kémialeckénél a 9–10. évfolyamon a fenti szabályok, a **13. fejezet** (jelölés, három szint, nevek, atomszínek,
+biztonság) és a 16. fejezet érvényesek – az alábbi eltérésekkel. **Kötelező olvasmány:** `pilot/kemia-9-10/terv.md` –
+a saját briefed (3. fejezet), a modulok (4.), a szerkesztői elvek (5.) és a build-helyzet (6.).
+
+- **Mappa, fejléc:** `leckek/kemia-9-10/NN-slug.{html,md,content.js}`; metaadat-sor:
+  `tantárgy: Kémia · évfolyam: 9–10. · témakör: N. <a kerettanterv témakörének címe>`. Spec: `"chem": true` (a `"math"`
+  nem kell, és a kettő együtt build-hiba); panel ≤ 55 szó (cél 40–50); 6–9 lépés, az utolsó összefoglaló; a lektort
+  kérő leckékben (06, 10, ill. 14 az ajkai megjegyzéssel) `"review": [...]` a brief szerint.
+- **Eltérés a 13. fejezettől:** a **képletes egyenlet az elsődleges**, szóegyenlet csak új nevű anyagnál, egyszer.
+  Van **mól** (a mennyiség neve a szövegben „1 mól víz”, a jele **mol**: „2,5 mol”), **⇌** (csak valódi egyensúlynál)
+  és **állapotjel** `(g)`, `(f)`, `(sz)`, `(aq)` (kötelező a termokémiai egyenletben és ahol a fázis a lényeg).
+- **Jelölés:** `n` (mol), `M` (g/mol), `N`, `N_A` = 6,022 · 10^23 1/mol („Avogadro-szám”), `V_m` = 24,5 dm³/mol (25 °C,
+  101,325 kPa), `c` (mol/dm³; „M” rövidítés nincs), `ΔH` (kJ/mol, a felírt egyenletre), `E°` (V), `pH = −lg [H₃O⁺]`;
+  oxóniumion H₃O⁺ (a „H⁺” rövidítés egyszer kimondva). Mennyiség dőlt, vegyjel, egység és pH **álló**; szám és egység
+  között szóköz, tizedesvessző, valódi mínusz, normálalak (23. fejezet). A tankönyvenként eltérő jel (ΔH/ΔᵣH,
+  EN-értékek, dipólusnyíl) a `### Feliratok` alá kerül. **Oxidációs szám** a vegyjel fölött, előjel elöl (+3);
+  **ion töltése** jobb fent, előjel hátul (Fe³⁺); névben római szám: vas(III)-oxid.
+- **Szerves képlet:** első előfordulásnál szerkezeti képlet (minden atom), utána csoportos, a 08 után vonalábra
+  (heteroatom és a rajta lévő H kiírva, cikcakk 120°); a funkciós csoport kiemelése cinóber gyűrű/ív. Nevek a
+  tanterv alakjában (etén, etanal (acetaldehid), etil-acetát, 2,2,4-trimetilpentán), a köznapi név egyszer, zárójelben.
+  3D-molekula: KemMol pálcika/kalotta, húzással forgatható, a nyugalmi nézetben is látszik a lényeg (szög, sík).
+- **Amit a build már tud** (2026-12-03): `formula`/`equation` adat ionokkal (atom- és töltésmérleg), `number` adat
+  `g/mol`, `mol/dm³`, `kJ/mol`, `dm³/mol`, `1/mol`, `mol` egységgel és normálalakkal, `series`, `képlet:` sor és
+  `` `n = m/M` ``; a panelen és a feliratban a ⇌ szövegként átmegy (a glif a fontkészletben megvan).
+- **Amit még nem (igény: terv 6.2, B1–B7) – addig az átmeneti megoldás:**
+  (1) ⇌ és állapotjel az `equation`/`formula` adatban hiba → az ilyen egyenlet Unicode-szövegként a `### Feliratok`
+  alá kerül (`- egyensúly egyenlet: CO₂(g) ⇌ CO₂(aq)`), a mérlegét a lecke `L.checks()`-ben a `KemTx.check` (v1.2)
+  ellenőrzi, és a `.md` megjegyzése jelzi, hogy build-ellenőrzés nincs rajta; az `…egyenlet` kulcsra adott „nincs →”
+  figyelmeztetést a jelentés nevezi meg. (2) Az ASCII `Na^+(aq)` nem alakul át → állapotjeles iont Unicode-dal írj
+  (`Na⁺(aq)`). (3) A backtick-képletben a vegyjel és a pH dőlt lesz → vegyjelet és pH-t backticken **kívül** írj
+  (a `pH = −lg [H₃O⁺]` a panelen sima szöveg), backtickben csak betűs mennyiség (`n = m/M`, `c = n/V`). (4) Kristályvíz
+  (`·5H2O`) a `formula` adatban nem megy. (5) Egységben `dm³` (a `dm3` nem alakul át). A koordinátor a B1–B4 után
+  a leckéket `equation`-adatra állítja át.
+- **Modulok – átvétel:** minden `Kem…` modult és a `BioPlot`-ot a terv 4.1 táblájában megadott **forrásleckéből**
+  másold, a `/* ── MODUL: … ── */` sortól a `/* ── MODUL VÉGE ── */` sorig, **bájtra azonosan** (ellenőrzés: `diff`),
+  a függőségi sorrendben (terv 4.1). A v1.2-es `KemTx`/`KemMol` és a `KemOrg`, `KemEq`, `KemCell` forrása a
+  **gazdalecke** (`leckek/kemia-9-10/…`), amint commitolva van – előtte nem veheted át. A blokkot nem szerkeszted;
+  ami hiányzik, a lecke saját kódja pótolja (MODUL-jelölés nélkül), és a jelentés megnevezi. Grafikon: **BioPlot**
+  (MatPlot nem kerül kémialeckébe). A `TtTipp`-et ne másold (több eltérő változat létezik).
+- **Új modul / bővítés** csak a kijelölt gazdában, a terv 4.2–4.3 API-jával: **KemOrg** (`08-izomeria`), **KemEq** és
+  **KemTx v1.2** (`05-egyensuly`), **KemCell** (`07-redoxi-galvanelem`), **KemMol v1.2** (`02-molekulaalak`). A
+  bővítés visszafelé kompatibilis (a v1.1-es hívás ugyanazt a képet adja), a fejlécben az új verziószám. Negyedik
+  új modult ne vezess be.
+- **Valódi modell:** egyensúly, kinetika, hőmérséklet-változás **rögzített lépésű** előintegrálással `enter`-kor vagy
+  csúszkaváltáskor (soha nem a képkocka `dt`-jével); részecskekép seedből, determinisztikusan visszajátszva
+  (`--det`). A kiírt szám (n, N, pH, ΔT, E, hozam) a modellből jön, a `### Adatok` konstansaival. Egyszerűsítés
+  „modell”, extrapoláció „becslés”, nem méretarányos ábra „vázlat”, kitalált szám „kitalált adat” bélyeg
+  (`KemGHS.stamp` `'szemleltetes'`) + `<!-- kitalált példa -->`.
+- **Biztonság (a 13. fejezeten felül):** csak „tanári bemutató” bélyeggel, recept (mennyiség, lépéssor) nélkül:
+  brómos víz, ezüsttükörpróba, ammónia-szökőkút, sósav-elektrolízis és klór, égetett mész oltása, réz-szulfátos
+  kísérlet, NaOH oldása. **Nem részletezzük:** a nátrium-azid kezelését (csak „mérgező”), az ammónium-nitrát
+  hűtőtasakon kívüli felhasználását, a házi pálinkafőzést, a metanol „halálos adagját”. Otthoni kísérlet csak
+  konyhai anyaggal (ezüstkanál alufóliával és szódabikarbónával – szellőztetés; szódás palack; ecet + szódabikarbóna).
+  Egészségügyi állítás (gyomorégés, mérgezés) csak forrással és lektorral; a helyes cselekvés: 112, orvos.
+  Áldozat-, sérülés- vagy robbanásanimáció nincs.
+- **QA-kiegészítés:** [ ] **kémiai önellenőrzés** `L.checks()`-ben: minden kiírt egyenlet atom- és töltésmérlege
+  (`KemTx.check`), a kiírt számok egyeznek a brief számpéldáival (pl. 20 g víz → 6,69 · 10²³, 0,1 mol/dm³ ecetsav →
+  pH 2,88, Daniell 1,10 V, C₈H₁₈ → 18 izomer, 1 t mészkő → 440 kg CO₂) – eltérésnél hibasáv; [ ] a csúszkák és
+  kapcsolók szélső állapotai lefotózva (`window.__qaStates` + `--states`), a késői állapotok `__lesson.st`
+  beállításával; [ ] egyensúlyi és részecskeszimuláció visszaléptetve azonos (`--det`); [ ] a 3D-molekula nyugalmi
+  nézete lefotózva; [ ] a modulblokkok `diff`-je üres a forráshoz képest.
+- **Minden `.md`** végén `<!-- Modell-egyszerűsítések és források: … -->` (modell-korlátok, adatok forrása,
+  számpéldák – mivel és mikor ellenőrizted –, a build-ellenőrzés nélküli egyenletek listája) és – ha van –
+  `<!-- kitalált példa -->`.
+- **Kész, ha** (a 10. fejezeten felül): [ ] a brief „Ne ismételd” sora teljesül (a 7–8. kémia kulcsvizuálja nem
+  ismétlődik); [ ] van „Tippelj előbb!” és tévhit-lépés; [ ] legalább egy élő számolás; [ ] minden modell/vázlat/
+  becslés/kitalált adat bélyeges; [ ] a kémiai önellenőrzés nem jelez hibát.
