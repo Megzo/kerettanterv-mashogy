@@ -44,6 +44,12 @@ Letöltés után a repó [`index.html`](index.html)-je dupla kattintással is me
   [`pilot/matematika-7-8/`](pilot/matematika-7-8/) – az 5–6. és a 9–10. közötti sáv; a meglévő
   matekmodulokra építve, két új modullal (számkártyák – MatTiles, edénytöltés – MatEdeny); lektort
   kér a négyszögek definíciója (tankönyvenként eltér) és a százalék–pénzügy lecke
+- **Kémia 9–10.** (gimnázium), 16 lecke – [`leckek/kemia-9-10/`](leckek/kemia-9-10/),
+  [`pilot/kemia-9-10/`](pilot/kemia-9-10/) – a móltól az ózonlyukig: molekulaalak, másodrendű kötések,
+  termokémia, egyensúly, sav–bázis, galvánelem, szerves kémia (izoméria, polimerek, alkoholok, észterek,
+  szénhidrátok), ipari kémia (ammónia, alumínium, mész); három új modullal (szerves szerkezeti képlet –
+  KemOrg, egyensúly – KemEq, elektrokémiai cella – KemCell); lektort kér az egészségügyi és mérgezési
+  állítások (06, 10) és az ózonlyuk-lecke „százezer” nagyságrendje
 
 Ezzel a nyitóoldal 5–6. évfolyamos oszlopának mind az öt tárgya (matematika, magyar, történelem,
 természettudomány, digitális kultúra) kapott egy-egy sorozatot.
