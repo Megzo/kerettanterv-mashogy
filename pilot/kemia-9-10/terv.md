@@ -1206,6 +1206,8 @@ A `tools/build_lesson.py` egy `"chem": true` próbaleckén:
 
 ### 6.2 Igények a `tools/build_lesson.py`-hoz (pontos leírás – a szkriptet ez a terv nem módosítja)
 
+> **Állapot (2026-12-03):** B1–B7 kész (build-bővítés, lásd szerződés 24. fejezet és a szkript fejléce); a meglévő 226 lecke `.content.js`-e bájtra változatlan. A lenti „átmeneti megoldás” már nem kell.
+
 | # | Igény | Viselkedés | Prioritás / ki használja |
 |---|---|---|---|
 | B1 | `equation`: **⇌** és `<=>` | a nyílkeresés `→|->|⇌|<=>`; kimenet `"rev": true`, a `s` szövegben `⇌`; mérlegellenőrzés változatlan; a hibaüzenet csak `=`-re marad | magas · 05, 06, 11, 13, 15 |

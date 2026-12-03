@@ -14,6 +14,12 @@
        szám nélkül mindig változó: `F = m * a`, `v = s / t`. Mindig álló: °C, °F. Explicit álló szöveg a képletben:
        "…" (pl. `"max" + x`). A t (tonna) és az a (ár) szándékosan nem egység (idő, változó). Az egységlista a
        build UNITS-a (tools/build_lesson.py) – a kettő együtt változzon (próbák: tools/tests/mx-cases.js).
+       v1.2 (2026-12-03) – kémia (9–10.), a build B3/B4/B7-tükörképe; csak a chem: true elemzést érinti (és a Na^+(aq)-t):
+       · chem + képlet (`…` vagy math: true): a pH, pOH álló (mint az lg, ln); a [ ] és a c( ) n( ) m( ) M( ) N( ) V( )
+         belseje, ha érvényes képlet (`[H3O^+]`, `[H_3O^+]`, `c(NaCl)`, `n(CO2)`, `[Cu²⁺]`), álló vegyjel valódi indexszel;
+         egyetlen nagybetű (`[A]`, `[C]` – általános jelölés) és a többi betű dőlt marad (`n = m/M`, `c(x)`).
+       · chem szöveg: <=> → ⇌; mol/dm3, dm3/mol, g/dm3 → mol/dm³, dm³/mol, g/dm³.
+       · minden módban: a töltés állapotjel előtt is felső index: Na^+(aq), SO4^2-(aq) (a v1.1-ben „^+(” nem volt az).
        A fa: 'szöveg' · ['i', 'x'] · ['sup', fa] · ['sub', fa] · ['frac', számláló, nevező] ·
              ['sqrt', fa] · ['mx', fa]  (`…` képletszakasz)
    MatText.draw(L, s, x, y, o)  kiírja s-t (szöveg VAGY kész fa). o mint az L.tx-nél:
@@ -64,13 +70,36 @@
   const at = (re, s, i) => { re.lastIndex = i; const m = re.exec(s); return m && m.index === i ? m : null; };
   const R = (src) => new RegExp(src, 'y');
   const FRAC_RE = R('(\\d+)/(\\d+)(?![0-9/]|,\\d)'), EXP_RE = R('\\^([−-]?)(\\d+(?:,\\d+)?|[A-Za-zα-ω])');
-  const CHARGE_RE = R('\\^(\\d*[+\\-−])(?![\\w(])'), CHEM_RE = R('(?:[A-Z][a-z]?\\d*|\\((?:[A-Z][a-z]?\\d*)+\\)\\d*)+');
+  const CHARGE_RE = R('\\^(\\d*[+\\-−])(?!\\w|\\((?!(?:aq|g|f|sz)\\)))'), CHEM_RE = R('(?:[A-Z][a-z]?\\d*|\\((?:[A-Z][a-z]?\\d*)+\\)\\d*)+');
   const SUBRUN = R('\\d+|[' + LET + ']+'), SQRT_TOK = R('\\d+(?:,\\d+)?|[A-Za-zα-ω]'), WORD = R('[A-Za-zÀ-ÖØ-öø-ž]+');
   const SUBD = R('[₀₁₂₃₄₅₆₇₈₉]+'), SUPD = R('[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+'), BIGSLASH = R('\\s*/\\s*\\('), PRIMES = R('[′″‴]+');
   // mértékegység a képletben (v1.1): álló, ha SZÁM UTÁN áll (lásd a fejlécet; a build UNITS-ának tükörképe)
   const UNITS = new Set(('fm pm nm µm mm cm dm m km mg g dkg kg s ms µs ns h perc l ml cl dl hl N kN J kJ MJ eV keV MeV W kW MW ' +
     'Wh kWh Pa kPa hPa MPa bar V mV kV A mA K Hz kHz MHz GHz THz mol cal kcal ha lx dB').split(' '));
   const UNIT_WORD = R('[µμ]?[A-Za-z]+');
+  // kémia (v1.2): képletben a [ ] és a c( ) belseje, ha érvényes képlet → álló vegyjel (a build chem_nodes-ának tükörképe)
+  const CHEM_NODE_RE = /^((?:[A-Z][a-z]?\d*|\(|\)\d*)+)(?:\^(\d*)([+\-−])|([⁰¹²³⁴⁵⁶⁷⁸⁹]*)([⁺⁻]))?$/;
+  const CHEM_WORDS = new Set(['pH', 'pOH']), CHEM_FN = 'cnmMNV';
+  const CHEM_UNIT_RE = R('(mol/dm3|dm3/mol|g/dm3)(?![\\w/^])'), CHEM_UNITS = { 'mol/dm3': 'mol/dm³', 'dm3/mol': 'dm³/mol', 'g/dm3': 'g/dm³' };
+  function chemNodes(src) {
+    const f = [...src.trim().replace(/_(\d+)/g, '$1')].map((x) => SUB_IN[x] || x).join('');
+    const m = CHEM_NODE_RE.exec(f);
+    if (!m || /^[A-Z]$/.test(f)) return null;
+    const out = []; let depth = 0;
+    for (const p of m[1].matchAll(/([A-Z][a-z]?|[()])(\d*)/g)) {
+      if (p[1] === '(') depth++;
+      else if (p[1] === ')') { if (--depth < 0) return null; }
+      else if (!ELEMENTS.has(p[1])) return null;
+      push(out, p[1]); if (p[2]) out.push(['sub', [p[2]]]);
+    }
+    if (depth) return null;
+    let n = m[3] ? m[2] : m[4]; const sign = m[3] || m[5];
+    if (sign) {
+      n = [...(n || '')].map((x) => SUP_IN[x] || x).join('');
+      out.push(['sup', [(n !== '' && n !== '1' ? n : '') + (sign === '+' || sign === '⁺' ? '+' : '−')]]);
+    }
+    return out;
+  }
   function afterNumber(out) {      // számra végződik-e a kimenet (szöveg számjeggyel a végén, vagy szám^kitevő)?
     let k = out.length - 1;
     if (k >= 0 && typeof out[k] === 'string') { if (out[k].trim()) return /\d\s*$/.test(out[k]); k--; }
@@ -168,6 +197,18 @@
           if (/[⁺⁻]/.test(m[0])) { out.push(['sup', [[...m[0]].map((x) => SUP_IN[x]).join('')]]); i += m[0].length; continue; }
         }
         if (s.startsWith('->', i)) { push(out, '→'); i += 2; continue; }
+        if (s.startsWith('<=>', i)) { push(out, '⇌'); i += 3; continue; }
+        if ((m = at(CHEM_UNIT_RE, s, i)) && !(IS_WORD.test(prev) || prev === '/' || prev === '\\')) { push(out, CHEM_UNITS[m[1]]); i += m[0].length; continue; }
+      }
+      if (math && this.chem) {      // v1.2: [H3O^+], c(NaCl) – álló vegyjel
+        if (c === '[') {
+          const j = s.indexOf(']', i + 1), fn = j > 0 ? chemNodes(s.slice(i + 1, j)) : null;
+          if (fn) { for (const x of ['[', ...fn, ']']) push(out, x); i = j + 1; continue; }
+        }
+        if (CHEM_FN.includes(c) && s[i + 1] === '(' && !IS_WORD.test(prev)) {
+          const j = matchClose(s, i + 1), fn = j > 0 ? chemNodes(s.slice(i + 2, j)) : null;
+          if (fn) { out.push(['i', c]); for (const x of ['(', ...fn, ')']) push(out, x); i = j + 1; continue; }
+        }
       }
       if (math) {
         const op = MATH_OPS.find(([a]) => s.startsWith(a, i));
@@ -202,7 +243,7 @@
         if ((m = at(WORD, s, i))) {
           const w = m[0];
           if (NAMED[w]) push(out, NAMED[w]);
-          else if (!/^[A-Za-z]+$/.test(w) || FUNCS.has(w)) push(out, w);
+          else if (!/^[A-Za-z]+$/.test(w) || FUNCS.has(w) || this.chem && CHEM_WORDS.has(w)) push(out, w);
           else { const pr = at(PRIMES, s, i + w.length); out.push(['i', w + (pr ? pr[0] : '')]); i += pr ? pr[0].length : 0; }
           i += w.length; continue;
         }

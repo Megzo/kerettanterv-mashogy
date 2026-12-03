@@ -113,6 +113,8 @@ alakított át, és szól, ha valami gyanús (pl. `3.14`, `5 - 3`).
 | álló tört | `[[x/2]]` · `[[a + b/2]]` | emeletes tört (a felső és alsó rész a `/` két oldala) |
 | halmaz | `{1; 2; 3}` · `{ }` | {1; 2; 3} – pontosvesszővel (a `{kulcs}` adat-hivatkozásban nincs `;`) |
 | kémiai képlet (kémialecke) | `H2O` · `CO2` · `Ca(OH)2` · `Na^+` · `SO4^2-` · `->` | H₂O, CO₂, Ca(OH)₂, Na⁺, SO₄²⁻, → (Unicode-dal is írhatod: `H₂O`) |
+| egyensúly, állapotjel (kémialecke) | `<=>` · `Na^+(aq)` · `SO4^2-(aq)` · `CO2(g)` · `mol/dm3` | ⇌ (vagy írd közvetlenül: `⇌`), Na⁺(aq), SO₄²⁻(aq), CO₂(g), mol/dm³ (`dm3/mol`, `g/dm3` is) |
+| képlet kémialeckében | `` `pH = -lg[H3O^+]` `` · `` `c(NaCl) = n/V` `` · `` `n = m/M` `` | pH = −lg[H₃O⁺], *c*(NaCl) = *n*/*V*: a **pH**, **pOH** és a vegyjel **álló** (a `[ ]`-ben és a `c( )`, `n( )`, `m( )`, `M( )`, `N( )`, `V( )` zárójelében), a mennyiség dőlt. Egybetűs `[A]`, `[C]` általános jel marad (dőlt); egyetlen atom állóan: `` `n("C")` `` |
 | jel szó szerint | `\{` `\}` `\^` `\_` `` \` `` `\/` | { } ^ _ ` / |
 
 A lecke **címében** (`#` sor) is működik: ott Unicode-jellé alakul (`` `x^2 - 1` `` → x² − 1,
@@ -141,8 +143,8 @@ szerepel (`{összeg}`), és nem egyezik a lecke számolásával, a lecke piros s
 | számsor | `2; 3; 5; 5; 5` · `−1,2; 0,9; 5,4 °C` | pontosvesszővel; az egység a végén |
 | értékpárok | `0 °C: 13,3 · 20 °C: 31,6` | x: y párok, középponttal elválasztva |
 | kifejezés | `x^2 − 4x + 3` · `3x + 4 = 19` | a lecke kiszámolja és ábrázolja |
-| kémiai képlet | `H₂O` · `SO4^2-` | |
-| reakcióegyenlet | `CH₄ + 2 O₂ → CO₂ + 2 H₂O` | a build ellenőrzi, hogy ki van-e egyenlítve |
+| kémiai képlet | `H₂O` · `SO4^2-` · `H2(g)` · `CuSO4·5H2O` | állapotjel a végén: `(g)` `(f)` `(sz)` `(aq)` (más hiba); kristályvíz `·`-tal vagy `*`-gal |
+| reakcióegyenlet | `CH₄ + 2 O₂ → CO₂ + 2 H₂O` · `N2(g) + 3 H2(g) <=> 2 NH3(g)` | a build ellenőrzi, hogy ki van-e egyenlítve (atomok és töltés); egyensúlynál `⇌` vagy `<=>`; állapotjel tagonként |
 | mély idő | `3,8 milliárd éve` · `7–6 millió éve` | |
 | időzóna | `UTC+5:30` · `UTC−5` | |
 | az adat éve | `8,2 milliárd fő (2025, frissítendő)` · `(előrejelzés)` · `(modell)` | a lecke jelzi; `--stale` listázza az elavultakat |

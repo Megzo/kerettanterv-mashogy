@@ -1,7 +1,9 @@
 /* Közös próbaesetek a jelölés-elemzőhöz: a Python build (tools/build_lesson.py --selftest, Mx)
    és a JS (shared/matek/mtext.js, MatText.parse; tools/tests/mtext.html) ugyanezt a fát adja.
    Mezők: src (forrás), math (képletszakasz belseje), big (képlet: sor), frac (matematikalecke),
-   chem (kémialecke), tree (várt fa). Új jelölésnél ide is kerüljön eset. */
+   chem (kémialecke), tree (várt fa). Új jelölésnél ide is kerüljön eset. A „pH = -lg…” esettől kezdődő
+   próbák: kémia 9–10. (mtext.js v1.2, build B3/B4/B7) – állapotjel, ⇌, álló vegyjel és pH a képletben.
+   (A tömbben ne legyen megjegyzés, és itt fent szögletes zárójel se: a build JSON-ként olvassa.) */
 window.MX_CASES = [
  {"src": "F_fel", "tree": ["F", ["sub", ["fel"]]]},
  {"src": "H_2O", "tree": ["H", ["sub", ["2"]], "O"]},
@@ -58,5 +60,23 @@ window.MX_CASES = [
  {"src": "`E = 2,3 eV`, `f = 2,4 GHz`, `d = 1,7 fm`", "tree": [["mx", [["i", "E"], " = 2,3 eV"]], ", ", ["mx", [["i", "f"], " = 2,4 GHz"]], ", ", ["mx", [["i", "d"], " = 1,7 fm"]]]},
  {"src": "`m = 2 kg`, `s = 5 t`", "tree": [["mx", [["i", "m"], " = 2 kg"]], ", ", ["mx", [["i", "s"], " = 5 ", ["i", "t"]]]]},
  {"src": "`2 m_1 + 5 N*m`", "tree": [["mx", ["2 ", ["i", "m"], ["sub", ["1"]], " + 5 N · m"]]]},
- {"src": "`\"max\" + x`", "tree": [["mx", ["max + ", ["i", "x"]]]]}
+ {"src": "`\"max\" + x`", "tree": [["mx", ["max + ", ["i", "x"]]]]},
+ {"src": "pH = -lg[H_3O^+]", "math": true, "chem": true, "tree": ["pH = −lg[H", ["sub", ["3"]], "O", ["sup", ["+"]], "]"]},
+ {"src": "pH = -lg[H3O^+]", "math": true, "chem": true, "tree": ["pH = −lg[H", ["sub", ["3"]], "O", ["sup", ["+"]], "]"]},
+ {"src": "pOH = 14 - pH", "math": true, "chem": true, "tree": ["pOH = 14 − pH"]},
+ {"src": "c(NaCl) = n/V és n(CO2) = 0,5 mol", "math": true, "chem": true, "tree": [["i", "c"], "(NaCl) = ", ["i", "n"], "/", ["i", "V"], " és ", ["i", "n"], "(CO", ["sub", ["2"]], ") = 0,5 mol"]},
+ {"src": "M(H2SO4) = 98 g/mol", "math": true, "chem": true, "tree": [["i", "M"], "(H", ["sub", ["2"]], "SO", ["sub", ["4"]], ") = 98 g/mol"]},
+ {"src": "K = [C]^2 / ([A] * [B])", "math": true, "chem": true, "tree": [["i", "K"], " = [", ["i", "C"], "]", ["sup", ["2"]], " / ([", ["i", "A"], "] · [", ["i", "B"], "])"]},
+ {"src": "[Cu²⁺] · [OH^-]^2", "math": true, "chem": true, "tree": ["[Cu", ["sup", ["2+"]], "] · [OH", ["sup", ["−"]], "]", ["sup", ["2"]]]},
+ {"src": "[CH3COO^-] és [SO4^2-] és [Ca(OH)2]", "math": true, "chem": true, "tree": ["[CH", ["sub", ["3"]], "COO", ["sup", ["−"]], "] és [SO", ["sub", ["4"]], ["sup", ["2−"]], "] és [Ca(OH)", ["sub", ["2"]], "]"]},
+ {"src": "c(x) = n/V és [x + 1]", "math": true, "chem": true, "tree": [["i", "c"], "(", ["i", "x"], ") = ", ["i", "n"], "/", ["i", "V"], " és [", ["i", "x"], " + 1]"]},
+ {"src": "a `pH = 7` és `n = m/M` b", "chem": true, "tree": ["a ", ["mx", ["pH = 7"]], " és ", ["mx", [["i", "n"], " = ", ["i", "m"], "/", ["i", "M"]]], " b"]},
+ {"src": "`pH`", "tree": [["mx", [["i", "pH"]]]]},
+ {"src": "`pH = -lg[H3O^+]`", "tree": [["mx", [["i", "pH"], " = −lg[", ["i", "H"], "3", ["i", "O"], ["sup", ["+"]], "]"]]]},
+ {"src": "Na^+(aq) + Cl^-(aq)", "chem": true, "tree": ["Na", ["sup", ["+"]], "(aq) + Cl", ["sup", ["−"]], "(aq)"]},
+ {"src": "SO4^2-(aq) és Fe^3+(sz)", "chem": true, "tree": ["SO", ["sub", ["4"]], ["sup", ["2−"]], "(aq) és Fe", ["sup", ["3+"]], "(sz)"]},
+ {"src": "Na^+(aq)", "tree": ["Na", ["sup", ["+"]], "(aq)"]},
+ {"src": "x^+(y)", "tree": ["x^+(y)"]},
+ {"src": "CO2(g) <=> CO2(aq)", "chem": true, "tree": ["CO", ["sub", ["2"]], "(g) ⇌ CO", ["sub", ["2"]], "(aq)"]},
+ {"src": "0,1 mol/dm3, 24,5 dm3/mol, 5 g/dm3 és kg/dm3", "chem": true, "tree": ["0,1 mol/dm³, 24,5 dm³/mol, 5 g/dm³ és kg/dm3"]}
 ];

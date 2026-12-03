@@ -76,8 +76,14 @@ Adattípusok (a spec "data" bejegyzésének "type" mezője; alap: "number"):
           A JS a fát eval nélkül értékeli ki (shared/matek/mtext.js: MatText.evalExpr, MatQ.evalExpr).
   formula „H₂O”, „H2O”, „SO4^2-”, „Ca(OH)₂” → {"t": "formula", "s": "H₂O", "atoms": {"H": 2, "O": 1},
           "charge": 0}; spec "atoms" / "charge" (ha megadja, egyeznie kell).
+          Állapotjel a végén: „H2(g)”, „Na^+(aq)” → + "state": "g" (csak (g) (f) (sz) (aq); más zárójeles kisbetűs
+          utótag hiba), a "s"-ben megmarad: „H₂(g)”. Kristályvíz: „CuSO4·5H2O” / „CuSO4 * 5 H2O” → az atomok
+          összeadva, s = „CuSO₄ · 5 H₂O” (nem törő szóközzel).
   equation „CH₄ + 2 O₂ → CO₂ + 2 H₂O” (vagy ->) → {"t": "equation", "s", "lhs": [{"k", "f", "atoms",
-          "charge"}], "rhs": [...]}; atom- és töltésmérleg, a nyíl kötelező.
+          "charge"}], "rhs": [...]}; atom- és töltésmérleg, a nyíl kötelező (pontosan egy; = hiba).
+          Megfordítható: „⇌” vagy „<=>” → + "rev": true, a "s"-ben ⇌. Állapotjel tagonként: „2 H2O(f)” (vagy
+          „2 H2O (f)”) → a tagban + "state": "f", az "f" a képlet állapotjel nélkül, a "s"-ben „2 H₂O(f)”.
+          A "rev" és a "state" csak akkor kerül a kimenetbe, ha van (a régi leckék kimenete változatlan).
   utc     „UTC+5:30”, „UTC−5”, „UTC” → {"t": "utc", "min": 330, "s": "UTC+5:30"}
   dataset „ENSZ WPP 2024” + spec {"id": "korfa-wpp2024"} → a shared/foldrajz/<id>.js (vagy spec "path")
           léteznie kell, a fejléc "id"-je egyezzen, és a .md szövegének évszámai (2024) a fejléc
@@ -132,8 +138,14 @@ Jelölés a szövegben (panel, lépéscím, felirat) – a részletek a leckek/R
      (csak relációjel után törhet), a `képlet:` sor is egyben marad.
   "math": true – 3/4 álló tört, 2 1/3 vegyes szám, √(…) a szövegben is; a `képlet:` sor egésze
      képlet, (a) / (b) emeletes tört; figyelmeztet: 3*4, 5 - 3, 3.14, 30', (3, 2), cm2.
-  "chem": true – H2O, CO2, Ca(OH)2 → alsó index; ₂ ⁺ (Unicode) → <sub>/<sup>; -> → →.
+  "chem": true – H2O, CO2, Ca(OH)2 → alsó index; ₂ ⁺ (Unicode) → <sub>/<sup>; -> → →; <=> → ⇌;
+     mol/dm3, dm3/mol, g/dm3 → mol/dm³, dm³/mol, g/dm³. Állapotjel előtt is: Na^+(aq), SO4^2-(aq) → Na⁺(aq), SO₄²⁻(aq).
      Feliratban Unicode-ra alakít (H₂O, Na^+ → Na⁺, SO4^2- → SO₄²⁻); minden átalakítást „info:” sorban kiír.
+     Az „…egyenlet” végű kulcsú feliratban nyíl kell (→ vagy ⇌; különben figyelmeztet).
+     A `…` képletben (kémiailag tudatos, mint a MatText.parse {chem: true, math: true}): a pH, pOH (és az lg, ln)
+     álló; a [ ] és a c( ) n( ) m( ) M( ) N( ) V( ) belseje, ha érvényes képlet (`[H3O^+]`, `[H_3O^+]`, `c(NaCl)`,
+     `n(CO2)`) → álló vegyjel, valódi index; egyetlen nagybetű (`[A]`, `[C]` – általános jelölés) és minden más betű
+     dőlt marad (`n = m/M`, `c(x)`). Egyetlen atom állóan: `n("C")`.
   a # cím (sima szöveg: panel + böngészőfül) – minden leckében: `képlet`, x^2, Na^+, √(…) → Unicode
      (x², Na⁺, √2); "chem": H2O → H₂O; amit Unicode-dal nem lehet (F_fel), az jelöléssel marad; „info:” sor.
 A fa és a HTML-alak a shared/matek/mtext.js MatText.parse-ával közös (próbák: tools/tests/mx-cases.js).
@@ -153,7 +165,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_LABEL_MAX = 32
 MAX_WORDS = 55
 UNIT_ALIASES = {"cm3": "cm³", "m3": "m³", "dm3": "dm³", "mm3": "mm³", "g/cm3": "g/cm³", "kg/m3": "kg/m³",
-                "kg/dm3": "kg/dm³", "fok": "°", "°c": "°C", "C°": "°C"}
+                "kg/dm3": "kg/dm³", "fok": "°", "°c": "°C", "C°": "°C",
+                "mol/dm3": "mol/dm³", "dm3/mol": "dm³/mol", "g/dm3": "g/dm³"}
 NUM_RE = re.compile(r"^([−\-+]?)(\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:,(\d+))?(?=\s|$|%|°|/|′|')\s*(.*)$")
 TYPES = ("number", "year", "date", "coord", "range", "ago", "ratio", "frac", "list", "series", "point", "expr",
          "formula", "equation", "utc", "dataset", "metrum", "rhyme", "morph", "pron", "rel")
@@ -779,8 +792,45 @@ def parse_dataset(s, line, P, k, want):
 
 
 # ── kémiai képlet és egyenlet ──
+STATES = ("g", "f", "sz", "aq")                 # állapotjel: gáz, folyadék, szilárd, vizes oldat
+STATE_RE = re.compile(r"\s*\(([a-z]+)\)$")
+
+
+def split_state(t):
+    """'H2O(f)' → ('H2O', 'f', None); 'NaCl' → ('NaCl', None, None); 'H2O(l)' → (…, None, hibaüzenet)."""
+    m = STATE_RE.search(t)
+    if not m:
+        return t, None, None
+    if m.group(1) in STATES:
+        return t[:m.start()], m.group(1), None
+    return t, None, f"„{t.strip()}”: ismeretlen állapotjel „({m.group(1)})” – lehet: (g), (f), (sz), (aq)"
+
+
 def chem_formula(f):
-    """'Ca(OH)2', 'SO4^2-', 'H₂O', 'Mg²⁺' → (atoms, charge, unicode, html) vagy hibaüzenet (str)."""
+    """'Ca(OH)2', 'SO4^2-', 'H₂O', 'Mg²⁺', 'CuSO4·5H2O' → (atoms, charge, unicode, html) vagy hibaüzenet (str).
+    Kristályvíz (· vagy *, a szóköz mindegy): az atomok összeadódnak, unicode „CuSO₄ · 5 H₂O” (nem törő szóközzel)."""
+    f = f.strip()
+    if re.search("[·*]", f):
+        atoms, charge, us, hs = {}, 0, [], []
+        for j, part in enumerate(re.split(r"\s*[·*]\s*", f)):
+            m = re.fullmatch(r"(\d*)\s*(\S.*)?", part)
+            if not m or not m.group(2) or (j == 0 and m.group(1)) or m.group(1) in ("0",):
+                return f"„{f}”: a kristályvizes képletet így írd: CuSO4·5H2O (vagy CuSO4 * 5 H2O)"
+            r = chem_formula1(m.group(2))
+            if isinstance(r, str):
+                return r
+            n = int(m.group(1) or 1)
+            for a, x in r[0].items():
+                atoms[a] = atoms.get(a, 0) + x * n
+            charge += r[1] * n
+            us.append((m.group(1) + NB if m.group(1) else "") + r[2])
+            hs.append((m.group(1) + NB if m.group(1) else "") + r[3])
+        return atoms, charge, (NB + "·" + NB).join(us), (NB + "·" + NB).join(hs)
+    return chem_formula1(f)
+
+
+def chem_formula1(f):
+    """Egy képlet (kristályvíz nélkül) → (atoms, charge, unicode, html) vagy hibaüzenet (str)."""
     f = f.strip()
     m = re.search("[⁰¹²³⁴⁵⁶⁷⁸⁹]*[⁺⁻]$", f)
     if m:
@@ -828,7 +878,8 @@ def chem_formula(f):
 
 
 def parse_formula(s, line, P, k, want):
-    r = chem_formula(s)
+    s, state, e = split_state(s)
+    r = e or chem_formula(s)
     if isinstance(r, str):
         P.err(line, f"„{k}”: {r}.")
         return None
@@ -837,7 +888,11 @@ def parse_formula(s, line, P, k, want):
         P.err(line, f"„{k}” = {s}: a lecke {fmt_atoms(want['atoms'])} összetételt vár, ez {fmt_atoms(atoms)}.")
     if "charge" in want and charge != want["charge"]:
         P.err(line, f"„{k}” = {s}: a lecke {want['charge']} töltést vár, ez {charge}.")
-    return {"t": "formula", "atoms": atoms, "charge": charge, "_html": htm}, uni, False
+    item = {"t": "formula", "atoms": atoms, "charge": charge, "_html": htm}
+    if state:                                   # csak állapotjelnél (a régi kimenet változatlan)
+        item.update(state=state, _html=htm + f"({state})")
+        uni += f"({state})"
+    return item, uni, False
 
 
 def fmt_atoms(a):
@@ -845,27 +900,35 @@ def fmt_atoms(a):
 
 
 def parse_equation(s, line, P, k, want):
-    sides = re.split(r"\s*(?:→|->)\s*", s)
-    if len(sides) != 2:
-        P.err(line, f"„{k}” = {s}: " + ("pontosan egy nyíl (→ vagy ->) kell a két oldal közé."
-                                       if len(sides) > 2 or not re.search("⇌|<->|=", s) else
-                                       "a reakcióegyenletben nyíl áll (→ vagy ->), nem = vagy ⇌."))
+    parts = re.split(r"\s*(→|->|⇌|<=>)\s*", s)
+    sides, arrows = parts[0::2], parts[1::2]
+    if len(arrows) != 1 or "<->" in s:
+        P.err(line, f"„{k}” = {s}: " + ("a megfordítható reakció jele ⇌ (vagy <=>), nem <->." if "<->" in s else
+                                       "pontosan egy nyíl (→ vagy ->; egyensúlynál ⇌ vagy <=>) kell a két oldal közé."
+                                       if arrows or "=" not in s else
+                                       "a reakcióegyenletben nyíl áll (→ vagy ->; egyensúlynál ⇌ vagy <=>), nem =."))
         return None
+    rev = arrows[0] in ("⇌", "<=>")
+    arrow = "⇌" if rev else "→"
     out, tot, uni, htm = {}, [{}, {}], [], []
     for si, side in enumerate(sides):
         terms = []
         for t in re.split(r"\s+\+\s+", side.strip()):
-            m = re.fullmatch(r"(\d+)?\s*(\S+)", t.strip())
+            m = re.fullmatch(r"(\d+)?\s*(\S+?)(\s*\([a-z]+\))?", t.strip())
             if not m:
                 P.err(line, f"„{k}”: nem értelmezhető tag: „{t}”.")
                 return None
             kf = int(m.group(1) or 1)
-            r = chem_formula(m.group(2))
+            _, state, e = split_state(m.group(2) + (m.group(3) or ""))
+            r = e or chem_formula(m.group(2))
             if isinstance(r, str):
                 P.err(line, f"„{k}”: {r}.")
                 return None
             atoms, charge, u, h = r
             terms.append({"k": kf, "f": u, "atoms": atoms, "charge": charge})
+            if state:                           # csak állapotjelnél (a régi kimenet változatlan)
+                terms[-1]["state"] = state
+                u, h = u + f"({state})", h + f"({state})"
             for a, n in atoms.items():
                 tot[si][a] = tot[si].get(a, 0) + n * kf
             tot[si]["±"] = tot[si].get("±", 0) + charge * kf
@@ -875,8 +938,8 @@ def parse_equation(s, line, P, k, want):
         uni.append("→"); htm.append("→")
     uni.pop(); htm.pop()
     nl = len(out["lhs"])
-    text = " + ".join(uni[:nl]) + " → " + " + ".join(uni[nl + 1:])
-    html_ = " + ".join(htm[:nl]) + " → " + " + ".join(htm[nl + 1:])
+    text = " + ".join(uni[:nl]) + f" {arrow} " + " + ".join(uni[nl + 1:])
+    html_ = " + ".join(htm[:nl]) + f" {arrow} " + " + ".join(htm[nl + 1:])
     bad = []
     for a in list(dict.fromkeys(list(tot[0]) + list(tot[1]))):
         if a != "±" and tot[0].get(a, 0) != tot[1].get(a, 0):
@@ -886,6 +949,8 @@ def parse_equation(s, line, P, k, want):
     if bad:
         P.err(line, f"„{k}” = {s}: nincs kiegyenlítve: " + "; ".join(bad) + ".")
         return None
+    if rev:
+        out["rev"] = True                       # megfordítható (⇌); csak ekkor (a régi kimenet változatlan)
     return {"t": "equation", **out, "_html": html_}, text, False
 
 
@@ -1602,7 +1667,13 @@ CHEM_RE = re.compile(r"(?:[A-Z][a-z]?\d*|\((?:[A-Z][a-z]?\d*)+\)\d*)+")
 CHEM_PART = re.compile(r"([A-Z][a-z]?|[()])(\d*)")
 FRAC_RE = re.compile(r"(\d+)/(\d+)(?![0-9/]|,\d)")
 EXP_RE = re.compile(r"\^([−-]?)(\d+(?:,\d+)?|[A-Za-zα-ω])")
-CHARGE_RE = re.compile(r"\^(\d*[+\-−])(?![\w(])")
+CHARGE_RE = re.compile(r"\^(\d*[+\-−])(?!\w|\((?!(?:aq|g|f|sz)\)))")   # Na^+, SO4^2-, Na^+(aq) (állapotjel előtt is)
+# kémialecke, `…` képlet: [H3O^+], c(NaCl) – a zárójel belseje, ha érvényes képlet → álló vegyjel, valódi index
+CHEM_NODE_RE = re.compile(r"((?:[A-Z][a-z]?\d*|\(|\)\d*)+)(?:\^(\d*)([+\-−])|([⁰¹²³⁴⁵⁶⁷⁸⁹]*)([⁺⁻]))?")
+CHEM_FN = re.compile(r"[cnmMNV]\(")               # c(…) n(…) m(…) M(…) N(…) V(…)
+CHEM_WORDS = {"pH", "pOH"}                         # kémialecke, képlet: álló (mint az lg, ln)
+# kémialecke, szöveg: egység-álnév (mint a UNIT_ALIASES): mol/dm3 → mol/dm³
+CHEM_UNIT_RE = re.compile(r"(mol/dm3|dm3/mol|g/dm3)(?![\w/^])")
 # képletben a görög kisbetű változó → dőlt (mint a latin); a nagybetű (Δ, Σ, Ω) és a π álló
 GREEK = re.compile("[Α-Ωα-ωϑϕϵ]")
 MATH_WORD = re.compile("[A-Za-zÀ-ÖØ-öø-ž]+")
@@ -1616,6 +1687,36 @@ PRIMES = re.compile("[′″‴]*")  # a változó vesszője vele együtt dőlt:
 UNITS = set("""fm pm nm µm mm cm dm m km mg g dkg kg s ms µs ns h perc l ml cl dl hl N kN J kJ MJ eV keV MeV W kW MW
   Wh kWh Pa kPa hPa MPa bar V mV kV A mA K Hz kHz MHz GHz THz mol cal kcal ha lx dB""".split())
 UNIT_WORD = re.compile("[µμ]?[A-Za-z]+")
+
+
+def chem_nodes(src):
+    """Kémialecke, képletszakasz: a [ ] vagy a c( ) belseje → fa (álló vegyjel, valódi alsó/felső index), vagy None,
+    ha nem érvényes képlet. 'H3O^+', 'H_3O^+', 'NH3', 'CO₂', 'SO4^2-', 'Cu²⁺'; egyetlen nagybetű (A, B, C – általános
+    jelölés az egyensúlyi állandóban) nem képlet. A JS-tükörkép: shared/matek/mtext.js chemNodes."""
+    f = re.sub(r"_(\d+)", r"\1", src.strip()).translate(SUB_IN)
+    m = CHEM_NODE_RE.fullmatch(f)
+    if not m or re.fullmatch("[A-Z]", f):
+        return None
+    out, depth = [], 0
+    for sym, num in CHEM_PART.findall(m.group(1)):
+        if sym == "(":
+            depth += 1
+        elif sym == ")":
+            depth -= 1
+            if depth < 0:
+                return None
+        elif sym not in ELEMENTS:
+            return None
+        Mx.push(out, sym)
+        if num:
+            out.append(["sub", [num]])
+    if depth:
+        return None
+    n, sign = (m.group(2), m.group(3)) if m.group(3) else (m.group(4), m.group(5))
+    if sign:
+        n = (n or "").translate(SUP_IN)
+        out.append(["sup", [(n if n not in ("", "1") else "") + ("+" if sign in "+⁺" else "−")]])
+    return out
 
 
 def is_var(t):
@@ -1781,6 +1882,27 @@ class Mx:
                         out.append(["sup", [m.group(0).translate(SUP_IN)]]); i = m.end(); continue
                 if s.startswith("->", i):
                     P(out, "→"); self.conv.append("->"); i += 2; continue
+                if s.startswith("<=>", i):
+                    P(out, "⇌"); self.conv.append("<=>"); i += 3; continue
+                m = CHEM_UNIT_RE.match(s, i)
+                if m and not (IS_WORD.match(prev) or prev in ("/", "\\")):
+                    P(out, UNIT_ALIASES[m.group(1)]); self.conv.append(m.group(1)); i = m.end(); continue
+            if math and self.chem:                     # kémialecke, képlet: [H3O^+], c(NaCl) – álló vegyjel
+                if c == "[":
+                    j = s.find("]", i + 1)
+                    fn = chem_nodes(s[i + 1:j]) if j > 0 else None
+                    if fn:
+                        for x in ["["] + fn + ["]"]:
+                            P(out, x)
+                        i = j + 1; continue
+                if CHEM_FN.match(s, i) and not IS_WORD.match(prev):
+                    j = match_close(s, i + 1)
+                    fn = chem_nodes(s[i + 2:j]) if j > 0 else None
+                    if fn:
+                        out.append(["i", c])
+                        for x in ["("] + fn + [")"]:
+                            P(out, x)
+                        i = j + 1; continue
             if math:
                 op = next((b for a, b in MATH_OPS if s.startswith(a, i)), None)
                 if op:
@@ -1835,7 +1957,7 @@ class Mx:
                     w = m.group(0)
                     if w in NAMED:
                         P(out, NAMED[w])
-                    elif not re.fullmatch(r"[A-Za-z]+", w) or w in FUNCS:
+                    elif not re.fullmatch(r"[A-Za-z]+", w) or w in FUNCS or self.chem and w in CHEM_WORDS:
                         P(out, w)
                     else:
                         w += PRIMES.match(s, m.end()).group(0)
@@ -2013,7 +2135,7 @@ def inline(text, line, P, data_fmt, ctx=None, fx=False):
         return "\x03" + chr(0xE000 + len(store) - 1) + "\x03"
 
     def sub_mx(src, big=False):
-        mp = Mx(frac=math_)
+        mp = Mx(frac=math_, chem=chem)
         tree = mp.math(src, big)
         for e in mp.errors:
             P.err(line, e)
@@ -2027,7 +2149,7 @@ def inline(text, line, P, data_fmt, ctx=None, fx=False):
                     P.warn(line, msg)
         s = re.sub(r"(?<!\\)`((?:\\`|[^`])*)`", lambda m: sub_mx(m.group(1)), s)
         if chem:
-            s = s.replace("->", "→")
+            s = s.replace("<=>", "⇌").replace("->", "→")
         if re.search(r"(?<!\\)`", s):
             P.err(line, "lezáratlan ` (a képletszakasz végéről hiányzik a ` jel).")
     s = H.escape(s, quote=False)
@@ -2044,7 +2166,7 @@ def inline(text, line, P, data_fmt, ctx=None, fx=False):
     for e in mp.errors:
         P.err(line, e)
     for f in dict.fromkeys(mp.conv):
-        if f != "->" and f not in ctx.setdefault("seen", set()):
+        if f not in ("->", "<=>") and f not in ctx.setdefault("seen", set()):
             ctx["seen"].add(f)
             P.info(line, f"{f} → {mx_unicode(Mx(chem=True).text(f))}")
     s = re.sub("\x03(.)\x03", lambda m: store[ord(m.group(1)) - 0xE000], s)
@@ -2323,13 +2445,13 @@ def build(md_path, check_only=False, out_dir=None):
             u = mx_unicode(tree)
             if u is not None:
                 for f in dict.fromkeys(mp.conv):
-                    if f != "->":
+                    if f not in ("->", "<=>"):
                         P.info(n, f"{f} → {mx_unicode(Mx(chem=True).text(f))}")
                 if not mp.conv and u != text:
                     P.info(n, f"„{k}”: {text} → {u}")
                 text = u
-        if spec["chem"] and re.search(r"egyenlet$", k) and "→" not in text:
-            P.warn(n, f"„{k}”: az egyenletben nyíl kell (→ vagy ->), pl. „metán + oxigén → szén-dioxid + víz”.")
+        if spec["chem"] and re.search(r"egyenlet$", k) and not re.search("[→⇌]", text):
+            P.warn(n, f"„{k}”: az egyenletben nyíl kell (→ vagy ->; egyensúlynál ⇌ vagy <=>), pl. „metán + oxigén → szén-dioxid + víz”.")
         mx = spec["labels"][k] or DEFAULT_LABEL_MAX
         ln = vis_len(tree) if not (spec["chem"] and text != v) else len(text)
         if ln > mx:
@@ -2446,7 +2568,8 @@ def selftest():
     """A tools/tests/ próbafájljai: tort-adatok.md (hibátlan, értékek ellenőrzése), tort-hibak.md (várt hibák),
     uj-adatok.md / uj-hibak.md (az új adattípusok), jeloles-mat.md / jeloles-kem.md (jelölés), mx-cases.js,
     magyar-adatok.md / magyar-hibak.md (idézet, verssor, metrum, rím, szóelem, ejtés, kapcsolat, értelmezés),
-    kor3-adatok.md / kor3-hibak.md (3. javítókör: szóelem írott alakkal, rímkivétel, terület ezer ha / ezer km²)."""
+    kor3-adatok.md / kor3-hibak.md (3. javítókör: szóelem írott alakkal, rímkivétel, terület ezer ha / ezer km²),
+    kem-adatok.md / kem-hibak.md (kémia 9–10.: ⇌, állapotjel, kristályvíz, egység-álnév, Na^+(aq), [H3O^+] a képletben)."""
     T = ROOT / "tools" / "tests"
     fails = []
 
@@ -2565,7 +2688,7 @@ def selftest():
                 "ismeretlen vegyjel „Xy”", "a lecke 1 C, 4 H összetételt vár", "szigorúan növekedjenek", "egész szám kell",
                 "két műveleti jel egymás után", "„y” betű nem szerepel", "páratlan zárójel", "kívül esik a lecke koordináta-rendszerén",
                 "negyedórás", "nincs ilyen adatfájl", "2022 nem szerepel az adatfájl", "hosszúság mértékegysége kell", "elem van, 12 kell",
-                "nem = vagy ⇌", "az „… éve”", "„hossz tartomány” = 2–5 kg: hosszúság mértékegysége kell",
+                "<=>), nem =.", "az „… éve”", "„hossz tartomány” = 2–5 kg: hosszúság mértékegysége kell",
                 "„nagy tartomány” = 2–5 m: kívül esik"]
         for w in want:
             if not any(w in e for e in P.errors):
@@ -2640,6 +2763,49 @@ def selftest():
             fails.append("jeloles-kem: hiányzó info: H2O → H₂O")
         if not any("nyíl kell" in x for x in P.warnings):
             fails.append("jeloles-kem: hiányzó figyelmeztetés: szóegyenlet nyíl nélkül")
+
+        # ── kémia 9–10.: ⇌, állapotjel, kristályvíz, egység-álnév, Na^+(aq), képlet a `…`-ben (B1–B7) ──
+        P = build(T / "kem-adatok.md", out_dir=tmp)
+        for m in P.errors + P.warnings:
+            fails.append("kem-adatok váratlan: " + m)
+        C = getattr(P, "content", {})
+        D, L = C.get("data", {}), C.get("labels", {})
+        g = lambda k, f: D.get(k, {}).get(f)
+        check("⇌ egyenlet", (g("szén-dioxid oldódása", "s"), g("szén-dioxid oldódása", "rev"),
+                             [t.get("state") for t in g("szén-dioxid oldódása", "lhs") + g("szén-dioxid oldódása", "rhs")]),
+              ("CO₂(g) ⇌ CO₂(aq)", True, ["g", "aq"]))
+        check("<=> egyenlet", (g("ammóniaszintézis", "s"), g("ammóniaszintézis", "rev")), ("N₂(g) + 3 H₂(g) ⇌ 2 NH₃(g)", True))
+        check("⇌ ionok", g("ecetsav", "s"), "CH₃COOH + H₂O ⇌ CH₃COO⁻ + H₃O⁺")
+        check("→ állapotjellel, rev nélkül", (g("metán égése", "s"), "rev" in D.get("metán égése", {}),
+                                               g("metán égése", "rhs")[1]), ("CH₄(g) + 2 O₂(g) → CO₂(g) + 2 H₂O(f)", False,
+                                               {"k": 2, "f": "H₂O", "atoms": {"H": 2, "O": 1}, "charge": 0, "state": "f"}))
+        check("ionos oldódás", g("oldódás", "s"), "NaCl(sz) → Na⁺(aq) + Cl⁻(aq)")
+        check("formula állapotjellel", (g("hidrogén", "s"), g("hidrogén", "state"), g("nátriumion adat", "s"),
+                                         g("nátriumion adat", "charge")), ("H₂(g)", "g", "Na⁺(aq)", 1))
+        check("kristályvíz", (g("rézgálic", "s"), g("rézgálic szóközzel", "s"), g("rézgálic szóközzel", "atoms")),
+              ("CuSO₄\u00a0·\u00a05\u00a0H₂O",) * 2 + ({"Cu": 1, "S": 1, "O": 9, "H": 10},))
+        check("egység-álnevek", (g("sósav", "u"), g("moláris térfogat", "u"), g("tömegkoncentráció", "u")),
+              ("mol/dm³", "dm³/mol", "g/dm³"))
+        check("kémiai feliratok (9–10.)", [L.get(k) for k in ("egyensúly egyenlet", "unicode egyenlet", "nátriumion", "szulfátion",
+                                                               "koncentráció")],
+              ["CO₂(g) ⇌ CO₂(aq)", "N₂ + 3 H₂ ⇌ 2 NH₃", "Na⁺(aq)", "SO₄²⁻(aq)", "c = 0,1 mol/dm³"])
+        hs = [s["html"] for s in C.get("steps", [])]
+        for e in [nobreak("pH = −lg[H<sub>3</sub>O<sup>+</sup>]"), nobreak("<i>c</i>(NaCl) = <i>n</i>/<i>V</i>"),
+                  "Na<sup>+</sup>(aq)", "SO<sub>4</sub><sup>2−</sup>(aq)", "CO<sub>2</sub>(g) ⇌ CO<sub>2</sub>(aq)", "0,1 mol/dm³",
+                  "CuSO<sub>4</sub>\u00a0·\u00a05\u00a0H<sub>2</sub>O"]:
+            if not any(e in h for h in hs):
+                fails.append(f"kem-adatok: hiányzik „{e}”\n      " + "\n      ".join(hs))
+        if not any("Na^+(aq) → Na⁺(aq)" in x for x in P.infos):
+            fails.append("kem-adatok: hiányzó info: Na^+(aq) → Na⁺(aq)")
+        P = build(T / "kem-hibak.md", check_only=True)
+        want = ["„rossz állapot”: „H2O(l)”: ismeretlen állapotjel", "„rossz állapot egyenlet”: „H2O(s)”: ismeretlen állapotjel",
+                "„két nyíl” = N2 + 3 H2 ⇌ 2 NH3 → 2 NH3: pontosan egy nyíl", "nem <->", "„kiegyenlítetlen” = N2 + H2 ⇌ NH3: nincs kiegyenlítve",
+                "„egyenlőségjel” = N2 + 3 H2 = 2 NH3: a reakcióegyenletben nyíl áll", "kristályvizes képletet így írd"]
+        for w in want:
+            if not any(w in e for e in P.errors):
+                fails.append(f"kem-hibak: hiányzó várt hiba: „{w}”")
+        if len(P.errors) != len(want):
+            fails.append(f"kem-hibak: {len(P.errors)} hiba, várt: {len(want)}:\n    " + "\n    ".join(P.errors))
 
         # ── magyar: idézet, verssor, metrum, rím, szóelem, ejtés, szereplőkapcsolat, értelmezés ──
         P = build(T / "magyar-adatok.md", out_dir=tmp)

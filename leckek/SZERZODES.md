@@ -1015,18 +1015,17 @@ a saját briefed (3. fejezet), a modulok (4.), a szerkesztői elvek (5.) és a b
   (heteroatom és a rajta lévő H kiírva, cikcakk 120°); a funkciós csoport kiemelése cinóber gyűrű/ív. Nevek a
   tanterv alakjában (etén, etanal (acetaldehid), etil-acetát, 2,2,4-trimetilpentán), a köznapi név egyszer, zárójelben.
   3D-molekula: KemMol pálcika/kalotta, húzással forgatható, a nyugalmi nézetben is látszik a lényeg (szög, sík).
-- **Amit a build már tud** (2026-12-03): `formula`/`equation` adat ionokkal (atom- és töltésmérleg), `number` adat
-  `g/mol`, `mol/dm³`, `kJ/mol`, `dm³/mol`, `1/mol`, `mol` egységgel és normálalakkal, `series`, `képlet:` sor és
-  `` `n = m/M` ``; a panelen és a feliratban a ⇌ szövegként átmegy (a glif a fontkészletben megvan).
-- **Amit még nem (igény: terv 6.2, B1–B7) – addig az átmeneti megoldás:**
-  (1) ⇌ és állapotjel az `equation`/`formula` adatban hiba → az ilyen egyenlet Unicode-szövegként a `### Feliratok`
-  alá kerül (`- egyensúly egyenlet: CO₂(g) ⇌ CO₂(aq)`), a mérlegét a lecke `L.checks()`-ben a `KemTx.check` (v1.2)
-  ellenőrzi, és a `.md` megjegyzése jelzi, hogy build-ellenőrzés nincs rajta; az `…egyenlet` kulcsra adott „nincs →”
-  figyelmeztetést a jelentés nevezi meg. (2) Az ASCII `Na^+(aq)` nem alakul át → állapotjeles iont Unicode-dal írj
-  (`Na⁺(aq)`). (3) A backtick-képletben a vegyjel és a pH dőlt lesz → vegyjelet és pH-t backticken **kívül** írj
-  (a `pH = −lg [H₃O⁺]` a panelen sima szöveg), backtickben csak betűs mennyiség (`n = m/M`, `c = n/V`). (4) Kristályvíz
-  (`·5H2O`) a `formula` adatban nem megy. (5) Egységben `dm³` (a `dm3` nem alakul át). A koordinátor a B1–B4 után
-  a leckéket `equation`-adatra állítja át.
+- **Amit a build tud** (2026-12-03; a terv 6.2 B1–B7 kész – részletek: `tools/build_lesson.py` fejléce,
+  `leckek/README.md`): `formula`/`equation` adat ionokkal (atom- és töltésmérleg), **⇌** (`⇌` vagy `<=>` →
+  `"rev": true`), **állapotjel** tagonként (`N2(g) + 3 H2(g) <=> 2 NH3(g)`, `NaCl(sz) -> Na^+(aq) + Cl^-(aq)` →
+  `"state"`; csak `(g)`, `(f)`, `(sz)`, `(aq)`), **kristályvíz** (`CuSO4·5H2O`); `number` adat `g/mol`, `mol/dm³`,
+  `kJ/mol`, `dm³/mol`, `1/mol`, `mol` egységgel (a `mol/dm3`, `dm3/mol`, `g/dm3` is jó) és normálalakkal, `series`,
+  `képlet:` sor. A szövegben és a feliratban `Na^+(aq)` → Na⁺(aq), `<=>` → ⇌, `mol/dm3` → mol/dm³; az `…egyenlet`
+  kulcsú felirat `→` vagy `⇌` nyíllal jó. A backtick-képletben a **pH**, **pOH** és a `[ ]`, `c( )`, `n( )`, `m( )`,
+  `M( )`, `N( )`, `V( )` zárójelében álló képlet **álló** (`` `pH = -lg[H3O^+]` ``, `` `c(NaCl) = n/V` ``), a mennyiség
+  dőlt (`` `n = m/M` ``); a vásznon ugyanez a `MatText` v1.2 (`{chem: true}`). **A ⇌-es és állapotjeles egyenlet
+  `equation` adat** (build-ellenőrzéssel), nem Unicode-felirat; a `KemTx.check` az `L.checks()`-ben ettől még kell
+  (a vásznon számolt egyenletre).
 - **Modulok – átvétel:** minden `Kem…` modult és a `BioPlot`-ot a terv 4.1 táblájában megadott **forrásleckéből**
   másold, a `/* ── MODUL: … ── */` sortól a `/* ── MODUL VÉGE ── */` sorig, **bájtra azonosan** (ellenőrzés: `diff`),
   a függőségi sorrendben (terv 4.1). A v1.2-es `KemTx`/`KemMol` és a `KemOrg`, `KemEq`, `KemCell` forrása a
