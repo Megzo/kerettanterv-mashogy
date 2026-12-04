@@ -1062,3 +1062,94 @@ a saját briefed (3. fejezet), a modulok (4.), a szerkesztői elvek (5.) és a b
 - **Kész, ha** (a 10. fejezeten felül): [ ] a brief „Ne ismételd” sora teljesül (a 7–8. kémia kulcsvizuálja nem
   ismétlődik); [ ] van „Tippelj előbb!” és tévhit-lépés; [ ] legalább egy élő számolás; [ ] minden modell/vázlat/
   becslés/kitalált adat bélyeges; [ ] a kémiai önellenőrzés nem jelez hibát.
+
+## 25. Biológia-kiegészítés (9–10. évfolyam, gimnázium)
+
+Biológialeckénél a 9–10. évfolyamon a fenti szabályok, a **14. fejezet** (Biológia 7–8.: emberi test, szervrendszer-
+színkód, egészség, evolúció, emberi sokféleség, szimulációk, mértékek, képek) és a **16. fejezet** érvényesek – az
+alábbi eltérésekkel és kiegészítésekkel. **Kötelező olvasmány:** `pilot/biologia-9-10/terv.md` – a saját briefed (3.
+fejezet), a modulok (4.), a szerkesztői elvek (5. – az érzékeny tartalmak miatt **teljes egészében**) és a
+build-helyzet (6.).
+
+- **Mappa, fejléc:** `leckek/biologia-9-10/NN-slug.{html,md,content.js}`; metaadat-sor:
+  `tantárgy: Biológia · évfolyam: 9–10. · témakör: N. <a kerettanterv témakörének címe>`. Panel ≤ 55 szó (cél 40–50);
+  6–9 lépés, az utolsó összefoglaló; új szakszó első előfordulásakor **félkövér**, egy mondattal megmagyarázva.
+- **Spec:** `"chem": true` abban a leckében, amelyben kémiai képlet vagy egyenlet van (a briefek szerint 01, 02, 06,
+  07, 13, 15) – a `"math"` nem kell, a kettő együtt build-hiba. Lektort kérő leckében `"review": [...]` a terv 2.
+  fejezetének listája szerint (04, 07, 09, 10, 11, 12, 13, 14; ajánlott: 01, 05).
+- **Minden leckében:** „Tippelj előbb!” pillanat; **tévhit-lépés**, amelyet a szimuláció vagy a számolás cáfol;
+  **„Honnan tudjuk?”** lépés vagy kártya (kísérlet, adat, év – a 14. fejezet szerint); legalább egy **élő
+  számolás** csúszkával, amelynek a kiírt száma a modellből jön, a `### Adatok` konstansaival.
+- **Jelölés:**
+  - Képlet a panelen és a feliratban a builddel (`CO2` → CO₂), a vásznon `MatText` (`{chem: true}`); egyenlet
+    `equation` adat (atommérleg). `"chem"` nélküli leckében a képletet Unicode-dal írd (CO₂).
+  - A biológiai rövidítések a `"chem"` mellett is változatlanok (p53, BRCA1, ATP, NADH, NADPH, DNS, mRNS, HbS,
+    Cas9, CFTR, G1, CD4, IgE, B12, FSH, LH, HCG) – **kivétel:** `H1N1` → írd `\H1N1`; `FADH₂` Unicode-dal. Sejtciklus:
+    G₁, S, G₂, M. Gén dőlt, fehérje álló, ha a különbség számít (*HBB* ↔ β-globin).
+  - **Szekvencia:** nagybetű, hármasokra tagolva (`ATG GTG CAT`), irány 5′→3′ (valódi ′), aminosav háromjegyű
+    kóddal (Met-Val-His), az első előfordulásnál magyar névvel; a vásznon a bázis színes **és** betűvel jelölt.
+    Valódi szekvencia csak forrással (NCBI-azonosító a `.md` megjegyzésében); rövidített vagy kitalált sor
+    „kitalált adat” bélyeggel. Ha a hagyományos és a mai számozás eltér (Glu6Val ↔ p.Glu7Val), a panel kimondja.
+  - **Számok:** a 14. fejezet szerint (µ, billió = 10¹², élettani adat tartománnyal és kire vonatkozik). Vérnyomás
+    **két kulccsal** (szisztolés és diasztolés `number`, `Hgmm`) – a `120/80 Hgmm` alakot a build nem érti. Ugyanaz a
+    tény ugyanazzal a számmal, mint a korábbi sorozatban (pl. a 7–8/01 µm-értékei, a 7–8/02 évszámai); ha
+    eltérsz, a panel kimondja, miért.
+- **Amit a build tud** (próba 2026-12-04): `equation` (fotoszintézis, légzés, erjedés), `ratio` több taggal
+  (`315 : 108 : 101 : 32`), `number` `milliárd`-dal és `/nap`, `mV`, `mg/l`, `l/perc`, `mSv`, `Hgmm`, `%`, `bp`
+  egységgel, `range`, `ago`, `series`, `year`. **Nem tud** szekvenciát ellenőrizni (terv 6.2, B1). Addig: a
+  szekvencia és az aminosavsor `### Feliratok` alatti szöveg, a lecke `L.checks()`-ben a `BioDNS.translate`-tel
+  összeveti őket (eltérésnél hibasáv), és a `.md` megjegyzése jelzi, hogy build-ellenőrzés nincs rajta. A B1
+  elkészülte után a koordinátor `seq` adatra állítja át.
+- **Modulok – átvétel:** a 7–8-as modulokat (`BioPlot`, `BioPop`, `BioZoom`, `BioBody`, `BioFlow` v1.1, `BioGene`,
+  `MatRand`, `BioNet` v1.1, `BioTree`, `TortTimeline`, `DeepTime`, `TortMap` v1.1, `TortGlobe` v1.1) a terv 4.1
+  táblájában megadott **forrásleckéből** másold, a `/* ── MODUL: … ── */` sortól a `/* ── MODUL VÉGE … ── */` sorig,
+  **bájtra azonosan**, a táblázat md5-ével ellenőrizve (`diff` vagy md5), a terv 4.1 függőségi sorrendjében (a
+  `BioTree` előtt a `BioNet`, a `DeepTime` előtt a `TortTimeline`). A blokkot nem szerkeszted; ami hiányzik, a
+  lecke saját kódja pótolja (MODUL-jelölés nélkül), és a jelentés megnevezi. **Nem veszel át:** `Kem…` modult,
+  `TtTipp`-et, `TortCards`-ot, `FoldChart`-ot (grafikon: BioPlot). A BioPlot log-tengelyének feliratában nincs ⁻
+  glif: a negatív kitevőjű osztásfeliratot a lecke rajzolja.
+- **Új modul** csak a kijelölt gazdában, a terv 4.2 API-jával: **BioProt** (`01-enzim`), **BioCell**
+  (`02-elet-eredete`), **BioDNS** (`03-dns-feherje`). A felhasználó lecke csak a gazda **commitja után** veheti
+  át (terv 4.4). Negyedik új modult és bővítést ne vezess be; javaslatot a jelentésbe írj.
+- **Valódi modell, determinisztikusan:** minden véletlen seedből (`U.rng`, `BioPop.rng`, `MatRand`); a szimuláció
+  az `enter()`-ben vagy az interakció után előre lefut (≤ 200 ms), rögzített lépéssel (soha nem a képkocka
+  `dt`-jével), a rajz az `L.st` és a csúszkák zárt függvénye – visszalépve azonos (`--det`). A panel kimondja, ha
+  az eredmény a véletlentől függ. **Bélyegek** (szöveg a `.md`-ből): „modell”, „vázlat” (nem méretarányos,
+  relatív szint), „hipotézis”, „vitatott”, „hasonlat”, „előrejelzés”, „tanári bemutató”, „kitalált adat”
+  (+ `<!-- kitalált példa -->`).
+- **Érzékeny tartalom** (terv 5. fejezet 4–10. pont – kötelező):
+  - *Evolúció, eredet:* tudományos keretben; a nyitott kérdés „hipotézis” vagy „vitatott” bélyeget kap, egy
+    mondattal arról, mi a vita tárgya; vallási nézetet nem minősítünk; a törzsfán senki sem „fejlettebb”.
+  - *Emberi sokféleség:* egy faj; folytonos változatosság, színskálán, csoporthatár nélkül; a „nagyrassz” szó
+    egyszer, magyarázattal; nincs tipológia, rangsor, képességhez kötött tulajdonság.
+  - *Bioetika, GMO, génszerkesztés:* érvek mindkét oldalon, a tény és az értékkérdés külön sorban; a lecke nem
+    foglal állást; jogszabály csak szó szerint, forrással.
+  - *Egészség:* minden szám és állítás forrással; nincs egyéni tanács, diagnózis, gyógyszer- vagy márkanév,
+    riogatás vagy bagatellizálás; „panasz esetén orvos”, vészhelyzetben 112; a szűrésről és az oltásról a
+    közegészségügyi konszenzus szerint; nem stigmatizáló nyelv („érintett”, „hordozó”, „szerhasználó”).
+  - *Drog, függőség:* mechanizmus, szernév nélkül (alkohol, nikotin példaként, adag nélkül); nincs adagolás,
+    beszerzés, ijesztgetés, dicsőítés; segélyvonal csak ellenőrzött, lektorált sorral.
+  - *Szaporodás, fogamzásgátlás:* a 14. fejezet szaporodás-elve; csak mechanizmus és hatékonyság (tökéletes ↔
+    tipikus használat); nincs készítménynév, egyéni ajánlás.
+  - *Testkép:* semleges sziluett, több alkat; testek összevetése, „ideális” alak, BMI-minősítés nincs.
+- **Lektorálás:** a `"review"` listás leckében a `.md` végén
+  `<!-- Szakmai ellenőrzés: <szerep>, dátum: –, ajánlás verziója: – (még nincs lektorálva: <mit kell nézni>) -->` – név és elérhetőség nélkül (a repó
+  nyilvános); a lektor a dátumot és a verziót tölti ki.
+- **QA-kiegészítés:** [ ] **önellenőrzés** `L.checks()`-ben: a kiírt egyenletek atommérlege, a szekvencia
+  fordítása (ha van), a kiírt számok egyeznek a brief számpéldáival (pl. 0,8⁴ → 41 %, 1000-ből 9 + 89 pozitív →
+  9,2 %, 1 − 0,95²⁰ → 64 %, 330 milliárd/nap → kb. 4 millió/s, Mendel-várt 312,75) – eltérésnél hibasáv; [ ] a
+  csúszkák és kapcsolók szélső állapotai lefotózva (`window.__qaStates` + `--states`), a késői állapotok
+  `__lesson.st` beállításával; [ ] a seedelt szimulációk visszaléptetve azonosak (`--det`, `--back`); [ ] a
+  modulblokkok `diff`-je (md5) üres a forráshoz képest; [ ] vásznon ≥ 22 px felirat a szekvenciabetűkre és az
+  ionjelekre is.
+- **Minden `.md`** végén `<!-- Vitatott / bizonytalan pontok: … -->` (a tanári review-hoz) és
+  `<!-- Modell-egyszerűsítések és források: … -->` (modell-korlátok; minden adat forrása és státusza – a briefben
+  *ellenőrizendő* jelölt számot **csak forrással** írhatsz a vászonra, különben tartomány, „kb.” vagy kihagyás;
+  a levezetett számok – mivel és mikor számoltad; a build-ellenőrzés nélküli szekvenciák listája); ha van,
+  `<!-- kitalált példa -->` és `<!-- Szakmai ellenőrzés: … -->`. A tervben talált hibát (rossz szám, egyoldalú
+  forrás, túlzó minősítés) a jelentésben külön sorban jelezd.
+- **Kész, ha** (a 10. fejezeten felül): [ ] a brief „Ne ismételd” sora teljesül (a 7–8. biológia és a társtárgyak
+  kulcsvizuálja nem ismétlődik, a lecke hivatkozik rájuk); [ ] van „Tippelj előbb!”, tévhit-lépés, „Honnan
+  tudjuk?” és élő számolás; [ ] minden modell, vázlat, hipotézis, becslés és kitalált adat bélyeges; [ ] az
+  érzékeny tartalom a terv 5. fejezete szerint; [ ] az önellenőrzés nem jelez hibát; [ ] a lektort kérő leckében
+  a `Szakmai ellenőrzés` blokk megvan.
