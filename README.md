@@ -50,6 +50,13 @@ Letöltés után a repó [`index.html`](index.html)-je dupla kattintással is me
   szénhidrátok), ipari kémia (ammónia, alumínium, mész); három új modullal (szerves szerkezeti képlet –
   KemOrg, egyensúly – KemEq, elektrokémiai cella – KemCell); lektort kér az egészségügyi és mérgezési
   állítások (06, 10) és az ózonlyuk-lecke „százezer” nagyságrendje
+- **Biológia 9–10.** (gimnázium), 17 lecke – [`leckek/biologia-9-10/`](leckek/biologia-9-10/),
+  [`pilot/biologia-9-10/`](pilot/biologia-9-10/) – az enzimektől a klímaváltozásig: sejt és
+  mitokondrium, DNS és fehérje, sejtciklus és daganat, őssejtek, fotoszintézis, mutáció, kapcsolt
+  öröklődés, populációgenetika, keringés, immunitás, menstruációs ciklus, szinapszis, szűrővizsgálatok,
+  bioindikáció, a Kárpát-medence élővilága; három új modullal (fehérje-alakok – BioProt, sejttípusok –
+  BioCell, DNS és fehérjeszintézis – BioDNS); lektort kér az egészségügyi, genetikai és fogamzásgátlási
+  állítások (04, 07, 09–14), a 12-ciklus megtartása és a 13-szinapszis segélyvonal-számai
 
 Ezzel a nyitóoldal 5–6. évfolyamos oszlopának mind az öt tárgya (matematika, magyar, történelem,
 természettudomány, digitális kultúra) kapott egy-egy sorozatot.
