@@ -1,0 +1,573 @@
+/* GENERÁLT FÁJL — ne szerkeszd kézzel. Forrás: 01-enzim.md
+   Újragenerálás: python3 tools/build_lesson.py leckek/biologia-9-10/01-enzim.md */
+window.LESSON_CONTENT = {
+ "source": "01-enzim.md",
+ "title": "Miért pezseg a hidrogén-peroxid a nyers krumplin – és miért nem a főttön?",
+ "titleLine": 1,
+ "meta": {
+  "subject": "Biológia",
+  "grade": "9–10.",
+  "topic": "2. Az élővilág egysége, a felépítés és működés alapelvei"
+ },
+ "steps": [
+  {
+   "title": "Tippelj: hol pezseg jobban?",
+   "html": "<p data-src=\"37\">Két kémcsőben ugyanannyi 3 %-os hidrogén-peroxid-oldat van. Egyikbe nyers, másikba főtt krumpli kerül.</p><p data-src=\"39\"><span class=\"key\">Melyikben pezseg jobban?</span> Tippelj, aztán öntsd rá!</p><p class=\"note\" data-src=\"41\">Tanári bemutató, védőszemüvegben. A keletkező gáz oxigén.</p>",
+   "line": 36,
+   "words": 26
+  },
+  {
+   "title": "A lassú reakció: energiadomb",
+   "html": "<p data-src=\"61\">A hidrogén-peroxid magától is bomlik, csak nagyon lassan. Az átalakuláshoz a molekuláknak át kell jutniuk egy energiadombon. Ez az <b>aktiválási energia</b>: a reakció elindításához szükséges energiatöbblet.</p><p data-src=\"63\"><span class=\"key\">Csak az a ritka molekula jut át, amelyik épp elég energiát kapott a hőmozgásból.</span> Melegítéssel gyorsul – de egy sejtet nem lehet felforralni.</p>",
+   "line": 60,
+   "words": 48
+  },
+  {
+   "title": "Az enzim alacsonyabb dombot kínál",
+   "html": "<p data-src=\"75\">Az <b>enzim</b> fehérje-katalizátor: alacsonyabb dombon vezeti át a reakciót, és nem fogy el. Húzd le a dombot!</p><p data-src=\"77\">A szorzót az Arrhenius-egyenletből számoltuk: <span class=\"key\">modell</span>, de a nagyságrend valódi. Egy katalázmolekula másodpercenként <span class=\"key\">milliónyi</span> hidrogén-peroxid-molekulát bont el.</p>",
+   "line": 74,
+   "words": 34
+  },
+  {
+   "title": "Fehérje: lánc, amely feltekeredik",
+   "html": "<p data-src=\"103\">Az enzim <b>fehérje</b>: 20-féle aminosavból fűzött lánc. Az aminosavak sorrendje az <b>elsődleges szerkezet</b>. Ebből csavar (hélix) és redő lesz (<b>másodlagos</b>), ezek gombolyaggá tekerednek (<b>harmadlagos</b>), végül több lánc összeáll (<b>negyedleges</b>).</p><p data-src=\"105\"><span class=\"key\">A térszerkezet szabja meg, mire képes a fehérje.</span></p>",
+   "line": 102,
+   "words": 37
+  },
+  {
+   "title": "Az aktív centrum: kulcs és zár?",
+   "html": "<p data-src=\"137\">Az enzim felszínén van egy zseb, az <b>aktív centrum</b>. Ide kötődik a <b>szubsztrát</b>, az átalakítandó molekula.</p><p data-src=\"139\">A régi hasonlat a kulcs és a zár. Pontosabb az <b>indukált illeszkedés</b>: <span class=\"key\">a zseb a kötődéskor rázár a szubsztrátra.</span> Ezért válogatós az enzim: a hasonló, de más alakú molekula nem illik bele.</p>",
+   "line": 136,
+   "words": 48
+  },
+  {
+   "title": "Tévhit: a melegebb mindig gyorsabb?",
+   "html": "<p data-src=\"155\">Melegben több molekula jut át a dombon, eleinte nő a sebesség. Egy határ fölött viszont a lánc kitekeredik, a zseb eltűnik: a fehérje <b>denaturálódik</b>, vagyis felbomlik a térszerkezete.</p><p data-src=\"157\"><span class=\"key\">A főtt krumpliban is ez történt a katalázzal – ezért nem pezseg.</span> Tippelj: hol a csúcs? Kattints a grafikonra!</p>",
+   "line": 154,
+   "words": 46
+  },
+  {
+   "title": "Minden enzimnek saját pH-ja van",
+   "html": "<p data-src=\"188\">A pH is alakítja a zsebet: megváltoztatja az aminosavak töltését. <span class=\"key\">Minden enzim ott működik a legjobban, ahol dolgozik.</span></p><p data-src=\"190\">A gyomor <b>pepszinje</b> erősen savas közegben, a nyál <b>amiláza</b> közel semlegesben, a vékonybél <b>tripszinje</b> enyhén lúgosban. Húzd a pH-t!</p><p class=\"note\" data-src=\"192\">Az amilázt kémiából ismered (Kémia 9–10/12), az emésztés útját a 7–8. osztályból.</p>",
+   "line": 187,
+   "words": 50
+  },
+  {
+   "title": "Honnan tudjuk? Tervezz kísérletet!",
+   "html": "<p data-src=\"218\">Kérdés: hogyan függ a pezsgés a hőmérséklettől? A <b>független változó</b> a hőmérséklet, a <b>függő változó</b> a percenként keletkező gáz. Minden mást <b>állandóan tartasz</b>. A főtt krumpli a <b>kontroll</b>.</p><p data-src=\"220\"><span class=\"key\">Ha egyszerre két dolgot változtatsz, nem tudod, melyik hatott.</span> Válaszd ki, mit változtatsz!</p>",
+   "line": 217,
+   "words": 41
+  },
+  {
+   "title": "Összefoglalás",
+   "html": "<ul><li data-src=\"255\">Az enzim fehérje-katalizátor: alacsonyabb dombot kínál, és nem fogy el.</li><li data-src=\"256\">A működését a térszerkezete adja; az aktív centrum a szubsztrátra illeszkedik.</li><li data-src=\"257\">Hő vagy rossz pH: denaturáció, a zseb eltűnik.</li></ul><p data-src=\"259\">Ha egy enzim hibás, anyagcserezavar lesz. A <b>fenilketonúriá</b>ban egy enzim hibája miatt nem bomlik le a fenilalanin. <span class=\"key\">Magyarországon 1975 óta minden újszülöttet szűrnek rá.</span></p>",
+   "line": 254,
+   "words": 53
+  }
+ ],
+ "labels": {
+  "modell bélyeg": "modell",
+  "vázlat bélyeg": "vázlat · nem méretarányos",
+  "bemutató bélyeg": "tanári bemutató · #-os H₂O₂-oldat · védőszemüveg",
+  "H2O2": "H₂O₂",
+  "víz": "H₂O",
+  "oxigén": "O₂",
+  "energia tengely": "energia (kJ/mol)",
+  "előrehaladás tengely": "a reakció előrehaladása →",
+  "kiindulás": "H₂O₂",
+  "termék": "H₂O + O₂",
+  "aktiválási energia": "aktiválási energia",
+  "átalakult": "átalakult: #",
+  "kérdés 1": "Hol pezseg jobban a hidrogén-peroxid?",
+  "nyers krumpli": "nyers krumpli",
+  "főtt krumpli": "főtt krumpli",
+  "tipp nyers gomb": "Szerintem a nyersen",
+  "tipp főtt gomb": "Szerintem a főttön",
+  "tipp egyforma gomb": "Szerintem egyformán",
+  "öntsd gomb": "Öntsd rá!",
+  "tipped": "a tipped: #",
+  "tipp nyers": "a nyersen",
+  "tipp főtt": "a főttön",
+  "tipp egyforma": "egyformán",
+  "várakozás": "Tippelj, aztán öntsd rá az oldatot!",
+  "válasz 1": "A nyersen pezseg. De mitől?",
+  "gázgörbe y": "összegyűlt gáz",
+  "gázgörbe x": "idő →",
+  "kérdés 2": "Miért lassú a bomlás magától?",
+  "golyó modell": "modell · a golyók ugrását felnagyítottuk",
+  "hőmérséklet csúszka": "hőmérséklet",
+  "melegítés szorzó": "37 °C-hoz képest: #",
+  "átjutó hányad": "a molekulák ennyi része jut át:",
+  "energiaeloszlás": "a molekulák energiája",
+  "ritka": "elég energiájú: nagyon kevés",
+  "kérdés 3": "Mit tesz az enzim a dombbal?",
+  "domb csúszka": "aktiválási energia",
+  "kataláz gomb": "Jöjjön a kataláz!",
+  "nincs gomb": "Katalizátor nélkül",
+  "jodid jel": "jodiddal",
+  "kataláz jel": "katalázzal",
+  "nélküle jel": "katalizátor nélkül",
+  "gyorsulás": "gyorsulás 37 °C-on:",
+  "nem fogy el": "az enzim nem fogy el: ugyanaz a molekula dolgozik újra és újra",
+  "rekord cím": "Rekorder: OMP-dekarboxiláz",
+  "rekord nélküle": "enzim nélkül: # felezési idő",
+  "rekord vele": "enzimmel: #",
+  "rekord honnan": "Honnan tudjuk? Forró vízben mérték, és visszaszámoltak.",
+  "kérdés 4": "Hogyan lesz egy láncból enzim?",
+  "szint csúszka": "szerkezeti szint",
+  "szint 1": "elsődleges",
+  "szint 2": "másodlagos",
+  "szint 3": "harmadlagos",
+  "szint 4": "negyedleges",
+  "szint 1 magyarázat": "az aminosavak sorrendje",
+  "szint 2 magyarázat": "hélix és redő",
+  "szint 3 magyarázat": "gombolyag",
+  "szint 4 magyarázat": "# alegység összeáll",
+  "egy aminosav": "egy aminosav",
+  "hélix": "hélix",
+  "redő": "redő",
+  "jm hidrofób": "vízkerülő",
+  "jm poláris": "poláris",
+  "jm pozitív": "pozitív töltésű",
+  "jm negatív": "negatív töltésű",
+  "jm különleges": "különleges (Gly, Pro, Cys)",
+  "lánc vázlat": "vázlat · itt # gyöngy, a valóságban # aminosav",
+  "kérdés 5": "Miért csak egyféle molekulát alakít át?",
+  "aktív centrum": "aktív centrum",
+  "szubsztrát": "szubsztrát",
+  "más molekula": "más alakú molekula",
+  "termékek": "termékek",
+  "indukált": "indukált illeszkedés: a zseb rázár",
+  "lepattan": "nem illik bele – lepattan",
+  "illeszkedés": "illeszkedés: #",
+  "szubsztrát gomb": "Szubsztrát: H₂O₂",
+  "más gomb": "Más alakú molekula",
+  "egyszerűsítés": "vázlat · valójában két H₂O₂ kötődik egymás után",
+  "kérdés 6": "Hol működik a leggyorsabban az enzim?",
+  "tévhit 6": "„A melegebb mindig gyorsabb.”",
+  "helyes 6": "Csak a csúcsig – utána denaturálódik.",
+  "sebesség tengely": "reakciósebesség",
+  "hőmérséklet tengely": "hőmérséklet (°C)",
+  "kattints": "Kattints oda, ahol szerinted a csúcs van!",
+  "tipp jel": "a tipped",
+  "mutasd gomb": "Mutasd a görbét!",
+  "hő csúszka": "hőmérséklet",
+  "csúcs jel": "csúcs: #",
+  "test jel": "testhőmérséklet",
+  "főtt jel": "főzés",
+  "sebesség érték": "sebesség: # (a csúcshoz képest)",
+  "kitekeredett": "kitekeredett: #",
+  "emberi enzim": "egy emberi enzim modellje",
+  "kérdés 7": "Melyik enzim hol dolgozik?",
+  "pH tengely": "pH",
+  "aktivitás tengely": "aktivitás",
+  "pepszin": "pepszin · gyomor",
+  "amiláz": "nyál-amiláz · szájüreg",
+  "tripszin": "tripszin · vékonybél",
+  "savas": "savas",
+  "lúgos": "lúgos",
+  "semleges": "semleges",
+  "pH csúszka": "pH",
+  "ph görbe bélyeg": "modell · a csúcs helye mért, a görbe alakja vázlat",
+  "optimum": "optimum: #",
+  "kérdés 8": "Melyik változót változtatod?",
+  "v hőmérséklet": "hőmérséklet",
+  "v töménység": "H₂O₂-oldat töménysége",
+  "v tömeg": "krumpli tömege",
+  "v idő": "mérés ideje",
+  "gomb hőmérséklet": "Hőmérséklet",
+  "gomb töménység": "Töménység",
+  "gomb tömeg": "Krumpli tömege",
+  "gomb idő": "Mérés ideje",
+  "változtatom": "változtatod",
+  "állandó": "állandó",
+  "kontroll": "kontroll: főtt",
+  "eredmény cím": "keletkezett gáz",
+  "gáz jelmagyarázat": "a mérőhenger fehér része a gáz",
+  "értelmezhető": "egy változó → értelmezhető",
+  "nem értelmezhető": "két változó egyszerre → nem értelmezhető",
+  "nincs változó": "nincs változó → nincs mit összevetni",
+  "cső": "#.",
+  "összegzés cím": "Amit megtanultunk",
+  "ö1": "katalizátor: alacsonyabb domb",
+  "ö2": "forma = funkció",
+  "ö3": "zseb és szubsztrát",
+  "ö4": "optimum: hő és pH",
+  "ö5": "hibás enzim → anyagcserezavar"
+ },
+ "data": {
+  "bomlás egyenlete": {
+   "t": "equation",
+   "lhs": [
+    {
+     "k": 2,
+     "f": "H₂O₂",
+     "atoms": {
+      "H": 2,
+      "O": 2
+     },
+     "charge": 0
+    }
+   ],
+   "rhs": [
+    {
+     "k": 2,
+     "f": "H₂O",
+     "atoms": {
+      "H": 2,
+      "O": 1
+     },
+     "charge": 0
+    },
+    {
+     "k": 1,
+     "f": "O₂",
+     "atoms": {
+      "O": 2
+     },
+     "charge": 0
+    }
+   ],
+   "s": "2 H₂O₂ → 2 H₂O + O₂"
+  },
+  "hidrogén-peroxid-oldat töménysége": {
+   "v": 3.0,
+   "u": "%",
+   "d": 0
+  },
+  "testhőmérséklet": {
+   "v": 37.0,
+   "u": "°C",
+   "d": 0
+  },
+  "gázállandó": {
+   "v": 8.314,
+   "u": "J/(mol·K)",
+   "d": 3
+  },
+  "aktiválási energia katalizátor nélkül": {
+   "v": 75.3,
+   "u": "kJ/mol",
+   "d": 1
+  },
+  "aktiválási energia jodiddal": {
+   "v": 56.5,
+   "u": "kJ/mol",
+   "d": 1
+  },
+  "aktiválási energia katalázzal": {
+   "v": 8.4,
+   "u": "kJ/mol",
+   "d": 1
+  },
+  "bomlás reakcióhője": {
+   "v": -98.0,
+   "u": "kJ/mol",
+   "d": 0
+  },
+  "OMP bomlásának felezési ideje enzim nélkül": {
+   "v": 78000000.0,
+   "u": "év",
+   "d": 0,
+   "s": "78 millió év"
+  },
+  "OMP bomlásának felezési ideje enzimmel": {
+   "v": 18.0,
+   "u": "ms",
+   "d": 0
+  },
+  "aminosavak száma": {
+   "v": 20.0,
+   "u": "",
+   "d": 0
+  },
+  "kataláz alegységei": {
+   "v": 4.0,
+   "u": "",
+   "d": 0
+  },
+  "emberi kataláz egy alegységének hossza": {
+   "v": 527.0,
+   "u": "",
+   "d": 0
+  },
+  "modell-enzim aktiválási energiája": {
+   "v": 50.0,
+   "u": "kJ/mol",
+   "d": 0
+  },
+  "modell-enzim kitekeredési hője": {
+   "v": 400.0,
+   "u": "kJ/mol",
+   "d": 0
+  },
+  "modell-enzim félig kitekeredett": {
+   "v": 41.0,
+   "u": "°C",
+   "d": 0
+  },
+  "főzés hőmérséklete": {
+   "v": 100.0,
+   "u": "°C",
+   "d": 0
+  },
+  "pepszin pH-optimuma": {
+   "t": "range",
+   "lo": 1.5,
+   "hi": 1.6,
+   "v": 1.55,
+   "u": "",
+   "d": 1,
+   "s": "1,5–1,6"
+  },
+  "amiláz pH-optimuma": {
+   "t": "range",
+   "lo": 6.7,
+   "hi": 7.0,
+   "v": 6.85,
+   "u": "",
+   "d": 1,
+   "s": "6,7–7,0"
+  },
+  "tripszin pH-optimuma": {
+   "t": "range",
+   "lo": 7.8,
+   "hi": 8.7,
+   "v": 8.25,
+   "u": "",
+   "d": 1,
+   "s": "7,8–8,7"
+  },
+  "kísérleti hőmérsékletek": {
+   "t": "list",
+   "v": [
+    10.0,
+    20.0,
+    30.0,
+    40.0,
+    50.0
+   ],
+   "u": "°C",
+   "d": 0,
+   "s": "10; 20; 30; 40; 50 °C"
+  },
+  "kísérleti töménységek": {
+   "t": "list",
+   "v": [
+    1.0,
+    1.5,
+    2.0,
+    2.5,
+    3.0
+   ],
+   "u": "%",
+   "d": 1,
+   "s": "1; 1,5; 2; 2,5; 3 %"
+  },
+  "kísérleti tömegek": {
+   "t": "list",
+   "v": [
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0
+   ],
+   "u": "g",
+   "d": 0,
+   "s": "1; 2; 3; 4; 5 g"
+  },
+  "kísérleti mérési idők": {
+   "t": "list",
+   "v": [
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0
+   ],
+   "u": "perc",
+   "d": 0,
+   "s": "1; 2; 3; 4; 5 perc"
+  },
+  "állandó hőmérséklet": {
+   "v": 20.0,
+   "u": "°C",
+   "d": 0
+  },
+  "állandó tömeg": {
+   "v": 2.0,
+   "u": "g",
+   "d": 0
+  },
+  "állandó mérési idő": {
+   "v": 1.0,
+   "u": "perc",
+   "d": 0
+  },
+  "PKU-szűrés kezdete": {
+   "t": "year",
+   "v": 1975,
+   "a": 1975,
+   "s": "1975"
+  }
+ },
+ "src": {
+  "bomlás egyenlete": 21,
+  "hidrogén-peroxid-oldat töménysége": 22,
+  "testhőmérséklet": 23,
+  "gázállandó": 24,
+  "aktiválási energia katalizátor nélkül": 25,
+  "aktiválási energia jodiddal": 26,
+  "aktiválási energia katalázzal": 27,
+  "bomlás reakcióhője": 28,
+  "OMP bomlásának felezési ideje enzim nélkül": 95,
+  "OMP bomlásának felezési ideje enzimmel": 96,
+  "aminosavak száma": 129,
+  "kataláz alegységei": 130,
+  "emberi kataláz egy alegységének hossza": 131,
+  "modell-enzim aktiválási energiája": 177,
+  "modell-enzim kitekeredési hője": 178,
+  "modell-enzim félig kitekeredett": 179,
+  "főzés hőmérséklete": 180,
+  "pepszin pH-optimuma": 209,
+  "amiláz pH-optimuma": 210,
+  "tripszin pH-optimuma": 211,
+  "kísérleti hőmérsékletek": 243,
+  "kísérleti töménységek": 244,
+  "kísérleti tömegek": 245,
+  "kísérleti mérési idők": 246,
+  "állandó hőmérséklet": 247,
+  "állandó tömeg": 248,
+  "állandó mérési idő": 249,
+  "PKU-szűrés kezdete": 270,
+  "modell bélyeg": 7,
+  "vázlat bélyeg": 8,
+  "bemutató bélyeg": 9,
+  "H2O2": 10,
+  "víz": 11,
+  "oxigén": 12,
+  "energia tengely": 13,
+  "előrehaladás tengely": 14,
+  "kiindulás": 15,
+  "termék": 16,
+  "aktiválási energia": 17,
+  "átalakult": 18,
+  "kérdés 1": 44,
+  "nyers krumpli": 45,
+  "főtt krumpli": 46,
+  "tipp nyers gomb": 47,
+  "tipp főtt gomb": 48,
+  "tipp egyforma gomb": 49,
+  "öntsd gomb": 50,
+  "tipped": 51,
+  "tipp nyers": 52,
+  "tipp főtt": 53,
+  "tipp egyforma": 54,
+  "várakozás": 55,
+  "válasz 1": 56,
+  "gázgörbe y": 57,
+  "gázgörbe x": 58,
+  "kérdés 2": 66,
+  "golyó modell": 67,
+  "hőmérséklet csúszka": 68,
+  "melegítés szorzó": 69,
+  "átjutó hányad": 70,
+  "energiaeloszlás": 71,
+  "ritka": 72,
+  "kérdés 3": 80,
+  "domb csúszka": 81,
+  "kataláz gomb": 82,
+  "nincs gomb": 83,
+  "jodid jel": 84,
+  "kataláz jel": 85,
+  "nélküle jel": 86,
+  "gyorsulás": 87,
+  "nem fogy el": 88,
+  "rekord cím": 89,
+  "rekord nélküle": 90,
+  "rekord vele": 91,
+  "rekord honnan": 92,
+  "kérdés 4": 108,
+  "szint csúszka": 109,
+  "szint 1": 110,
+  "szint 2": 111,
+  "szint 3": 112,
+  "szint 4": 113,
+  "szint 1 magyarázat": 114,
+  "szint 2 magyarázat": 115,
+  "szint 3 magyarázat": 116,
+  "szint 4 magyarázat": 117,
+  "egy aminosav": 118,
+  "hélix": 119,
+  "redő": 120,
+  "jm hidrofób": 121,
+  "jm poláris": 122,
+  "jm pozitív": 123,
+  "jm negatív": 124,
+  "jm különleges": 125,
+  "lánc vázlat": 126,
+  "kérdés 5": 142,
+  "aktív centrum": 143,
+  "szubsztrát": 144,
+  "más molekula": 145,
+  "termékek": 146,
+  "indukált": 147,
+  "lepattan": 148,
+  "illeszkedés": 149,
+  "szubsztrát gomb": 150,
+  "más gomb": 151,
+  "egyszerűsítés": 152,
+  "kérdés 6": 160,
+  "tévhit 6": 161,
+  "helyes 6": 162,
+  "sebesség tengely": 163,
+  "hőmérséklet tengely": 164,
+  "kattints": 165,
+  "tipp jel": 166,
+  "mutasd gomb": 167,
+  "hő csúszka": 168,
+  "csúcs jel": 169,
+  "test jel": 170,
+  "főtt jel": 171,
+  "sebesség érték": 172,
+  "kitekeredett": 173,
+  "emberi enzim": 174,
+  "kérdés 7": 195,
+  "pH tengely": 196,
+  "aktivitás tengely": 197,
+  "pepszin": 198,
+  "amiláz": 199,
+  "tripszin": 200,
+  "savas": 201,
+  "lúgos": 202,
+  "semleges": 203,
+  "pH csúszka": 204,
+  "ph görbe bélyeg": 205,
+  "optimum": 206,
+  "kérdés 8": 223,
+  "v hőmérséklet": 224,
+  "v töménység": 225,
+  "v tömeg": 226,
+  "v idő": 227,
+  "gomb hőmérséklet": 228,
+  "gomb töménység": 229,
+  "gomb tömeg": 230,
+  "gomb idő": 231,
+  "változtatom": 232,
+  "állandó": 233,
+  "kontroll": 234,
+  "eredmény cím": 235,
+  "gáz jelmagyarázat": 236,
+  "értelmezhető": 237,
+  "nem értelmezhető": 238,
+  "nincs változó": 239,
+  "cső": 240,
+  "összegzés cím": 262,
+  "ö1": 263,
+  "ö2": 264,
+  "ö3": 265,
+  "ö4": 266,
+  "ö5": 267
+ }
+};
