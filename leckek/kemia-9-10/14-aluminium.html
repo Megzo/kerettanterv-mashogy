@@ -529,7 +529,7 @@ const KEM_ELEMEK = window.KEM_ELEMEK || (function () {
 })();
 /* ── MODUL VÉGE ── */
 
-/* ── MODUL: Képletírás a vásznon (KemTx) · forrás: kemia-7-8/05-atom-hejak, 2026-11-23 · v1.2 (2026-12-03, gazda: kemia-9-10/05-egyensuly) ──
+/* ── MODUL: Képletírás a vásznon (KemTx) · forrás: kemia-7-8/05-atom-hejak, 2026-11-23 · v1.3 (karbantartás 2026-12-06; v1.2: 2026-12-03, gazda: kemia-9-10/05-egyensuly) ──
    Képlet, ion és reakcióegyenlet a vásznon valódi alsó/felső indexszel. A szedést a közös
    MatText végzi (shared/matek/mtext.js, {chem: true}) – így a vászon ugyanazt az elemzőt
    használja, mint a build és a panel; a KemTx erre épít: egyenlet tagonként (dobozok a
@@ -578,6 +578,10 @@ const KEM_ELEMEK = window.KEM_ELEMEK || (function () {
        nem egész eredménynél null és console.error (Fe₃O₄, KO₂). o.oxK: md-kulcs a számokhoz (alap o.k). Ha két szomszédos
        szám összeérne (H₂CO₃, NH₄⁺), a második egy sorral feljebb kerül (lépcsőzés); a visszaadott doboz ezt is tartalmazza.
      · KemTx.oxAuto('H₂CO₃') → {H: 1, C: 4, O: −2} | null   (rajz nélkül; a fenti szabályok)
+   v1.3 (karbantartás 2026-12-06) – a v1.1 / v1.2 hívások képe az ox kivételével változatlan:
+     · KemTx.ox: az oxidációs szám alapvonala a képlet dobozának teteje fölött 0,24 · os + 2 px-lel (eddig 0,12 · os-sel)
+       – a szám QA-doboza (alatta 0,24 · os ereszkedő) így nem lóg a vegyjel dobozába; kis méretnél (os = 22 px-es alsó
+       korlát) a QA ezt átfedésnek mérte. A számok kb. 0,12 · os + 2 px-lel feljebb kerülnek, a visszaadott doboz is.
    ─────────────────────────────────────────────────────────────────────────── */
 const KemTx = (function () {
   const SUBD = '₀₁₂₃₄₅₆₇₈₉', SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹';
@@ -767,12 +771,13 @@ const KemTx = (function () {
         // ütközés: ha a szomszéd szám belelógna, ez egy sorral feljebb kerül (H₂CO₃: +1 +4 −2 lépcsőzve)
         const row = mx - tw / 2 < right[0] + 6 && mx - tw / 2 >= right[1] + 6 ? 1 : 0;
         right[row] = mx + tw / 2; if (row) rows = 2;
-        const my = b.y - os * 0.12 - row * os * 0.95;
+        const my = b.y - os * 0.24 - 2 - row * os * 0.95;   // v1.3: a szám doboza a képlet doboza fölött (QA)
         L.tx(t, mx, my, Object.assign({}, mo, { a: 'center', b: 'alphabetic', c: o.oc || TEALC, k: o.oxK || o.k }));
         marks.push({ el: z[0], ox: v, x: mx, y: my });
       }
     }
-    return { x: x0, y: b.y - os * (rows === 2 ? 1.95 : 1), w: W, h: b.h + os * (rows === 2 ? 1.95 : 1), marks };
+    const up = os * (rows === 2 ? 1.93 : 0.98) + 2;   // v1.3: a legfelső számsor dobozának teteje
+    return { x: x0, y: b.y - up, w: W, h: b.h + up, marks };
   }
   return { tx, measure, eq, eqMeasure, arrow, eqArrow, norm, parse, check, ion, ox, oxAuto };
 })();
@@ -1662,7 +1667,7 @@ const KemMol = (function () {
 })();
 /* ── MODUL VÉGE ── */
 
-/* ── MODUL: Elektrokémiai cella (KemCell) · forrás: kemia-9-10/07-redoxi-galvanelem, 2026-12-03 · v1.0 ──
+/* ── MODUL: Elektrokémiai cella (KemCell) · forrás: kemia-9-10/07-redoxi-galvanelem, 2026-12-03 · v1.1 · karbantartás 2026-12-06 ──
    Galvánelem, egyedényes cella („kád”, pl. citromelem) és elektrolizáló cella egy rajzolóval: főzőpohár(ak)
    (KemLab.beaker), oldat, elektródok, sóhíd, vezeték kapcsolóval, soros eszköz (ampermérő, voltmérő, izzó, telep),
    párhuzamos voltmérő; elektronok a vezetékben, ionok az oldatban és a sóhídban, az anód fogyása és a katód bevonata,
@@ -1691,14 +1696,16 @@ const KemMol = (function () {
      o.coat (a katód bevonatának színe; null: nincs) · o.reading {s, k}: kiírás a voltmérő mellett (jobbra, a vezeték fölött)
      o.labels {anod, katod, bal, jobb, hid, eszkoz, meter} → {s, k[, c]}: anod/katod az elektród poharának közepe alatt
        ('kad'-nál az elektród alatt), bal/jobb egy sorral lejjebb ('kad'-nál a bal az edény közepe alatt), hid a sóhíd
-       fölött, eszkoz az eszköztől jobbra, meter a voltmérőtől balra (mindkettő a vezeték fölött)
+       fölött, eszkoz az eszköztől jobbra (ha ott 22 px-es betűvel nem fér el, és nincs voltmérő: az eszköz fölött,
+       középre; {pos: 'right' | 'above'} kikényszeríti), meter a voltmérőtől balra (mindkettő a vezeték fölött)
    KemCell.electrons(L, C, t, o) → [{x, y}]   pöttyök (kékeszöld) a vezetékben az anódtól a katód felé, o.gap (34) px-enként;
      o.q (∫I dt, s – áramváltáskor is folytonos; alap t · o.I) mozgat, o.I (alap 1), o.dir (−1: fordítva),
      o.closed (false: a kapcsoló résében nincs pötty), o.a, o.r (alap 7). Az eszköz körén belül nem rajzol.
    KemCell.ions(L, C, t, o) → [{x, y, q, where}]   kationok a katód, anionok az anód felé sodródnak (o.q / o.I, mint fent),
      t a hőmozgás (remegés); oldatban (where 'bal' | 'jobb', 'kad'-nál 'oldat') és – ha o.bridge ≥ 1 – a sóhídban ('híd').
      o.n (ion/oldatrész, alap 10), o.nb (a sóhídban, alap 8), o.show {oldat, hid} (alap true), o.anCol (anion), o.bridgeCat,
-     o.bridgeAn (a sóhíd kationja / anionja), o.r (alap 9), o.a, o.seed. A golyón fehér +/− jel.
+     o.bridgeAn (a sóhíd kationja / anionja), o.r (alap 9), o.a, o.seed (a golyók helye ebből, hash-elve – a közeli
+     seedek is független képet adnak). A golyón fehér +/− jel.
    KemCell.plate(L, C, q, o)   q (0..1): az anód bemerülő része vékonyodik (legfeljebb 45 %, egyenetlen éllel), a katódon
      bevonat nő (o.coat; null → nincs, pl. H₂-fejlődésnél); o.a. A draw ezt hívja (o.plate, o.coat).
    KemCell.bubbles(L, C, t, o)   gázbuborékok az o.at ('katod' | 'anod') elektródon; o.I (0..1: sűrűség), o.a, o.col
@@ -1711,12 +1718,20 @@ const KemMol = (function () {
    Eltérés a terv 4.2-es vázlatától (bővítés, a vázlat hívásai érvényesek): layout + meter / switch / anode, 'A' eszköz;
      draw + o.bridge / o.I / o.V / o.reading / o.coat / o.plate; electrons / ions + o.q (folytonos mozgás áramváltáskor);
      új: meter(), where(), METAL. A KemTx-et nem hívja (a feliratok kész szövegek).
+   v1.1 (karbantartás 2026-12-06):
+     · a 'telep' a layout anode-ját követi: anode: 'right' → a + pólus (hosszú lemez, + jel) jobbra (eddig mindig balra);
+     · ions(): az oldatbeli golyók kezdőhelye a seed hash-éből (eddig U.rng(seed·1000 + k·13 + 1) első értékéből, ami
+       közeli magokra szinte azonos volt → a golyók egy oszlopban indultak); a sóhíd golyói változatlanok;
+     · eszkoz felirat: ha jobbra 22 px-en nem fér el (eddig összement 22 px alá), és nincs voltmérő, az eszköz fölé kerül;
+     · új: KemCell.battery(L, x, y, r, {a, flip}) – a telep rajza önállóan (r: a lemezek fél-magassága; a draw r = 0,8 · dev.r).
    ─────────────────────────────────────────────────────────────────────────── */
 const KemCell = (function () {
   const TAU = Math.PI * 2, U = Lesson.U, INK = '#1c2440', EC = '#0a6f86', FARADAY = 96485.33;
   const METAL = { Mg: '#c3c8cf', Al: '#cfd5db', Zn: '#9eaab6', Fe: '#7d7974', Pb: '#6d7684', Cu: '#c77a45', Ag: '#d8dbe0', Au: '#dcb13a', C: '#3b3e46', Pt: '#c9ccd2' };
   const WATER = 'rgba(70,150,215,.28)', LEVEL = 0.78;
   const clamp = (v) => Math.max(0, Math.min(1, v));
+  /* v1.1: seed-keverés (murmur3 fmix32) – a xorshift első értéke közeli magokra korrelált */
+  const mix32 = (h) => { h = (h | 0) ^ 0x5bd1e995; h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return (h >>> 0) || 1; };
   const al = (L, o, m = 1) => { L.ctx.globalAlpha = (o.a == null ? 1 : o.a) * m; };
   const dark = (h, t) => U.mix(h, INK, t);
   function plen(P) { let s = 0; for (let i = 1; i < P.length; i++) s += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return s; }
@@ -1835,8 +1850,9 @@ const KemCell = (function () {
     c.beginPath(); c.moveTo(x - r * .5, y + r * .3); c.lineTo(x - r * .25, y - r * .3); c.lineTo(x, y + r * .2); c.lineTo(x + r * .25, y - r * .3); c.lineTo(x + r * .5, y + r * .3);
     c.strokeStyle = I > .01 ? '#c8401c' : INK; c.lineWidth = 2; c.stroke();
   }
-  function battery(L, x, y, r, o) {
+  function battery(L, x, y, r, o, flip) {   // v1.1: flip → tükrözve (a + pólus jobbra)
     const c = L.ctx; al(L, o);
+    if (flip) { c.save(); c.translate(2 * x, 0); c.scale(-1, 1); battery(L, x, y, r, o, false); c.restore(); return; }
     c.fillStyle = '#f7f1e6'; c.fillRect(x - r * .5, y - r, r, 2 * r);
     c.strokeStyle = INK; c.lineCap = 'butt';
     c.lineWidth = 4; c.beginPath(); c.moveTo(x - r * .3, y - r); c.lineTo(x - r * .3, y + r); c.stroke();          // + (hosszú)
@@ -1880,7 +1896,7 @@ const KemCell = (function () {
       const d = C.dev;
       if (d.kind === 'A' || d.kind === 'V') meter(L, d.x, d.y, d.r, { kind: d.kind, v: d.kind === 'A' ? o.I || 0 : o.V || 0, a: o.a });
       else if (d.kind === 'izzo') bulb(L, d.x, d.y, d.r * .8, o.I || 0, o);
-      else if (d.kind === 'telep') battery(L, d.x, d.y, d.r * .8, o);
+      else if (d.kind === 'telep') battery(L, d.x, d.y, d.r * .8, o, C.anode.side === 'right');
     }
     // elektródok
     plate(L, C, o.plate || 0, { a: o.a, coat: o.coat });
@@ -1896,7 +1912,11 @@ const KemCell = (function () {
       LT(lb.bal, B0.x + B0.w / 2, bot + 72, { w: 500, max: B0.w + 40 });
     }
     if (lb.hid && bTop != null && (o.bridge == null || o.bridge > .98)) LT(lb.hid, (C.bridge[1][0] + C.bridge[2][0]) / 2, bTop - 14, { s: 22, w: 600, max: C.bridge[2][0] - C.bridge[1][0] + 60 });
-    if (lb.eszkoz && C.dev) LT(lb.eszkoz, C.dev.x + C.dev.r + 12, C.yW - 12, { s: 22, w: 600, a: 'left', max: Math.max(80, C.right.x - C.dev.x - C.dev.r - 24) });
+    if (lb.eszkoz && C.dev) {
+      const room = Math.max(80, C.right.x - C.dev.x - C.dev.r - 24), pos = lb.eszkoz.pos || (L.measure(lb.eszkoz.s, { s: 22, w: 600 }).w <= room || C.mtr ? 'right' : 'above');
+      if (pos === 'above') LT(lb.eszkoz, C.dev.x, C.yW - C.dev.r - 18, { s: 22, w: 600, max: Math.max(80, C.right.x - C.left.x - 20) });   // v1.1
+      else LT(lb.eszkoz, C.dev.x + C.dev.r + 12, C.yW - 12, { s: 22, w: 600, a: 'left', max: room });
+    }
     if (C.mtr) {
       if (lb.meter) LT(lb.meter, C.mtr.x - C.mtr.r - 14, C.mtr.y - 12, { s: 22, w: 600, a: 'right', max: Math.max(80, C.mtr.x - C.mtr.r - C.left.x - 24) });
       if (o.reading) LT(o.reading, C.mtr.x + C.mtr.r + 14, C.mtr.y - 12, { s: 28, w: 700, f: Lesson.FONTS.M, a: 'left', c: o.reading.c || '#c8401c' });
@@ -1938,7 +1958,7 @@ const KemCell = (function () {
     if (show.oldat) regs.forEach((R, ri) => {
       const W = R.x1 - R.x0; if (W < 20) return;
       for (let k = 0; k < n; k++) {
-        const rnd = U.rng(seed * 1000 + ri * 97 + k * 13 + 1), u0 = rnd(), yy = R.y0 + rnd() * (R.y1 - R.y0), ph = rnd() * TAU, cat = k % 2 === 0;
+        const rnd = U.rng(mix32(seed * 1000 + ri * 97 + k * 13 + 1)), u0 = rnd(), yy = R.y0 + rnd() * (R.y1 - R.y0), ph = rnd() * TAU, cat = k % 2 === 0;
         const d = (cat ? dirC : -dirC) * (cat ? 26 : 21) * q, u = (((u0 * W + d) % W) + W) % W;
         const x = R.x0 + u + Math.sin(t * 1.7 + ph) * 2.5, y = yy + Math.cos(t * 1.3 + ph) * 3;
         const fade = Math.min(1, u / (W * .12), (W - u) / (W * .12));
@@ -1985,7 +2005,9 @@ const KemCell = (function () {
     if (inR(C.sol.right, x, y)) return 'jobb';
     return null;
   }
-  return { layout, draw, plate, electrons, ions, bubbles, meter, emf, mass, where, METAL, FARADAY };
+  /* v1.1: a telep önállóan (pl. saját vezetékű kád): o.a, o.flip (true: a + pólus jobbra); a vászonállapotot visszaállítja */
+  function batteryAlone(L, x, y, r, o = {}) { L.ctx.save(); battery(L, x, y, r, o, !!o.flip); L.ctx.restore(); }
+  return { layout, draw, plate, electrons, ions, bubbles, meter, battery: batteryAlone, emf, mass, where, METAL, FARADAY };
 })();
 /* ── MODUL VÉGE ── */
 
@@ -2801,16 +2823,6 @@ function halfCheck(s) {
   if (l.charge !== r.charge) diff.push('töltés ' + l.charge + ' ≠ ' + r.charge);
   return { ok: !diff.length, diff, eL: l.e, eR: r.e, e: l.e + r.e };
 }
-/* egyenáramú telep (a KemCell 'telep' rajzának tükörképe: itt a + pólus JOBBRA van) – lásd scene5 */
-function batteryR(x, y, r, a) {
-  al(a); c.fillStyle = '#f7f1e6'; c.fillRect(x - r * .5, y - r, r, 2 * r);
-  c.strokeStyle = INK; c.lineCap = 'butt';
-  c.lineWidth = 4; c.beginPath(); c.moveTo(x + r * .3, y - r); c.lineTo(x + r * .3, y + r); c.stroke();          // + (hosszú), jobbra
-  c.lineWidth = 7; c.beginPath(); c.moveTo(x - r * .3, y - r * .5); c.lineTo(x - r * .3, y + r * .5); c.stroke();  // − (rövid), balra
-  c.lineWidth = 2.5; const px = x + r * .75, py = y - r * 1.1, d = r * .22;
-  c.beginPath(); c.moveTo(px - d, py); c.lineTo(px + d, py); c.moveTo(px, py - d); c.lineTo(px, py + d); c.moveTo(x - r * .75 - d, py); c.lineTo(x - r * .75 + d, py); c.stroke();
-  reset();
-}
 
 /* ═════════ adatok ═════════ */
 const MET = [
@@ -2860,12 +2872,6 @@ function logAxis(x0, x1, y, a, o = {}) {
     if (p < LMAX) for (let m = 2; m <= 9; m++) { const xm = lx(m * Math.pow(10, p), x0, x1); al(a * .7); ln(xm, y - 7, xm, y + 7, INK, 1.5); }
   }
   al(a); L.tx('kWh', x1 + 26, y + 8, { s: o.s || 24, w: 600, f: F.M, c: INK });
-}
-/* KemCell.ions megkerülése: a modul az ionok kezdőhelyét a U.rng(seed·1000 + k·13 + 1) ELSŐ értékéből veszi,
-   ami közeli magokra szinte azonos (xorshift: ≈ mag/16384) → az ionok egy oszlopban vonulnak.
-   Itt kettesével, távoli magokkal hívjuk (Δmag = 5 → az első érték ≈ 0,3-del arrébb). */
-function ionsSpread(C, t, o, groups) {
-  for (let j = 0; j < groups; j++) KemCell.ions(L, C, t, Object.assign({}, o, { n: 2, seed: o.seed + 5 * j, show: { oldat: true, hid: j === 0 } }));
 }
 /* pill középpontja úgy, hogy a pill a [lo, hi] sávban maradjon */
 const pillX = (txt, o, x, lo, hi) => { const w = L.measure(txt, o).w + 2 * (o.pad || 0) + 8; return Math.min(Math.max(x, lo + w / 2), hi - w / 2); };
@@ -3040,24 +3046,6 @@ function furnace(x0, y0, st, a) {          // nagyolvasztó vázlata; (x0: a ten
   // csapolás
   al(a); c.fillStyle = '#ff9a3a'; c.beginPath(); c.moveTo(x0 - 130, y0 + 640); c.quadraticCurveTo(x0 - 190, y0 + 640, x0 - 200, y0 + 700); c.lineTo(x0 - 188, y0 + 700); c.quadraticCurveTo(x0 - 180, y0 + 652, x0 - 130, y0 + 652); c.closePath(); c.fill();
 }
-/* képlet oxidációs számokkal – a KemTx.ox elrendezése, de a számok kicsit feljebb (s = 44-nél a KemTx.ox
-   száma a vegyjel befoglaló dobozába lóg, a QA átfedésnek méri) */
-function oxF(f, x, y, s, k) {
-  const b = KemTx.tx(L, f, x, y, { s, k }), m = KemTx.oxAuto(f), marks = [];
-  if (!m) return { marks };
-  const os = Math.max(22, s * .55), mo = { s: os, w: 700, f: F.M }, right = [-Infinity, -Infinity], lift = s * .2;
-  const fn = KemTx.norm(f);
-  for (const z of fn.matchAll(/[A-Z][a-z]?/g)) {
-    const v = m[z[0]]; if (v == null) continue;
-    const pre = z.index ? KemTx.measure(L, fn.slice(0, z.index), { s }) : 0, sw = KemTx.measure(L, z[0], { s });
-    const mx = b.x + pre + sw / 2, t = v > 0 ? '+' + v : v < 0 ? '−' + Math.abs(v) : '0', tw = L.measure(t, mo).w;
-    const row = mx - tw / 2 < right[0] + 6 && mx - tw / 2 >= right[1] + 6 ? 1 : 0; right[row] = mx + tw / 2;
-    const my = b.y - os * .12 - lift - row * os * .95;
-    L.tx(t, mx, my, Object.assign({}, mo, { a: 'center', b: 'alphabetic', c: TEAL, k }));
-    marks.push({ el: z[0], ox: v, x: mx, y: my });
-  }
-  return { marks };
-}
 /* egyenlet tagonként, a vegyjelek fölött oxidációs számmal → a vegyjelek helye */
 function oxEq(items, cx, y, s, a, k) {
   const fo = { s, w: 600, f: F.M }, gap = s * .32;
@@ -3070,7 +3058,7 @@ function oxEq(items, cx, y, s, a, k) {
     else {
       let xx = x;
       if (it.n > 1) { al(a); L.tx(String(it.n), x, y, Object.assign({ c: INK, k }, fo)); xx += L.measure(String(it.n), fo).w + s * .25; }
-      al(a); const r = oxF(it.f, xx, y, s, k); out.push({ f: it.f, n: it.n, marks: r.marks, x: xx, w: KemTx.measure(L, it.f, { s }) });
+      al(a); const r = KemTx.ox(L, it.f, xx, y, { s, k }); out.push({ f: it.f, n: it.n, marks: r.marks, x: xx, w: KemTx.measure(L, it.f, { s }) });
     }
     x += ws[i] + gap;
   });
@@ -3133,14 +3121,14 @@ function cells5() {
   if (!CG5) CG5 = KemCell.layout({ x: 30, y: 150, w: 520, h: 560, kind: 'galvan', left: { el: 'Zn', sol: 'rgba(70,150,215,.22)', ionCol: U.mix(KemCell.METAL.Zn, INK, .3) },
     right: { el: 'Cu', sol: 'rgba(40,120,215,.42)', ionCol: '#2f6fc4' }, bridge: true, device: 'izzo' });
   for (const p of [0, 1]) if (!CE5[p]) CE5[p] = KemCell.layout({ x: 600, y: 150, w: 740, h: 560, kind: 'elektrolizis', left: { el: 'C', sol: 'rgba(120,170,215,.25)', ionCol: HCOL },
-    right: { el: 'C', ionCol: HCOL }, anode: p ? 'right' : 'left', device: p ? null : 'telep' });
+    right: { el: 'C', ionCol: HCOL }, anode: p ? 'right' : 'left', device: 'telep' });   // KemCell v1.1: a telep + pólusa az anód felé
 }
 function scene5(st, a) {
   cells5();
   // bal: galvánelem izzóval
   al(a); T('galvánelem cím', 290, 112, { s: 26, w: 700, f: F.D, a: 'center', max: 520 });
   KemCell.draw(L, CG5, { a: GA * a, I: .8, labels: { anod: { s: lab('anód mínusz'), k: 'anód mínusz', c: OXC }, katod: { s: lab('katód plusz'), k: 'katód plusz', c: REDC }, eszkoz: { s: lab('izzó'), k: 'izzó' } } });
-  ionsSpread(CG5, st, { a: GA * a, q: st * .5, nb: 6, r: 8, seed: 3 }, 3);
+  KemCell.ions(L, CG5, st, { a: GA * a, q: st * .5, n: 6, nb: 6, r: 8, seed: 3 });
   KemCell.electrons(L, CG5, st, { a: GA * a, q: st * .5 });
   al(a); T('Daniell', 290, 790, { s: 24, w: 500, i: 1, f: F.D, a: 'center', c: MUT });
   // jobb: elektrolizáló cella (sósav, grafit)
@@ -3149,18 +3137,11 @@ function scene5(st, a) {
   const draw1 = (pp, aa, tt, lb) => {
     const C = CE5[pp];
     KemCell.draw(L, C, { a: GA * a, labels: !lb ? {} : { anod: { s: lab('anód plusz'), k: 'anód plusz', c: OXC }, katod: { s: lab('katód mínusz'), k: 'katód mínusz', c: REDC },
-      bal: { s: lab('sósav'), k: 'sósav' } } });
-    if (lb) { al(a); L.tx(lab('áramforrás'), (C.left.x + C.right.x) / 2, C.yW - 46, { s: 22, w: 600, a: 'center', c: INK, k: 'áramforrás' }); }
-    if (pp) {   // KemCell-hiba megkerülése: a 'telep' + pólusa mindig balra rajzolódik → fordított pólusnál saját, tükrözött telep
-      const dev = { x: (C.left.x + C.right.x) / 2, y: C.yW, r: Math.max(26, C.box.h * .05), kind: 'telep' };
-      batteryR(dev.x, dev.y, dev.r * .8, a);
-      C.devX = dev;
-    }
-    const Cd = pp ? Object.assign({}, C, { dev: C.devX }) : C;
-    ionsSpread(C, tt, { a: GA * a * aa, q: tt * .45, r: 9, anCol: COL.Cl, seed: 5 }, 6);
+      bal: { s: lab('sósav'), k: 'sósav' }, eszkoz: { s: lab('áramforrás'), k: 'áramforrás' } } });
+    KemCell.ions(L, C, tt, { a: GA * a * aa, q: tt * .45, n: 12, r: 9, anCol: COL.Cl, seed: 5 });
     KemCell.bubbles(L, C, tt, { at: 'katod', I: .9, a: GA * a * aa, col: '#2f7f96' });
     KemCell.bubbles(L, C, tt + 3.3, { at: 'anod', I: .9, a: GA * a * aa, col: '#7a9a1a' });
-    KemCell.electrons(L, Cd, tt, { a: GA * a * aa, q: tt * .45 });
+    KemCell.electrons(L, C, tt, { a: GA * a * aa, q: tt * .45 });
     if (!lb) return;
     al(a * aa); KemTx.tx(L, L.dat('hidrogéngáz').s, C.cathode.x + (C.cathode.side === 'left' ? -40 : 40), C.cathode.ys - 18, { s: 34, a: C.cathode.side === 'left' ? 'right' : 'left', c: REDC, k: 'hidrogéngáz' });
     al(a * aa); KemTx.tx(L, L.dat('klórgáz').s, C.anode.x + (C.anode.side === 'left' ? -40 : 40), C.anode.ys - 18, { s: 34, a: C.anode.side === 'left' ? 'right' : 'left', c: OXC, k: 'klórgáz' });
@@ -3232,7 +3213,7 @@ function pot6(st, a) {
   // külső áramkör: anódsín → áramforrás (+ jobbra) → katód (a köpeny bal oldala)
   const dev = { x: 430, y: 190, r: 30 }, wire = [[AN[2], yBus - 12], [AN[2], dev.y], [100, dev.y], [100, yBot - 30], [x, yBot - 30]];
   al(a); c.beginPath(); wire.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.strokeStyle = INK; c.lineWidth = 4; c.lineJoin = 'round'; c.stroke(); reset();
-  batteryR(dev.x, dev.y, dev.r * .8, a);
+  KemCell.battery(L, dev.x, dev.y, dev.r * .8, { a: GA * a, flip: true });
   const q = charge6(st) / 1000 / 500;
   KemCell.electrons(L, { wire, dev, sw: null }, st, { q, a: GA * a });
   return { AN, aw, yA1, yMet, yBus, yCr, dev, cx0, cx1, yBot };
@@ -3344,9 +3325,8 @@ function scene8(st, a) {
   al(a); T('galvanizálás cím', 330, 108, { s: 28, w: 700, f: F.D, a: 'center', max: 600 });
   const q = clamp(st / 7) * .9;
   KemCell.draw(L, C8, { a: GA * a, plate: q, coat: U.mix(KemCell.METAL.Cu, '#6b4a3a', .25),
-    labels: { anod: { s: lab('réz anód'), k: 'réz anód', c: OXC }, katod: { s: lab('tárgy katód'), k: 'tárgy katód', c: REDC }, bal: { s: lab('réz-szulfát oldat'), k: 'réz-szulfát oldat' } } });
-  al(a); L.tx(lab('áramforrás'), (C8.left.x + C8.right.x) / 2, C8.yW - 46, { s: 22, w: 600, a: 'center', c: INK, k: 'áramforrás' });
-  ionsSpread(C8, st, { a: GA * a, q: st * .5, r: 9, seed: 9 }, 5);
+    labels: { anod: { s: lab('réz anód'), k: 'réz anód', c: OXC }, katod: { s: lab('tárgy katód'), k: 'tárgy katód', c: REDC }, bal: { s: lab('réz-szulfát oldat'), k: 'réz-szulfát oldat' }, eszkoz: { s: lab('áramforrás'), k: 'áramforrás' } } });
+  KemCell.ions(L, C8, st, { a: GA * a, q: st * .5, n: 10, r: 9, seed: 9 });
   KemCell.electrons(L, C8, st, { a: GA * a, q: st * .5 });
   al(a); eqC(lab('réz oldódik'), 330, 772, { a: 'center', s: 34, c: OXC, k: 'réz oldódik' });
   al(a); eqC(lab('réz kiválik'), 330, 822, { a: 'center', s: 34, c: REDC, k: 'réz kiválik' });

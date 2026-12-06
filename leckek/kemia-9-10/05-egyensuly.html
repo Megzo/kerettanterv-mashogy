@@ -306,7 +306,7 @@ const KEM_ELEMEK = window.KEM_ELEMEK || (function () {
 })();
 /* ── MODUL VÉGE ── */
 
-/* ── MODUL: Képletírás a vásznon (KemTx) · forrás: kemia-7-8/05-atom-hejak, 2026-11-23 · v1.2 (2026-12-03, gazda: kemia-9-10/05-egyensuly) ──
+/* ── MODUL: Képletírás a vásznon (KemTx) · forrás: kemia-7-8/05-atom-hejak, 2026-11-23 · v1.3 (karbantartás 2026-12-06; v1.2: 2026-12-03, gazda: kemia-9-10/05-egyensuly) ──
    Képlet, ion és reakcióegyenlet a vásznon valódi alsó/felső indexszel. A szedést a közös
    MatText végzi (shared/matek/mtext.js, {chem: true}) – így a vászon ugyanazt az elemzőt
    használja, mint a build és a panel; a KemTx erre épít: egyenlet tagonként (dobozok a
@@ -355,6 +355,10 @@ const KEM_ELEMEK = window.KEM_ELEMEK || (function () {
        nem egész eredménynél null és console.error (Fe₃O₄, KO₂). o.oxK: md-kulcs a számokhoz (alap o.k). Ha két szomszédos
        szám összeérne (H₂CO₃, NH₄⁺), a második egy sorral feljebb kerül (lépcsőzés); a visszaadott doboz ezt is tartalmazza.
      · KemTx.oxAuto('H₂CO₃') → {H: 1, C: 4, O: −2} | null   (rajz nélkül; a fenti szabályok)
+   v1.3 (karbantartás 2026-12-06) – a v1.1 / v1.2 hívások képe az ox kivételével változatlan:
+     · KemTx.ox: az oxidációs szám alapvonala a képlet dobozának teteje fölött 0,24 · os + 2 px-lel (eddig 0,12 · os-sel)
+       – a szám QA-doboza (alatta 0,24 · os ereszkedő) így nem lóg a vegyjel dobozába; kis méretnél (os = 22 px-es alsó
+       korlát) a QA ezt átfedésnek mérte. A számok kb. 0,12 · os + 2 px-lel feljebb kerülnek, a visszaadott doboz is.
    ─────────────────────────────────────────────────────────────────────────── */
 const KemTx = (function () {
   const SUBD = '₀₁₂₃₄₅₆₇₈₉', SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹';
@@ -544,12 +548,13 @@ const KemTx = (function () {
         // ütközés: ha a szomszéd szám belelógna, ez egy sorral feljebb kerül (H₂CO₃: +1 +4 −2 lépcsőzve)
         const row = mx - tw / 2 < right[0] + 6 && mx - tw / 2 >= right[1] + 6 ? 1 : 0;
         right[row] = mx + tw / 2; if (row) rows = 2;
-        const my = b.y - os * 0.12 - row * os * 0.95;
+        const my = b.y - os * 0.24 - 2 - row * os * 0.95;   // v1.3: a szám doboza a képlet doboza fölött (QA)
         L.tx(t, mx, my, Object.assign({}, mo, { a: 'center', b: 'alphabetic', c: o.oc || TEALC, k: o.oxK || o.k }));
         marks.push({ el: z[0], ox: v, x: mx, y: my });
       }
     }
-    return { x: x0, y: b.y - os * (rows === 2 ? 1.95 : 1), w: W, h: b.h + os * (rows === 2 ? 1.95 : 1), marks };
+    const up = os * (rows === 2 ? 1.93 : 0.98) + 2;   // v1.3: a legfelső számsor dobozának teteje
+    return { x: x0, y: b.y - up, w: W, h: b.h + up, marks };
   }
   return { tx, measure, eq, eqMeasure, arrow, eqArrow, norm, parse, check, ion, ox, oxAuto };
 })();
@@ -1193,7 +1198,7 @@ const KemMol = (function () {
 })();
 /* ── MODUL VÉGE ── */
 
-/* ── MODUL: Egyensúly-szimulátor (KemEq) · forrás: kemia-9-10/05-egyensuly, 2026-12-03 ──
+/* ── MODUL: Egyensúly-szimulátor (KemEq) · forrás: kemia-9-10/05-egyensuly, 2026-12-03 · v1.1 · karbantartás 2026-12-06 ──
    Megfordítható reakciók tömeghatás-kinetikával, RÖGZÍTETT LÉPÉSŰ előintegrálással (RK4, a táblázat az első
    lekérdezéskor és minden eseményváltozáskor újraszámolódik – soha nem a képkocka dt-jével), és egy seedből
    determinisztikusan visszajátszott részecskekép: a darabszám a folytonos megoldás kerekítése (±1), az egyes
@@ -1241,10 +1246,17 @@ const KemMol = (function () {
    Részecske-azonosság: az 1 : 1 reakciónál (A ⇌ B, két szoba közt) a részecske megmarad: a célszobához legközelebbi
    indul, átsiklik a határon, ott villan. Több részecskés reakciónál a megszűnők az egyik résztvevő helyére sűrűsödnek,
    a keletkezők onnan indulnak; '∅'-be a részecske a kijáraton át távozik, '∅'-ből ott érkezik.
+   v1.1 (karbantartás 2026-12-06) – merev rendszer: nagy kf / kb mellett (pl. kis nyomás, magas hőmérséklet) a rögzített
+       lépésű RK4 felrobbant (NaN, sérült anyagmérleg), az E.eq() explicit Euler-iterációja is. Most minden lépés előtt
+       becsli a merevséget (a numerikus Jacobi-mátrix Gerschgorin-korlátja · dt); ha > 2,5, az RK4 helyett implicit
+       (visszafelé Euler, Newton-iterációval, anyagmérleg-tartó) lépés jön. Nem merev esetben a kód útja és az eredmény
+       bitre a régi (a v1.0-s hívások ugyanazt a képet adják). Az E.eq() merev esetben növekvő lépésű implicit
+       iterációval keres egyensúlyt; a v1.0-s út eredménye változatlan, ha ott konvergált. Új: KemEq.stats
+       ({stiff: az implicit lépések száma, eqImplicit}) – csak diagnosztika (QA). A hívónak nem kell kb-plafon.
    ─────────────────────────────────────────────────────────────────────────── */
 const KemEq = (function () {
-  const U = Lesson.U, TAU = Math.PI * 2, TEAL = '#0a6f86', RED = '#c8401c', VOID = '∅', SAVE = 4, HMAX = 3600;
-  const tplCache = {};
+  const U = Lesson.U, TAU = Math.PI * 2, TEAL = '#0a6f86', RED = '#c8401c', VOID = '∅', SAVE = 4, HMAX = 3600, STIFF = 2.5;
+  const tplCache = {}, stats = { stiff: 0, eqImplicit: 0 };
   function tplOf(name) { if (!tplCache[name]) tplCache[name] = KemMol.tpl(name); return tplCache[name]; }
   function weights(f, b) { const s = f + b; return s > 1e-12 ? { wf: f / s, wb: b / s } : { wf: 0.5, wb: 0.5 }; }
   function arrow(L, x1, y, x2, o = {}) { return KemTx.eqArrow(L, x1, y, x2, o); }
@@ -1302,6 +1314,61 @@ const KemEq = (function () {
       rates(n, prm, V, rb); dn.fill(0);
       for (let i = 0; i < NR; i++) { const net = rb[2 * i] - rb[2 * i + 1]; for (const q of RX[i].l) if (q.s >= 0) dn[q.s] -= q.nu * net; for (const q of RX[i].r) if (q.s >= 0) dn[q.s] += q.nu * net; }
       return dn;
+    }
+    /* ── v1.1: merevség és implicit (visszafelé Euler) lépés ── */
+    // a deriv numerikus Jacobi-mátrixa n-ben (J[i][j] = ∂dn_i/∂n_j); W: munkatömbök
+    function jac(n, prm, V, W) {
+      const f0 = W.f0, f1 = W.f1, x = W.x, J = W.J;
+      deriv(n, prm, V, W.rb, f0);
+      for (let j = 0; j < NS; j++) {
+        const d = 1e-6 * Math.max(1, Math.abs(n[j]));
+        for (let q = 0; q < NS; q++) x[q] = n[q];
+        x[j] += d; deriv(x, prm, V, W.rb, f1);
+        for (let i = 0; i < NS; i++) J[i][j] = (f1[i] - f0[i]) / d;
+      }
+      return J;
+    }
+    function work() {
+      const J = []; for (let i = 0; i < NS; i++) J.push(new Float64Array(NS));
+      return { J, f0: new Float64Array(NS), f1: new Float64Array(NS), x: new Float64Array(NS), y: new Float64Array(NS), r: new Float64Array(NS), d: new Float64Array(NS), rb: new Float64Array(2 * NR) };
+    }
+    let WK = null;
+    // a Jacobi-mátrix sajátértékeinek felső korlátja (Gerschgorin, sorösszeg); nem véges → Infinity
+    function stiffness(n, prm, V) {
+      if (!WK) WK = work();
+      const J = jac(n, prm, V, WK); let m = 0;
+      for (let i = 0; i < NS; i++) { let s = 0; for (let j = 0; j < NS; j++) s += Math.abs(J[i][j]); m = Math.max(m, s); }
+      return isFinite(m) ? m : Infinity;
+    }
+    // (I − h·J) d = r megoldása (Gauss, részleges főelemkiválasztással); a J helyben felülíródik
+    function solve(J, r, d, h) {
+      const N = NS, A = J; for (let i = 0; i < N; i++) { for (let j = 0; j < N; j++) A[i][j] = -h * A[i][j]; A[i][i] += 1; d[i] = r[i]; }
+      for (let k = 0; k < N; k++) {
+        let p = k; for (let i = k + 1; i < N; i++) if (Math.abs(A[i][k]) > Math.abs(A[p][k])) p = i;
+        if (Math.abs(A[p][k]) < 1e-300) return false;
+        if (p !== k) { const t = A[p]; A[p] = A[k]; A[k] = t; const u = d[p]; d[p] = d[k]; d[k] = u; }
+        for (let i = k + 1; i < N; i++) { const f = A[i][k] / A[k][k]; if (!f) continue; for (let j = k; j < N; j++) A[i][j] -= f * A[k][j]; d[i] -= f * d[k]; }
+      }
+      for (let i = N - 1; i >= 0; i--) { let s = d[i]; for (let j = i + 1; j < N; j++) s -= A[i][j] * d[j]; d[i] = s / A[i][i]; }
+      return true;
+    }
+    // n ← n + h · f(n_új) (visszafelé Euler, Newton); a lépés csillapított, hogy egy mennyiség se legyen negatív –
+    // így az anyagmérleg (a sztöchiometria lineáris invariánsai) megmarad
+    function implicitStep(n, prm, V, h) {
+      if (!WK) WK = work();
+      const W = WK, x = W.y, r = W.r, d = W.d, f = W.f1;
+      for (let j = 0; j < NS; j++) x[j] = n[j];
+      for (let it = 0; it < 30; it++) {
+        deriv(x, prm, V, W.rb, f);
+        let sc = 1; for (let j = 0; j < NS; j++) { r[j] = n[j] + h * f[j] - x[j]; sc = Math.max(sc, Math.abs(x[j])); }
+        const J = jac(x, prm, V, W);
+        if (!solve(J, r, d, h)) break;
+        let a = 1, mx = 0;
+        for (let j = 0; j < NS; j++) { if (x[j] + d[j] < 0) a = Math.min(a, d[j] < 0 ? 0.9 * x[j] / -d[j] : 1); mx = Math.max(mx, Math.abs(d[j])); }
+        for (let j = 0; j < NS; j++) x[j] = Math.max(0, x[j] + a * d[j]);
+        if (!(mx > 1e-12 * sc)) break;
+      }
+      for (let j = 0; j < NS; j++) n[j] = isFinite(x[j]) ? x[j] : n[j];
     }
     function start(events) {
       const evs = (events || []).map((e, k) => Object.assign({ _k: Math.max(0, Math.round(e.t / dt)), _o: k }, e)).sort((a, b) => a._k - b._k || a._o - b._o);
@@ -1380,14 +1447,17 @@ const KemEq = (function () {
           else for (let m = 0; m < -want && G.alive[j].length; m++) { const p = G.alive[j][Math.floor(G.rng() * G.alive[j].length)]; const P = segPos(p, p.segs[p.segs.length - 1], t0); kill(G, p, t0, P.x, P.y); }
         }
       }
-      // RK4
+      // RK4 – v1.1: merev állapotban implicit lépés (a nem merev út változatlan)
       const n = G.n, { k1, k2, k3, k4, tmp, rb } = G, prm = G.prm, V = G.V;
       const r0 = Float64Array.from(rates(n, prm, V, rb));
-      deriv(n, prm, V, rb, k1);
-      for (let j = 0; j < NS; j++) tmp[j] = n[j] + 0.5 * dt * k1[j]; deriv(tmp, prm, V, rb, k2);
-      for (let j = 0; j < NS; j++) tmp[j] = n[j] + 0.5 * dt * k2[j]; deriv(tmp, prm, V, rb, k3);
-      for (let j = 0; j < NS; j++) tmp[j] = n[j] + dt * k3[j]; deriv(tmp, prm, V, rb, k4);
-      for (let j = 0; j < NS; j++) { n[j] += dt / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]); if (n[j] < 0) n[j] = 0; }
+      if (stiffness(n, prm, V, G) * dt > STIFF) { implicitStep(n, prm, V, dt, G); stats.stiff++; }
+      else {
+        deriv(n, prm, V, rb, k1);
+        for (let j = 0; j < NS; j++) tmp[j] = n[j] + 0.5 * dt * k1[j]; deriv(tmp, prm, V, rb, k2);
+        for (let j = 0; j < NS; j++) tmp[j] = n[j] + 0.5 * dt * k2[j]; deriv(tmp, prm, V, rb, k3);
+        for (let j = 0; j < NS; j++) tmp[j] = n[j] + dt * k3[j]; deriv(tmp, prm, V, rb, k4);
+        for (let j = 0; j < NS; j++) { n[j] += dt / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]); if (n[j] < 0) n[j] = 0; }
+      }
       G.k++;
       const r1 = rates(n, prm, V, rb), t1 = G.k * dt;
       for (let i = 0; i < NR; i++) {
@@ -1429,11 +1499,28 @@ const KemEq = (function () {
       // a t-beli paraméterek: az események újrajátszása (integrálás nélkül)
       const prm = RX.map((r) => ({ kf: r.kf, kb: r.kb })), V = {}; for (const r in rooms) V[r] = rooms[r].V == null ? 1 : rooms[r].V;
       for (const e of G.evs) { if (e._k * dt > tl + 1e-9) break; if (e.set) { const i = rxIdx(e.set.rx == null ? 0 : e.set.rx); if (i >= 0) { if (e.set.kf != null) prm[i].kf = e.set.kf; if (e.set.kb != null) prm[i].kb = e.set.kb; } } if (e.room && e.V != null) V[e.room] = e.V; }
-      const rb = new Float64Array(2 * NR), dn = new Float64Array(NS), h = dt * 4, tot = n.reduce((a, b) => a + b, 0);
-      for (let k = 0; k < 400000; k++) {
-        deriv(n, prm, V, rb, dn); let mx = 0;
-        for (let j = 0; j < NS; j++) { n[j] = Math.max(0, n[j] + h * dn[j]); mx = Math.max(mx, Math.abs(dn[j])); }
-        if (mx < 1e-9 * (1 + tot)) break;
+      const rb = new Float64Array(2 * NR), dn = new Float64Array(NS), h = dt * 4, tot = n.reduce((a, b) => a + b, 0), n0 = Float64Array.from(n);
+      let ok = false;
+      if (stiffness(n, prm, V) * h <= 1.5) {   // nem merev: a v1.0-s explicit iteráció (változatlan eredmény)
+        for (let k = 0; k < 400000; k++) {
+          deriv(n, prm, V, rb, dn); let mx = 0;
+          for (let j = 0; j < NS; j++) { n[j] = Math.max(0, n[j] + h * dn[j]); mx = Math.max(mx, Math.abs(dn[j])); }
+          if (mx < 1e-9 * (1 + tot)) { ok = true; break; }
+        }
+        // v1.1: a „kicsi a változás” nagyon lassú reakciónál (kis k) nem egyensúly – ott minden reakció oda- és
+        // visszairánya kiegyenlített kell legyen (különben az implicit út számol)
+        if (ok) { rates(n, prm, V, rb); for (let i = 0; i < NR; i++) { const f = rb[2 * i], b = rb[2 * i + 1]; if (Math.abs(f - b) > 1e-6 * (f + b) + 1e-300) ok = false; } }
+      }
+      if (!ok || !n.every(isFinite)) {         // v1.1: merev (vagy nem konvergált) → implicit lépések növekvő lépésközzel
+        // (a lépésköz duplázódik, amíg a leglassabb mód is beállt: hh · ρ > 10⁸ és a lépés már nem mozdít)
+        stats.eqImplicit++; n.set(n0); let hh = h; const prev = new Float64Array(NS);
+        for (let k = 0; k < 400; k++) {
+          prev.set(n); implicitStep(n, prm, V, hh);
+          let ch = 0; for (let j = 0; j < NS; j++) ch = Math.max(ch, Math.abs(n[j] - prev[j]));
+          const rho = stiffness(n, prm, V);
+          if (!(rho > 0) || (hh * rho > 1e8 && ch < 1e-10 * (1 + tot))) break;
+          hh *= 2;
+        }
       }
       const out = {}; SP.forEach((s, j) => { out[s] = n[j]; }); return out;
     }
@@ -1466,7 +1553,7 @@ const KemEq = (function () {
     }
     return { at, series, rates: rateS, cum, flips, eq, reset() { sig = null; TB = null; }, draw, particles, rooms, species: SP };
   }
-  return { create, arrow, weights };
+  return { create, arrow, weights, stats };
 })();
 /* ── MODUL VÉGE ── */
 

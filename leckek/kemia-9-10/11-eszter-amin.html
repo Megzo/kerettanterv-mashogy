@@ -328,7 +328,7 @@ const KEM_ELEMEK = window.KEM_ELEMEK || (function () {
 })();
 /* ── MODUL VÉGE ── */
 
-/* ── MODUL: Képletírás a vásznon (KemTx) · forrás: kemia-7-8/05-atom-hejak, 2026-11-23 · v1.2 (2026-12-03, gazda: kemia-9-10/05-egyensuly) ──
+/* ── MODUL: Képletírás a vásznon (KemTx) · forrás: kemia-7-8/05-atom-hejak, 2026-11-23 · v1.3 (karbantartás 2026-12-06; v1.2: 2026-12-03, gazda: kemia-9-10/05-egyensuly) ──
    Képlet, ion és reakcióegyenlet a vásznon valódi alsó/felső indexszel. A szedést a közös
    MatText végzi (shared/matek/mtext.js, {chem: true}) – így a vászon ugyanazt az elemzőt
    használja, mint a build és a panel; a KemTx erre épít: egyenlet tagonként (dobozok a
@@ -377,6 +377,10 @@ const KEM_ELEMEK = window.KEM_ELEMEK || (function () {
        nem egész eredménynél null és console.error (Fe₃O₄, KO₂). o.oxK: md-kulcs a számokhoz (alap o.k). Ha két szomszédos
        szám összeérne (H₂CO₃, NH₄⁺), a második egy sorral feljebb kerül (lépcsőzés); a visszaadott doboz ezt is tartalmazza.
      · KemTx.oxAuto('H₂CO₃') → {H: 1, C: 4, O: −2} | null   (rajz nélkül; a fenti szabályok)
+   v1.3 (karbantartás 2026-12-06) – a v1.1 / v1.2 hívások képe az ox kivételével változatlan:
+     · KemTx.ox: az oxidációs szám alapvonala a képlet dobozának teteje fölött 0,24 · os + 2 px-lel (eddig 0,12 · os-sel)
+       – a szám QA-doboza (alatta 0,24 · os ereszkedő) így nem lóg a vegyjel dobozába; kis méretnél (os = 22 px-es alsó
+       korlát) a QA ezt átfedésnek mérte. A számok kb. 0,12 · os + 2 px-lel feljebb kerülnek, a visszaadott doboz is.
    ─────────────────────────────────────────────────────────────────────────── */
 const KemTx = (function () {
   const SUBD = '₀₁₂₃₄₅₆₇₈₉', SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹';
@@ -566,12 +570,13 @@ const KemTx = (function () {
         // ütközés: ha a szomszéd szám belelógna, ez egy sorral feljebb kerül (H₂CO₃: +1 +4 −2 lépcsőzve)
         const row = mx - tw / 2 < right[0] + 6 && mx - tw / 2 >= right[1] + 6 ? 1 : 0;
         right[row] = mx + tw / 2; if (row) rows = 2;
-        const my = b.y - os * 0.12 - row * os * 0.95;
+        const my = b.y - os * 0.24 - 2 - row * os * 0.95;   // v1.3: a szám doboza a képlet doboza fölött (QA)
         L.tx(t, mx, my, Object.assign({}, mo, { a: 'center', b: 'alphabetic', c: o.oc || TEALC, k: o.oxK || o.k }));
         marks.push({ el: z[0], ox: v, x: mx, y: my });
       }
     }
-    return { x: x0, y: b.y - os * (rows === 2 ? 1.95 : 1), w: W, h: b.h + os * (rows === 2 ? 1.95 : 1), marks };
+    const up = os * (rows === 2 ? 1.93 : 0.98) + 2;   // v1.3: a legfelső számsor dobozának teteje
+    return { x: x0, y: b.y - up, w: W, h: b.h + up, marks };
   }
   return { tx, measure, eq, eqMeasure, arrow, eqArrow, norm, parse, check, ion, ox, oxAuto };
 })();
@@ -1461,7 +1466,7 @@ const KemMol = (function () {
 })();
 /* ── MODUL VÉGE ── */
 
-/* ── MODUL: Szerves szerkezet (KemOrg) · forrás: kemia-9-10/08-izomeria, 2026-12-03 · v1.0 ──
+/* ── MODUL: Szerves szerkezet (KemOrg) · forrás: kemia-9-10/08-izomeria, 2026-12-03 · v1.1 · karbantartás 2026-12-06 ──
    Szerves molekula gráfként: beolvasás (mini-SMILES), összegképlet, kanonikus kulcs (izomer-azonosság),
    alkánvázak felsorolása, 2D-elrendezés, háromféle képlet (szerkezeti · csoportos · vonalábra) folytonos
    átmenettel, funkcióscsoport-felismerés, 3D-molekula a KemMol számára, izomer-építő asztal.
@@ -1493,7 +1498,9 @@ const KemMol = (function () {
                  (fel / le, váltakozva, ha a szomszéd ága útban volna)
          hz, ho  a H-atomok irányai (egységvektorok) a két elrendezésben; open: a nyitott vegyérték iránya
        gyűrű: szabályos sokszög (mindkét elrendezésben), a gyűrűatomok ágai sugárirányban kifelé.
-       o.main (főlánc atomindexei), o.flip (vízszintes tükrözés), o.angle (fok, a cikcakk elforgatása).
+       o.main (főlánc atomindexei; alap: a leghosszabb lánc, nyitott vegyértékű atomoknál – v1.1 – az első és az
+       utolsó nyitott atom közti út), o.flip (vízszintes tükrözés), o.angle (fok, a cikcakk elforgatása).
+       Nyitott vegyérték (v1.1): a főlánc folytatásába, kifelé mutat (a lánc végén vízszintesen), a H-k a maradék helyekre.
        Korlát: egy gyűrű (több gyűrűnél a többi zárókötés „húrként” rajzolódik).
    KemOrg.draw(L, g, x, y, o) → {atoms: [{x, y}], box: {x, y, w, h}}   (x, y: a rajz közepe)
        o.mode   'szerkezeti' (minden atom és kötés, derékszögben) | 'csoportos' (CH₃–CH₂–OH; a lánc
@@ -1505,12 +1512,16 @@ const KemMol = (function () {
        o.bl (kötéshossz px, alap 64) · o.s (betűméret, alap 30; a csoportos képlet indexe 0,65·s → a QA
                 22 px-es küszöbéhez s ≥ 34 kell) · o.alpha · o.lw (vonalvastagság)
        o.hl     atomindexek VAGY funkcióscsoport-nevek ['OH', 'CHO', 'CO', 'COOH', 'COO', 'NH2', 'CONH',
-                'C=C', 'C#C', 'O', 'X'] → cinóber körvonal (kiemelés gyűrűvel, nem kitöltéssel); o.hc: színe
+                'C=C', 'C#C', 'O', 'X'] → cinóber körvonal (kiemelés gyűrűvel, nem kitöltéssel); o.hc: színe.
+                v1.1: a nevek közt atomindex-tömb is állhat (['COO', [6, 7], [0]] – minden tömb egy külön gyűrű);
+                a gyűrű sarokíve nem vág bele a betűkbe (stadion, ha belefér, különben kisebb sugár); a szén H-ja
+                csak a 'CHO', 'C=C', 'C#C' és az indexes kiemelés része (a hangyasav –COOH-jában nem)
        o.part   fn(atomindex) → szín | null: az atom (és a csoportja, H-jai) színe, pl. az észter sav- és
                 alkoholrésze; a kötés is, ha két vége azonos színű
        o.k      md-kulcs a vegyjelekhez (alap: nincs – kódban rögzített jel)
        o.repeat {from, to, n: 'n', nk}   polimer ismétlődő egység: a from és a to atom nyitott vegyértékén
-                csonk, rajta szögletes zárójel, a jobb zárójel mellett az n index (nk: a kulcsa)
+                csonk, rajta szögletes zárójel, a jobb zárójel mellett az n index (nk: a kulcsa; v1.1: a jobb oldali
+                – nagyobb x-ű – végnél, akkor is, ha az a from)
        o.c      tinta színe (alap #1c2440) · o.hetC (false: a heteroatom is tintaszínű)
    KemOrg.groups(g) → [{kind, atoms: [...]}, …]   funkcióscsoport-felismerés: 'COOH' (karboxil), 'COO'
        (észter), 'CONH' (amid), 'CHO' (formil/aldehid), 'CO' (keton-oxo), 'OH' (hidroxil), 'O' (éter),
@@ -1538,11 +1549,28 @@ const KemMol = (function () {
        [{op: 'bond' | 'cut' | 'move' | 'reset', …, t}]) · B.replay(log) – az állapot a naplóból újraszámolva
        (QA, --det) · B.draw(L, o): o.st (az idő, alap L.st), o.mode (a kész molekula képe), o.alpha,
        o.k (a C-betűk kulcsa), o.hint (0..1: „húzd ide” szellemkéz-animáció az első két atom közt)
+   v1.1 (karbantartás 2026-12-06) – a nyitott vegyérték nélküli molekulák elrendezése változatlan:
+     · nyitott vegyérték (polimer ismétlődő egység, kondenzációs darab): a layout főlánca az első és utolsó nyitott atom
+       közti út (ha o.main nincs megadva, és legalább két nyitott atom van); a nyitott vegyérték a főlánc folytatásába
+       mutat, a H-k a maradék helyekre (eddig a nyitott vegyérték az utolsó szabad irányba – szerkezeti képletben lefelé –
+       került; a 09-eten-polimer és a 11-eszter-amin saját fixRepeat / openToward függvénnyel fordította ki);
+     · o.repeat: az n index a jobb oldali végnél (eddig mindig a „to” atomnál);
+     · a vegyjelek függőlegesen a nagybetű-magasság közepére igazodnak (alapvonal y + 0,365·s; a JetBrains Mono
+       nagybetűje 0,73 em, böngészőben mérve) – eddig 'middle'-lel (alapvonal y + 0,25·s) a betű 0,115·s-sel az atom
+       fölé tolódott; a függőleges kötés a betű tetejénél / aljánál 3 px rést hagy, fel- és lefelé egyformán (eddig
+       fölötte kb. 4 px, alatta kb. 12 px, a lefelé álló H kötése a betűbe lógott, ill. szinte pötty volt); a vízszintes
+       kötésvég változatlan;
+     · o.hl: a gyűrű függőlegesen a nagybetű dobozához igazodik (4 + 10 px ráhagyás); a sarokív nem vág bele a
+       betűkbe; indextömbök a nevek közt; a szén H-ja csak a CHO / C=C / C≡C része; a kétbetűs vegyjel (Cl, Br) a
+       szélességével számít.
    ─────────────────────────────────────────────────────────────────────────── */
 const KemOrg = (function () {
   const U = Lesson.U, TAU = Math.PI * 2, INK = '#1c2440', RING = '#c8401c', TEAL = '#0a6f86';
   const VAL = { C: 4, N: 3, O: 2, S: 2, P: 3, B: 3, F: 1, Cl: 1, Br: 1, I: 1, H: 1 };
   const HAL = { F: 1, Cl: 1, Br: 1, I: 1 };
+  // v1.1: a vegyjel nagybetűjének magassága (JetBrains Mono: 'H' 0,73 em, a kerek C/O 0,74 + 0,01 alul – Chromiumban
+  // measureText-tel mérve); a betű ennek közepével ül az atom y-ján: alapvonal y + BY · s. GAP: a kötésvég és a betű rése (px).
+  const CAP = 0.73, BY = CAP / 2, CAPH = CAP / 2 + 0.01, GAP = 3;
   const SUBD = '₀₁₂₃₄₅₆₇₈₉', SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹';
   const sub = (n) => [...String(n)].map((d) => SUBD[+d]).join('');
   const sup = (n) => (Math.abs(n) > 1 ? [...String(Math.abs(n))].map((d) => SUPD[+d]).join('') : '') + (n > 0 ? '⁺' : '⁻');
@@ -1771,7 +1799,7 @@ const KemOrg = (function () {
       });
       kids.forEach((k) => grow(k, v, depth + 1));
     }
-    const szc = {};
+    const szc = {}; let mainL = null;
     function size(v, p) { const kk = v + ',' + p; if (szc[kk]) return szc[kk]; let s = 1; for (const e of A[v]) if (e.j !== p) s += size(e.j, v); return (szc[kk] = s); }
     if (g.ring && g.ring.length) {
       const R = g.ring[0], m = R.length, rad = 1 / (2 * Math.sin(Math.PI / m));
@@ -1785,7 +1813,7 @@ const KemOrg = (function () {
         kids.forEach((k) => { const save = [Z[v], O[v]]; grow(k, v, 1); Z[v] = save[0]; O[v] = save[1]; });
       });
     } else {
-      const main = o.main || chain(g);
+      const main = mainL = o.main || openMain(g, A) || chain(g);
       main.forEach((v, k) => { Z[v] = [k * Math.cos(Math.PI / 6), k % 2 ? 0.5 : 0]; O[v] = [k, 0]; placed[v] = true; mark(O[v]); });
       const ms = new Set(main);
       let lastUp = null;
@@ -1834,11 +1862,37 @@ const KemOrg = (function () {
       free.sort((p, q) => (q[0] * (a.ox) - p[0] * (a.ox)) * 0.001 + 0);
       const prefer = (d) => (A[v].length === 1 ? -(d[0] * Math.sign(-ou[0][0] || 0)) * 2 : 0) + (d[1] !== 0 ? 0 : 1);
       free.sort((p, q) => prefer(p) - prefer(q));
-      a.ho = (g.ring && g.ring.length) || free.length < k ? a.hz.slice() : free.slice(0, k);
-      if (a.open) { a.openZ = a.hz.slice(a.hz.length - a.open); a.openO = a.ho.slice(a.ho.length - a.open); a.hz = a.hz.slice(0, a.h); a.ho = a.ho.slice(0, a.h); }
+      const fixed = (g.ring && g.ring.length) || free.length < k;
+      a.ho = fixed ? a.hz.slice() : free.slice(0, k);
+      // v1.1: a nyitott vegyérték a főlánc folytatásába (kifelé) – a lánc szomszédjától elfelé; a H-k a maradék helyekre
+      const mn = a.open && mainL ? mainNb(mainL, A, v) : -1;
+      if (a.open && mn >= 0) {
+        const pick = (list, u) => {
+          const dot = (m) => list[m][0] * u[0] + list[m][1] * u[1], idx = list.map((d, m) => m).sort((p, q) => dot(q) - dot(p) || p - q).slice(0, a.open);
+          return { open: idx.map((m) => list[m]), rest: list.filter((d, m) => !idx.includes(m)) };
+        };
+        const pz = pick(a.hz, nrm([Z[v][0] - Z[mn][0], Z[v][1] - Z[mn][1]])), po = pick(fixed ? a.ho : free, nrm([O[v][0] - O[mn][0], O[v][1] - O[mn][1]]));
+        a.openZ = pz.open; a.hz = pz.rest.slice(0, a.h); a.openO = po.open; a.ho = po.rest.slice(0, a.h);
+      } else if (a.open) { a.openZ = a.hz.slice(a.hz.length - a.open); a.openO = a.ho.slice(a.ho.length - a.open); a.hz = a.hz.slice(0, a.h); a.ho = a.ho.slice(0, a.h); }
     });
     g.laid = true;
     return g;
+  }
+  /* v1.1: polimer / darab főlánca: az első és az utolsó nyitott vegyértékű atom közti út (legalább két nyitott atomnál) */
+  function openMain(g, A) {
+    const op = []; g.atoms.forEach((a, i) => { if (a.open) op.push(i); });
+    if (op.length < 2) return null;
+    const s0 = op[0], t0 = op[op.length - 1], prev = {}; prev[s0] = -1; const q = [s0];
+    while (q.length) { const v = q.shift(); if (v === t0) break; for (const e of A[v]) if (prev[e.j] == null) { prev[e.j] = v; q.push(e.j); } }
+    if (prev[t0] == null) return null;
+    const p = []; for (let v = t0; v !== -1; v = prev[v]) p.push(v);
+    return p.reverse();
+  }
+  /* v1.1: a v atom főlánc-szomszédja, ha a v a főlánc vége (vagy egyetlen kötésű ágvég); különben −1 */
+  function mainNb(main, A, v) {
+    const k = main.indexOf(v);
+    if (k >= 0) { if (main.length < 2) return -1; if (k === 0) return main[1]; if (k === main.length - 1) return main[k - 1]; return -1; }
+    return A[v].length === 1 ? A[v][0].j : -1;
   }
   function fillGapsAll(used, k) {   // egyenként, mindig a legnagyobb résbe
     const u = used.slice(), out = [];
@@ -1932,8 +1986,10 @@ const KemOrg = (function () {
       else { aL = a.h ? pH : 1; aG = a.h ? 1 - pH : 0; }
       return { isC, ew, gl, gbox, aL, aG };
     });
+    // v1.1: függőlegesen a nagybetű (CAP · s magas, az atom y-jára középre igazítva) széle + GAP px rés + a kerek vonalvég
+    const hv = CAP * s / 2 + GAP + lw / 2;
     const ext = (i, ux, uy) => {   // a felirat széle az (ux, uy) irányban
-      const f = info[i], h = s * 0.5 + pad;
+      const f = info[i], h = hv;
       const box = (xl, xr) => { const tx = ux > 1e-6 ? (xr + pad) / ux : ux < -1e-6 ? (xl - pad) / ux : 1e9, ty = Math.abs(uy) > 1e-6 ? h / Math.abs(uy) : 1e9; return Math.min(tx, ty); };
       return f.aL * box(-f.ew / 2, f.ew / 2) + f.aG * box(f.gbox[0], f.gbox[1]);
     };
@@ -1969,15 +2025,17 @@ const KemOrg = (function () {
         const dO = a.ho[m] || dz, d = nrm([U.lerp(dz[0], dO[0], grid), U.lerp(dz[1], dO[1], grid)]);
         const dist = bl * 0.66 * (0.35 + 0.65 * pH), hp = [pts[i][0] + d[0] * dist, pts[i][1] + d[1] * dist];
         hpos.push({ i, x: hp[0], y: hp[1] });
-        const e1 = ext(i, d[0], d[1]), e2 = s * 0.36;
+        // v1.1: a H felé ugyanaz a függőleges rés, mint a többi vegyjelnél (hv); vízszintesen a régi 0,36·s
+        const e1 = ext(i, d[0], d[1]), e2 = Math.min(Math.abs(d[0]) > 1e-6 ? s * 0.36 / Math.abs(d[0]) : 1e9, Math.abs(d[1]) > 1e-6 ? hv / Math.abs(d[1]) : 1e9);
         c.globalAlpha = A0 * pH;
         if (dist - e1 - e2 > 3) line([pts[i][0] + d[0] * e1, pts[i][1] + d[1] * e1], [hp[0] - d[0] * e2, hp[1] - d[1] * e2], lw, (o.part && o.part(i)) || ink);
-        KemTx.tx(L, 'H', hp[0], hp[1], { s, a: 'center', b: 'middle', c: (o.part && o.part(i)) || ink, k: o.k });
+        KemTx.tx(L, 'H', hp[0], hp[1] + BY * s, { s, a: 'center', b: 'alphabetic', c: (o.part && o.part(i)) || ink, k: o.k });
       });
     });
     // polimer-csonkok és zárójelek
     if (o.repeat) {
-      [[o.repeat.from, -1], [o.repeat.to, 1]].forEach(([i, side]) => {
+      const rf = o.repeat.from, rt = o.repeat.to, sw = pts[rf] && pts[rt] && pts[rf][0] > pts[rt][0] + 1;   // v1.1: az n a jobb oldali végnél
+      [[rf, sw ? 1 : -1], [rt, sw ? -1 : 1]].forEach(([i, side]) => {
         const a = at[i]; if (!a) return;
         const dz = (a.openZ && a.openZ[0]) || [side, 0], dO = (a.openO && a.openO[0]) || [side, 0], d = nrm([U.lerp(dz[0], dO[0], grid), U.lerp(dz[1], dO[1], grid)]);
         const e1 = ext(i, d[0], d[1]), L1 = bl * 1.0, p = pts[i], q = [p[0] + d[0] * L1, p[1] + d[1] * L1];
@@ -1991,26 +2049,35 @@ const KemOrg = (function () {
     // vegyjelek, csoportfeliratok
     at.forEach((a, i) => {
       const f = info[i], p = pts[i], cl = col(i);
-      if (f.aL > 0.01) { c.globalAlpha = A0 * f.aL; KemTx.tx(L, a.el + (a.q && !a.h ? sup(a.q) : ''), p[0], p[1], { s, a: 'center', b: 'middle', c: cl, k: o.k }); }
+      if (f.aL > 0.01) { c.globalAlpha = A0 * f.aL; KemTx.tx(L, a.el + (a.q && !a.h ? sup(a.q) : ''), p[0], p[1] + BY * s, { s, a: 'center', b: 'alphabetic', c: cl, k: o.k }); }
       if (f.aG > 0.01 && (f.gl.s !== a.el || f.aL < 0.01)) {
         c.globalAlpha = A0 * f.aG;
-        if (f.gl.rev) KemTx.tx(L, f.gl.s, p[0] + f.ew / 2, p[1], { s, a: 'right', b: 'middle', c: cl, k: o.k });
-        else KemTx.tx(L, f.gl.s, p[0] - f.ew / 2, p[1], { s, a: 'left', b: 'middle', c: cl, k: o.k });
+        if (f.gl.rev) KemTx.tx(L, f.gl.s, p[0] + f.ew / 2, p[1] + BY * s, { s, a: 'right', b: 'alphabetic', c: cl, k: o.k });
+        else KemTx.tx(L, f.gl.s, p[0] - f.ew / 2, p[1] + BY * s, { s, a: 'left', b: 'alphabetic', c: cl, k: o.k });
       }
     });
     // kiemelés
     if (o.hl && o.hl.length) {
-      let sets = [];
-      if (typeof o.hl[0] === 'number') sets = [o.hl];
-      else { const gs = groups(g); o.hl.forEach((kd) => gs.filter((q) => q.kind === kd).forEach((q) => sets.push(q.atoms))); }
+      let sets = [];   // [{S: atomindexek, kind: csoportnév | null}]
+      if (typeof o.hl[0] === 'number') sets = [{ S: o.hl, kind: null }];
+      else { const gs = groups(g); o.hl.forEach((kd) => { if (Array.isArray(kd)) sets.push({ S: kd, kind: null }); else gs.filter((q) => q.kind === kd).forEach((q) => sets.push({ S: q.atoms, kind: kd })); }); }
       c.globalAlpha = A0;
-      sets.forEach((S) => {
-        let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
-        const addP = (px, py, w2) => { a0 = Math.min(a0, px - w2); a1 = Math.max(a1, px + w2); b0 = Math.min(b0, py - s * 0.55); b1 = Math.max(b1, py + s * 0.55); };
-        S.forEach((i) => { const f = info[i]; addP(pts[i][0] + (f.aG > 0.5 ? (f.gbox[0] + f.gbox[1]) / 2 : 0), pts[i][1], f.aG > 0.5 ? (f.gbox[1] - f.gbox[0]) / 2 + 4 : s * 0.4); });
-        hpos.filter((h) => S.includes(h.i)).forEach((h) => addP(h.x, h.y, s * 0.4));
-        const px = 10, w = a1 - a0 + 2 * px, h = b1 - b0 + 2 * px;
-        c.beginPath(); c.roundRect(a0 - px, b0 - px, w, h, Math.min(w, h) / 2); c.strokeStyle = o.hc || RING; c.lineWidth = 3.5; c.stroke();
+      sets.forEach(({ S, kind }) => {
+        let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; const ink = [];
+        const addP = (px, py, w2, iw) => { a0 = Math.min(a0, px - w2); a1 = Math.max(a1, px + w2); b0 = Math.min(b0, py - s * CAPH - 4); b1 = Math.max(b1, py + s * CAPH + 4); ink.push([px - iw, px + iw, py]); };
+        S.forEach((i) => {
+          const f = info[i], gr = f.aG > 0.5, iw = gr ? (f.gbox[1] - f.gbox[0]) / 2 : f.ew / 2;
+          addP(pts[i][0] + (gr ? (f.gbox[0] + f.gbox[1]) / 2 : 0), pts[i][1], gr ? iw + 4 : Math.max(s * 0.4, iw + 2), iw);
+        });
+        const cH = !kind || kind === 'CHO' || kind === 'C=C' || kind === 'C#C';
+        hpos.filter((h) => S.includes(h.i) && (cH || at[h.i].el !== 'C')).forEach((h) => addP(h.x, h.y, s * 0.4, s * 0.26));
+        const px = 10, w = a1 - a0 + 2 * px, h = b1 - b0 + 2 * px, X0 = a0 - px, Y0 = b0 - px;
+        // v1.1: a sarokív sugara a stadionéból (a rövidebb oldal fele) addig csökken, amíg minden betű tintadoboza
+        // (y ± CAP/2 · s, a kerek betűk túllógásával) a vonal belső szélén belül marad
+        const inside = (x, y, r) => Math.hypot(x - Math.min(Math.max(x, X0 + r), X0 + w - r), y - Math.min(Math.max(y, Y0 + r), Y0 + h - r)) <= r - 3;
+        const fits = (r) => ink.every(([xl, xr, yc]) => inside(xl, yc - s * CAPH, r) && inside(xr, yc - s * CAPH, r) && inside(xl, yc + s * CAPH, r) && inside(xr, yc + s * CAPH, r));
+        let r = Math.min(w, h) / 2; while (r > 8 && !fits(r)) r *= 0.9;
+        c.beginPath(); c.roundRect(X0, Y0, w, h, r); c.strokeStyle = o.hc || RING; c.lineWidth = 3.5; c.stroke();
       });
     }
     c.restore();
@@ -2299,7 +2366,7 @@ const KemOrg = (function () {
 })();
 /* ── MODUL VÉGE ── */
 
-/* ── MODUL: Egyensúly-szimulátor (KemEq) · forrás: kemia-9-10/05-egyensuly, 2026-12-03 ──
+/* ── MODUL: Egyensúly-szimulátor (KemEq) · forrás: kemia-9-10/05-egyensuly, 2026-12-03 · v1.1 · karbantartás 2026-12-06 ──
    Megfordítható reakciók tömeghatás-kinetikával, RÖGZÍTETT LÉPÉSŰ előintegrálással (RK4, a táblázat az első
    lekérdezéskor és minden eseményváltozáskor újraszámolódik – soha nem a képkocka dt-jével), és egy seedből
    determinisztikusan visszajátszott részecskekép: a darabszám a folytonos megoldás kerekítése (±1), az egyes
@@ -2347,10 +2414,17 @@ const KemOrg = (function () {
    Részecske-azonosság: az 1 : 1 reakciónál (A ⇌ B, két szoba közt) a részecske megmarad: a célszobához legközelebbi
    indul, átsiklik a határon, ott villan. Több részecskés reakciónál a megszűnők az egyik résztvevő helyére sűrűsödnek,
    a keletkezők onnan indulnak; '∅'-be a részecske a kijáraton át távozik, '∅'-ből ott érkezik.
+   v1.1 (karbantartás 2026-12-06) – merev rendszer: nagy kf / kb mellett (pl. kis nyomás, magas hőmérséklet) a rögzített
+       lépésű RK4 felrobbant (NaN, sérült anyagmérleg), az E.eq() explicit Euler-iterációja is. Most minden lépés előtt
+       becsli a merevséget (a numerikus Jacobi-mátrix Gerschgorin-korlátja · dt); ha > 2,5, az RK4 helyett implicit
+       (visszafelé Euler, Newton-iterációval, anyagmérleg-tartó) lépés jön. Nem merev esetben a kód útja és az eredmény
+       bitre a régi (a v1.0-s hívások ugyanazt a képet adják). Az E.eq() merev esetben növekvő lépésű implicit
+       iterációval keres egyensúlyt; a v1.0-s út eredménye változatlan, ha ott konvergált. Új: KemEq.stats
+       ({stiff: az implicit lépések száma, eqImplicit}) – csak diagnosztika (QA). A hívónak nem kell kb-plafon.
    ─────────────────────────────────────────────────────────────────────────── */
 const KemEq = (function () {
-  const U = Lesson.U, TAU = Math.PI * 2, TEAL = '#0a6f86', RED = '#c8401c', VOID = '∅', SAVE = 4, HMAX = 3600;
-  const tplCache = {};
+  const U = Lesson.U, TAU = Math.PI * 2, TEAL = '#0a6f86', RED = '#c8401c', VOID = '∅', SAVE = 4, HMAX = 3600, STIFF = 2.5;
+  const tplCache = {}, stats = { stiff: 0, eqImplicit: 0 };
   function tplOf(name) { if (!tplCache[name]) tplCache[name] = KemMol.tpl(name); return tplCache[name]; }
   function weights(f, b) { const s = f + b; return s > 1e-12 ? { wf: f / s, wb: b / s } : { wf: 0.5, wb: 0.5 }; }
   function arrow(L, x1, y, x2, o = {}) { return KemTx.eqArrow(L, x1, y, x2, o); }
@@ -2408,6 +2482,61 @@ const KemEq = (function () {
       rates(n, prm, V, rb); dn.fill(0);
       for (let i = 0; i < NR; i++) { const net = rb[2 * i] - rb[2 * i + 1]; for (const q of RX[i].l) if (q.s >= 0) dn[q.s] -= q.nu * net; for (const q of RX[i].r) if (q.s >= 0) dn[q.s] += q.nu * net; }
       return dn;
+    }
+    /* ── v1.1: merevség és implicit (visszafelé Euler) lépés ── */
+    // a deriv numerikus Jacobi-mátrixa n-ben (J[i][j] = ∂dn_i/∂n_j); W: munkatömbök
+    function jac(n, prm, V, W) {
+      const f0 = W.f0, f1 = W.f1, x = W.x, J = W.J;
+      deriv(n, prm, V, W.rb, f0);
+      for (let j = 0; j < NS; j++) {
+        const d = 1e-6 * Math.max(1, Math.abs(n[j]));
+        for (let q = 0; q < NS; q++) x[q] = n[q];
+        x[j] += d; deriv(x, prm, V, W.rb, f1);
+        for (let i = 0; i < NS; i++) J[i][j] = (f1[i] - f0[i]) / d;
+      }
+      return J;
+    }
+    function work() {
+      const J = []; for (let i = 0; i < NS; i++) J.push(new Float64Array(NS));
+      return { J, f0: new Float64Array(NS), f1: new Float64Array(NS), x: new Float64Array(NS), y: new Float64Array(NS), r: new Float64Array(NS), d: new Float64Array(NS), rb: new Float64Array(2 * NR) };
+    }
+    let WK = null;
+    // a Jacobi-mátrix sajátértékeinek felső korlátja (Gerschgorin, sorösszeg); nem véges → Infinity
+    function stiffness(n, prm, V) {
+      if (!WK) WK = work();
+      const J = jac(n, prm, V, WK); let m = 0;
+      for (let i = 0; i < NS; i++) { let s = 0; for (let j = 0; j < NS; j++) s += Math.abs(J[i][j]); m = Math.max(m, s); }
+      return isFinite(m) ? m : Infinity;
+    }
+    // (I − h·J) d = r megoldása (Gauss, részleges főelemkiválasztással); a J helyben felülíródik
+    function solve(J, r, d, h) {
+      const N = NS, A = J; for (let i = 0; i < N; i++) { for (let j = 0; j < N; j++) A[i][j] = -h * A[i][j]; A[i][i] += 1; d[i] = r[i]; }
+      for (let k = 0; k < N; k++) {
+        let p = k; for (let i = k + 1; i < N; i++) if (Math.abs(A[i][k]) > Math.abs(A[p][k])) p = i;
+        if (Math.abs(A[p][k]) < 1e-300) return false;
+        if (p !== k) { const t = A[p]; A[p] = A[k]; A[k] = t; const u = d[p]; d[p] = d[k]; d[k] = u; }
+        for (let i = k + 1; i < N; i++) { const f = A[i][k] / A[k][k]; if (!f) continue; for (let j = k; j < N; j++) A[i][j] -= f * A[k][j]; d[i] -= f * d[k]; }
+      }
+      for (let i = N - 1; i >= 0; i--) { let s = d[i]; for (let j = i + 1; j < N; j++) s -= A[i][j] * d[j]; d[i] = s / A[i][i]; }
+      return true;
+    }
+    // n ← n + h · f(n_új) (visszafelé Euler, Newton); a lépés csillapított, hogy egy mennyiség se legyen negatív –
+    // így az anyagmérleg (a sztöchiometria lineáris invariánsai) megmarad
+    function implicitStep(n, prm, V, h) {
+      if (!WK) WK = work();
+      const W = WK, x = W.y, r = W.r, d = W.d, f = W.f1;
+      for (let j = 0; j < NS; j++) x[j] = n[j];
+      for (let it = 0; it < 30; it++) {
+        deriv(x, prm, V, W.rb, f);
+        let sc = 1; for (let j = 0; j < NS; j++) { r[j] = n[j] + h * f[j] - x[j]; sc = Math.max(sc, Math.abs(x[j])); }
+        const J = jac(x, prm, V, W);
+        if (!solve(J, r, d, h)) break;
+        let a = 1, mx = 0;
+        for (let j = 0; j < NS; j++) { if (x[j] + d[j] < 0) a = Math.min(a, d[j] < 0 ? 0.9 * x[j] / -d[j] : 1); mx = Math.max(mx, Math.abs(d[j])); }
+        for (let j = 0; j < NS; j++) x[j] = Math.max(0, x[j] + a * d[j]);
+        if (!(mx > 1e-12 * sc)) break;
+      }
+      for (let j = 0; j < NS; j++) n[j] = isFinite(x[j]) ? x[j] : n[j];
     }
     function start(events) {
       const evs = (events || []).map((e, k) => Object.assign({ _k: Math.max(0, Math.round(e.t / dt)), _o: k }, e)).sort((a, b) => a._k - b._k || a._o - b._o);
@@ -2486,14 +2615,17 @@ const KemEq = (function () {
           else for (let m = 0; m < -want && G.alive[j].length; m++) { const p = G.alive[j][Math.floor(G.rng() * G.alive[j].length)]; const P = segPos(p, p.segs[p.segs.length - 1], t0); kill(G, p, t0, P.x, P.y); }
         }
       }
-      // RK4
+      // RK4 – v1.1: merev állapotban implicit lépés (a nem merev út változatlan)
       const n = G.n, { k1, k2, k3, k4, tmp, rb } = G, prm = G.prm, V = G.V;
       const r0 = Float64Array.from(rates(n, prm, V, rb));
-      deriv(n, prm, V, rb, k1);
-      for (let j = 0; j < NS; j++) tmp[j] = n[j] + 0.5 * dt * k1[j]; deriv(tmp, prm, V, rb, k2);
-      for (let j = 0; j < NS; j++) tmp[j] = n[j] + 0.5 * dt * k2[j]; deriv(tmp, prm, V, rb, k3);
-      for (let j = 0; j < NS; j++) tmp[j] = n[j] + dt * k3[j]; deriv(tmp, prm, V, rb, k4);
-      for (let j = 0; j < NS; j++) { n[j] += dt / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]); if (n[j] < 0) n[j] = 0; }
+      if (stiffness(n, prm, V, G) * dt > STIFF) { implicitStep(n, prm, V, dt, G); stats.stiff++; }
+      else {
+        deriv(n, prm, V, rb, k1);
+        for (let j = 0; j < NS; j++) tmp[j] = n[j] + 0.5 * dt * k1[j]; deriv(tmp, prm, V, rb, k2);
+        for (let j = 0; j < NS; j++) tmp[j] = n[j] + 0.5 * dt * k2[j]; deriv(tmp, prm, V, rb, k3);
+        for (let j = 0; j < NS; j++) tmp[j] = n[j] + dt * k3[j]; deriv(tmp, prm, V, rb, k4);
+        for (let j = 0; j < NS; j++) { n[j] += dt / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]); if (n[j] < 0) n[j] = 0; }
+      }
       G.k++;
       const r1 = rates(n, prm, V, rb), t1 = G.k * dt;
       for (let i = 0; i < NR; i++) {
@@ -2535,11 +2667,28 @@ const KemEq = (function () {
       // a t-beli paraméterek: az események újrajátszása (integrálás nélkül)
       const prm = RX.map((r) => ({ kf: r.kf, kb: r.kb })), V = {}; for (const r in rooms) V[r] = rooms[r].V == null ? 1 : rooms[r].V;
       for (const e of G.evs) { if (e._k * dt > tl + 1e-9) break; if (e.set) { const i = rxIdx(e.set.rx == null ? 0 : e.set.rx); if (i >= 0) { if (e.set.kf != null) prm[i].kf = e.set.kf; if (e.set.kb != null) prm[i].kb = e.set.kb; } } if (e.room && e.V != null) V[e.room] = e.V; }
-      const rb = new Float64Array(2 * NR), dn = new Float64Array(NS), h = dt * 4, tot = n.reduce((a, b) => a + b, 0);
-      for (let k = 0; k < 400000; k++) {
-        deriv(n, prm, V, rb, dn); let mx = 0;
-        for (let j = 0; j < NS; j++) { n[j] = Math.max(0, n[j] + h * dn[j]); mx = Math.max(mx, Math.abs(dn[j])); }
-        if (mx < 1e-9 * (1 + tot)) break;
+      const rb = new Float64Array(2 * NR), dn = new Float64Array(NS), h = dt * 4, tot = n.reduce((a, b) => a + b, 0), n0 = Float64Array.from(n);
+      let ok = false;
+      if (stiffness(n, prm, V) * h <= 1.5) {   // nem merev: a v1.0-s explicit iteráció (változatlan eredmény)
+        for (let k = 0; k < 400000; k++) {
+          deriv(n, prm, V, rb, dn); let mx = 0;
+          for (let j = 0; j < NS; j++) { n[j] = Math.max(0, n[j] + h * dn[j]); mx = Math.max(mx, Math.abs(dn[j])); }
+          if (mx < 1e-9 * (1 + tot)) { ok = true; break; }
+        }
+        // v1.1: a „kicsi a változás” nagyon lassú reakciónál (kis k) nem egyensúly – ott minden reakció oda- és
+        // visszairánya kiegyenlített kell legyen (különben az implicit út számol)
+        if (ok) { rates(n, prm, V, rb); for (let i = 0; i < NR; i++) { const f = rb[2 * i], b = rb[2 * i + 1]; if (Math.abs(f - b) > 1e-6 * (f + b) + 1e-300) ok = false; } }
+      }
+      if (!ok || !n.every(isFinite)) {         // v1.1: merev (vagy nem konvergált) → implicit lépések növekvő lépésközzel
+        // (a lépésköz duplázódik, amíg a leglassabb mód is beállt: hh · ρ > 10⁸ és a lépés már nem mozdít)
+        stats.eqImplicit++; n.set(n0); let hh = h; const prev = new Float64Array(NS);
+        for (let k = 0; k < 400; k++) {
+          prev.set(n); implicitStep(n, prm, V, hh);
+          let ch = 0; for (let j = 0; j < NS; j++) ch = Math.max(ch, Math.abs(n[j] - prev[j]));
+          const rho = stiffness(n, prm, V);
+          if (!(rho > 0) || (hh * rho > 1e8 && ch < 1e-10 * (1 + tot))) break;
+          hh *= 2;
+        }
       }
       const out = {}; SP.forEach((s, j) => { out[s] = n[j]; }); return out;
     }
@@ -2572,7 +2721,7 @@ const KemEq = (function () {
     }
     return { at, series, rates: rateS, cum, flips, eq, reset() { sig = null; TB = null; }, draw, particles, rooms, species: SP };
   }
-  return { create, arrow, weights };
+  return { create, arrow, weights, stats };
 })();
 /* ── MODUL VÉGE ── */
 
@@ -2901,29 +3050,6 @@ function ringAround(pts, s, a, col) {
   al(a); c.beginPath(); c.roundRect(x0 - pd, y0 - pd, w, h, Math.min(w, h) * .3); c.strokeStyle = col || RED; c.lineWidth = 3.5; c.stroke();
 }
 
-/* funkcióscsoport-kiemelés: a KemOrg o.hl gyűrűje stadion (sugár = a rövidebb oldal fele), ami 2D-s csoportnál
-   (C fölött O, mellette OH) a sarkokban belevág a betűkbe – ezért itt kisebb sarokívű keret, a rajz visszaadott helyeiből */
-function hlBox(g, d, kinds, s, a, vonal) {
-  const gs = KemOrg.groups(g), A = KemOrg.adj(g), sets = [];
-  if (typeof kinds[0] === 'number') sets.push(kinds);   // atomindexek egy halmaza
-  else kinds.forEach((kd) => { if (typeof kd !== 'string') sets.push(kd); else gs.filter((q) => q.kind === kd).forEach((q) => sets.push(q.atoms)); });
-  sets.forEach((S) => {
-    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-    const add = (x, y, hw) => { x0 = Math.min(x0, x - hw); x1 = Math.max(x1, x + hw); y0 = Math.min(y0, y - s * .55); y1 = Math.max(y1, y + s * .55); };
-    S.forEach((i) => {
-      const P = d.atoms[i]; add(P.x, P.y, s * .4);
-      const at = g.atoms[i];
-      if (vonal && at.el !== 'C' && at.h) {   // vonalábrán a heteroatom H-ja a felirat része („OH”, „NH₂”): a szomszédtól elfelé nyúlik
-        const nb = A[i][0] ? d.atoms[A[i][0].j] : null, sd = nb && nb.x > P.x + 1 ? -1 : 1;
-        add(P.x + sd * s * .62 * (at.h > 1 ? 1.5 : 1), P.y, s * .4);
-      }
-    });
-    d.H.filter((h) => S.includes(h.i) && g.atoms[h.i].el !== 'C').forEach((h) => add(h.x, h.y, s * .4));   // a szén H-ja nem a csoport része (pl. hangyasav)
-    const pd = 10, w = x1 - x0 + 2 * pd, h = y1 - y0 + 2 * pd;
-    al(a); c.beginPath(); c.roundRect(x0 - pd, y0 - pd, w, h, Math.min(w, h) * .3); c.strokeStyle = RED; c.lineWidth = 3.5; c.stroke();
-  });
-}
-
 /* ── kondenzáció: R–CO–OH + H–X–R′ → R–CO–X–R′ + H₂O (3. és 8. lépés) ──
    A, B: a két kiinduló anyag; F1, F2: a víz nélküli darabok (nyitott vegyértékkel); P: a termék.
    oA: a sav OH-oxigénje, cA: a karbonil-C (A-ban), xB: a B lehasadó H-t hordozó atomja, cF1 / xF2 / cP / xP a megfelelő atomok. */
@@ -2933,20 +3059,8 @@ const CONDS = {
   pept: { A: 'NCC(=O)O', B: 'NCC(=O)O', P: 'NCC(=O)NCC(=O)O', F1: 'NC[C](=O)', F2: '[NH]CC(=O)O', pA: '.AA..', pB: '.BB..', pP: '.AA..BB..', pF1: '.AA.', pF2: '.BB..', oA: 4, cA: 2, xB: 0, cF1: 2, xF2: 0, cP: 2, xP: 4, hl: 'CONH', eq: 'peptidképzés' },
 };
 /* p: 0 kiinduló anyagok … 1 termék + víz; o: {cx, y, bl, s, gap, wy (a víz helye), a, names: [kA, kB, kP], showHl} */
-/* a darab nyitott vegyértéke a párja felé (sd = −1 balra, +1 jobbra) mutasson, a megmaradó H pedig oda, ahol a teljes molekulában
-   is volt (a KemOrg layout a H-t teszi az első szabad irányba, a nyitott vegyértéket a következőbe) */
-function openToward(g, i, sd) {
-  const at = g.atoms[i]; if (g['_open' + i] || !at.openO || !at.openO.length || !at.ho) return g; g['_open' + i] = 1;
-  let m = -1, best = sd * at.openO[0][0];
-  at.ho.forEach((d, k) => { if (sd * d[0] > best + 1e-6) { best = sd * d[0]; m = k; } });
-  if (m >= 0) {
-    const t = at.ho[m]; at.ho[m] = at.openO[0]; at.openO[0] = t;
-    if (at.hz && at.openZ) { const tz = at.hz[m]; at.hz[m] = at.openZ[0]; at.openZ[0] = tz; }
-  }
-  return g;
-}
 function condense(C, p, o) {
-  const { cx, y, bl, s, a } = o, gA = gOf(C.A), gB = gOf(C.B), gP = gOf(C.P), g1 = openToward(gOf(C.F1), C.cF1, 1), g2 = openToward(gOf(C.F2), C.xF2, -1);
+  const { cx, y, bl, s, a } = o, gA = gOf(C.A), gB = gOf(C.B), gP = gOf(C.P), g1 = gOf(C.F1), g2 = gOf(C.F2);   // a nyitott vegyérték a párja felé: KemOrg v1.1
   // a kiinduló anyagok helye: a sav H-ja és a B lehasadó H-ja egymással szemben, gap távolságra
   const hA0 = hAt(gA, C.oA, 0, 0, bl, 1), hB0 = hAt(gB, C.xB, 0, 0, bl, -1);
   const Ac = [cx - o.gap / 2 - hA0[0], y], Bc = [cx + o.gap / 2 - hB0[0], y];
@@ -2966,7 +3080,7 @@ function condense(C, p, o) {
     al(a); KemOrg.draw(L, g1, F1[0], F1[1], dOpt(C.pF1, x1 * (1 - x2)));
     al(a); KemOrg.draw(L, g2, F2[0], F2[1], dOpt(C.pF2, x1 * (1 - x2)));
   }
-  if (x2 > .01) { al(a); const dP = KemOrg.draw(L, gP, Pc[0], Pc[1], { mode: 'szerkezeti', bl, s, part: partFn(C.pP), alpha: x2 }); if (o.showHl) hlBox(gP, dP, [C.hl], s, a * x2); }
+  if (x2 > .01) { al(a); KemOrg.draw(L, gP, Pc[0], Pc[1], { mode: 'szerkezeti', bl, s, part: partFn(C.pP), alpha: x2, hl: o.showHl ? [C.hl] : null }); }
   // a kilépő víz: a sav OH-ja + a B hidrogénje
   const O0 = atomAt(gA, C.oA, Ac[0], Ac[1], bl), H1a = hA0.map((v, k) => v + Ac[k]), H2a = hB0.map((v, k) => v + Bc[k]);
   // a víz „oldalra fordított” V alakban: O balra, a két H jobbra fent és lent – így a mozgó betűk útja nem keresztezi egymást
@@ -3082,7 +3196,7 @@ function scene2(st, a, act) {
   const names = list('sav nevek'), smell = list('szag sorok'), sol = list('oldódás sorok');
   // a molekula
   const bl = long ? 40 : 78, s = long ? 34 : 40;
-  al(a); const d = KemOrg.draw(L, g, 420, 270, { mode: long ? 'vonal' : 'szerkezeti', bl, s }); hlBox(g, d, ['COOH'], s, a, long);
+  al(a); const d = KemOrg.draw(L, g, 420, 270, { mode: long ? 'vonal' : 'szerkezeti', bl, s, hl: ['COOH'] });
   const nA = g.atoms.length, cC = d.atoms[nA - 3];
   al(a); T('karboxilcsoport', Math.min(cC.x + bl * .5, 760), d.box.y + d.box.h + 40, { s: 24, w: 700, a: 'center', b: 'middle', c: RED });
   // adatkártya
@@ -3245,7 +3359,7 @@ function scene5(st, a, act) {
   al(a); card(40, 600, 640, 370);
   al(a); T('választott', 360, 634, { s: 22, w: 600, a: 'center', b: 'middle', c: MUT });
   al(a); L.tx(list('észter nevek')[k], 360, 676, { s: 34, f: F.D, w: 700, a: 'center', b: 'middle', c: INK, k: 'észter nevek', max: 600 });
-  al(a); const dS = KemOrg.draw(L, g, 360, 780, { mode: 'vonal', bl: 48, s: 34, part: partFn(E.part) }); hlBox(g, dS, ['COO'], 34, a, true);
+  al(a); KemOrg.draw(L, g, 360, 780, { mode: 'vonal', bl: 48, s: 34, part: partFn(E.part), hl: ['COO'] });
   al(a); L.pill(lab('sav rész') + ': ' + list('sav nevek 5')[k], 210, 880, { k: ['sav rész', 'sav nevek 5'], a: 'center', b: 'middle', s: 22, w: 700, bg: ACID, c: '#ffffff', pad: 8, max: 280 });
   al(a); L.pill(lab('alkohol rész') + ': ' + list('alkohol nevek 5')[k], 510, 880, { k: ['alkohol rész', 'alkohol nevek 5'], a: 'center', b: 'middle', s: 22, w: 700, bg: ALC, c: '#ffffff', pad: 8, max: 300 });
   al(a); PN('forráspont', [L.val(E.bp)], 360, 932, { k: ['forráspont', E.bp], a: 'center', b: 'middle', s: 24, f: F.M, w: 600, bg: CARD, bd: LINE, c: INK, pad: 6 });
@@ -3254,9 +3368,9 @@ function scene5(st, a, act) {
   al(a); card(710, 600, 630, 370);
   al(a); PN('egyforma képlet', [KemOrg.formula(ge)], 1025, 636, { k: ['egyforma képlet'], a: 'center', b: 'middle', s: 24, w: 700, bg: 'rgba(0,0,0,0)', bd: 'rgba(0,0,0,0)', c: INK, pad: 2 });
   al(a); T('név etil-acetát', 870, 690, { s: 26, f: F.D, w: 700, a: 'center', b: 'middle', c: INK });
-  al(a); const dE = KemOrg.draw(L, ge, 870, 770, { mode: 'vonal', bl: 40, s: 30 }); hlBox(ge, dE, ['COO'], 30, a, true);
+  al(a); KemOrg.draw(L, ge, 870, 770, { mode: 'vonal', bl: 40, s: 30, hl: ['COO'] });
   al(a); T('név vajsav', 1185, 690, { s: 26, f: F.D, w: 700, a: 'center', b: 'middle', c: INK });
-  al(a); const dV = KemOrg.draw(L, gv, 1185, 770, { mode: 'vonal', bl: 40, s: 30 }); hlBox(gv, dV, ['COOH'], 30, a, true);
+  al(a); KemOrg.draw(L, gv, 1185, 770, { mode: 'vonal', bl: 40, s: 30, hl: ['COOH'] });
   al(a); PN('forráspont', [L.val('etil-acetát forráspontja')], 870, 856, { k: ['forráspont', 'etil-acetát forráspontja'], a: 'center', b: 'middle', s: 22, f: F.M, w: 600, bg: CARD, bd: LINE, c: INK, pad: 6 });
   al(a); PN('forráspont', [L.val('vajsav forráspontja')], 1185, 856, { k: ['forráspont', 'vajsav forráspontja'], a: 'center', b: 'middle', s: 22, f: F.M, w: 600, bg: CARD, bd: RED, c: RED, pad: 6 });
   al(a); T('nincs hidrogénkötés', 870, 912, { s: 22, w: 600, a: 'center', b: 'middle', c: MUT, max: 310 });
@@ -3400,7 +3514,7 @@ function scene7(st, a, act) {
   const AM = [['N', 'név ammónia', 'ammónia forráspontja', null], ['CN', 'név metil-amin', 'metil-amin forráspontja', ['NH2']], ['CN(C)C', 'név trimetil-amin', 'trimetil-amin forráspontja', [1]]];
   AM.forEach(([smi, kn, kb, hl], i) => {
     const x = [770, 950, 1215][i], g = gOf(smi);
-    al(a); const d = KemOrg.draw(L, g, x, 165, { mode: 'csoportos', bl: 56, s: 34 }); if (hl) hlBox(g, d, hl, 34, a, true);
+    al(a); KemOrg.draw(L, g, x, 165, { mode: 'csoportos', bl: 56, s: 34, hl });
     al(a); T(kn, x, 268, { s: 24, f: F.D, w: 700, a: 'center', b: 'middle', c: i === 2 ? NITRO : INK });
     al(a); L.tx(L.val(kb), x, 304, { s: 22, f: F.M, w: 600, a: 'center', b: 'middle', c: MUT, k: [kb] });
   });
@@ -3414,37 +3528,9 @@ function scene7(st, a, act) {
 /* ═════════ 8. Amidcsoport ═════════ */
 const S8 = { k: 0, t0: .8 };
 const condP8 = (st) => clamp((st - S8.t0) / 3.4);
-/* polimer ismétlődő egység: a nyitott vegyérték kifelé (vízszintesen) mutasson – a KemOrg v1.0 layout a nyitott vegyértéket az
-   utolsó szabad irányba teszi; a lecke felcseréli egy H irányával (ugyanaz a megkerülés, mint a 09-eten-polimer leckében). */
-function fixRepeat(g, from, to) {
-  const A = KemOrg.adj(g), nrm = (v) => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
-  if (g.atoms[from].ox > g.atoms[to].ox) {
-    const fx = (v) => [-v[0], v[1]];
-    g.atoms.forEach((q) => { q.ox = -q.ox; q.x = -q.x; ['ho', 'hz', 'openO', 'openZ'].forEach((f) => { if (q[f]) q[f] = q[f].map(fx); }); });
-  }
-  [[from, to, -1], [to, from, 1]].forEach(([i, partner, sd]) => {
-    const a = g.atoms[i]; if (!a.openO || !a.openO.length) return;
-    let best = { v: sd * a.openO[0][0], kind: 'open' };
-    (a.ho || []).forEach((d, m) => { if (sd * d[0] > best.v + 1e-6) best = { v: sd * d[0], kind: 'H', m }; });
-    A[i].forEach((e) => {
-      const b = g.atoms[e.j]; if (e.j === partner || A[e.j].length !== 1) return;
-      const d = nrm([b.ox - a.ox, b.oy - a.oy]); if (sd * d[0] > best.v + 1e-6) best = { v: sd * d[0], kind: 'X', j: e.j, d };
-    });
-    if (best.kind === 'H') {
-      const t = a.ho[best.m]; a.ho[best.m] = a.openO[0]; a.openO[0] = t;
-      if (a.hz && a.openZ) { const tz = a.hz[best.m]; a.hz[best.m] = a.openZ[0]; a.openZ[0] = tz; }
-    } else if (best.kind === 'X') {
-      const b = g.atoms[best.j], od = a.openO[0]; b.ox = a.ox + od[0]; b.oy = a.oy + od[1]; a.openO[0] = best.d;
-    } else if (best.v < .5) {   // pl. a nejlon –C(=O)– vége: se H, se oldalág nincs kifelé → ha a vízszintes irány szabad, oda
-      const used = A[i].map((e) => nrm([g.atoms[e.j].ox - a.ox, g.atoms[e.j].oy - a.oy])).concat(a.ho || []);
-      if (!used.some((d) => sd * d[0] > .7)) a.openO[0] = [sd, 0];
-    }
-  });
-  return g;
-}
 const NYLON = '[NH]CCCCC[C](=O)';
 let gNy = null;
-const gNylon = () => gNy || (gNy = fixRepeat(KemOrg.layout(KemOrg.parse(NYLON), { main: mainOf(NYLON) }), 0, 6));
+const gNylon = () => gNy || (gNy = KemOrg.layout(KemOrg.parse(NYLON), { main: mainOf(NYLON) }));   // a nyitott vegyérték kifelé: KemOrg v1.1
 function scene8(st, a, act) {
   const k = act ? S8.k : 0, C = k ? CONDS.pept : CONDS.amid, p = act ? condP8(st) : 1;
   al(a); eqC(L.dat(C.eq).s, 680, 80, { s: 40, k: C.eq });
@@ -3463,7 +3549,7 @@ function scene8(st, a, act) {
   al(a); card(120, 690, 1120, 330);
   al(a); T('nejlon cím', 680, 730, { s: 28, f: F.D, w: 700, a: 'center', b: 'middle', c: INK });
   // az amidcsoport az egységhatáron jön létre: a jobb vég –CO–-ja a következő egység –NH–-jával; mindkét felét keretezzük
-  al(a); const dN = KemOrg.draw(L, gNylon(), 600, 870, { mode: 'szerkezeti', bl: 66, s: 34, repeat: { from: 0, to: 6, n: 'n' } }); hlBox(gNylon(), dN, [[6, 7], [0]], 34, a);
+  al(a); KemOrg.draw(L, gNylon(), 600, 870, { mode: 'szerkezeti', bl: 66, s: 34, repeat: { from: 0, to: 6, n: 'n' }, hl: [[6, 7], [0]] });
   al(a); T('ismétlődő egység', 600, 990, { s: 24, w: 700, a: 'center', b: 'middle', c: RED });
   al(a); T('nejlon amid 1', 1090, 850, { s: 22, w: 600, a: 'center', b: 'middle', c: MUT, max: 270 });
   al(a); T('nejlon amid 2', 1090, 884, { s: 22, w: 700, a: 'center', b: 'middle', c: RED, max: 270 });
@@ -3476,7 +3562,7 @@ function scene9(st, a) {
     const x = 50 + (k % 2) * 645, y = 60 + Math.floor(k / 2) * 490, w = 620, h = 460, q = a * smooth((st - .2 - .4 * k) / .6), cx = x + w / 2;
     al(q); card(x, y, w, h);
     al(q); T(S[k][2], cx, y + 50, { s: 28, f: F.D, w: 700, a: 'center', b: 'middle', c: RED });
-    const g = gOf(S[k][0]); al(q); const d = KemOrg.draw(L, g, cx, y + 220, { mode: 'szerkezeti', bl: 72, s: 38, part: partFn(S[k][3]) }); hlBox(g, d, [S[k][1]], 38, q);
+    const g = gOf(S[k][0]); al(q); KemOrg.draw(L, g, cx, y + 220, { mode: 'szerkezeti', bl: 72, s: 38, part: partFn(S[k][3]), hl: [S[k][1]] });
     al(q); L.tx(lab('összegzés ' + (k + 1)), cx, y + 400, { s: 30, f: F.D, w: 700, a: 'center', b: 'middle', c: INK, k: 'összegzés ' + (k + 1), max: w - 40 });
   }
 }
