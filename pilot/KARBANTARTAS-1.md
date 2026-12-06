@@ -373,9 +373,9 @@ dokumentációs megjegyzés végén rövid változásnapló. A blokkokat szkript
 `/* ── MODUL VÉGE` sor végéig, leckénként pontosan egy blokkot). Minden új képesség új opció: a régi hívás ugyanazt
 a képet adja. A `shared/`-hez, a buildhez és a fontokhoz nem nyúltam.
 
-**A 14 közös kémialecke.** A BioPlot 14 kémialeckében is megvan, amelyeket a B rész szerkesztett; ezekben
-a csere a B után következik (lásd „Nyitva”). Addig ott a BioPlot v1.0 (md5 `c38b534d…`) marad – a v1.1 nélküle
-is visszafelé kompatibilis, ezért a két változat együttélése nem hiba.
+**A 14 közös kémialecke.** A BioPlot 14 kémialeckében is megvan (kemia-7-8: 04, 10, 11, 12, 14; kemia-9-10: 01,
+03, 04, 05, 08, 10, 13, 15, 16), amelyeket a B rész szerkesztett. Ezekben a cserét a B commitja (`7cd7f38`) után
+végeztem, az arról készült új alapképhez mérve.
 
 ### C1. BioPlot – log-tengely és a ⁻
 
@@ -386,9 +386,11 @@ fontkészlet óta – renderpróbával ellenőrizve). A hiba az volt, hogy a log
 **Megoldás:** `xa/ya.exp: true` → 10ⁿ alakú felirat (10⁻⁶ … 10³, valódi ⁻); ha nincs megadva, a modul akkor
 váltja 10ⁿ alakra az egész tengelyt, ha van rajta 10⁻⁴-nél kisebb osztás (eddig ott hibás volt a felirat, más
 képet ez nem érint); `exp: false`: soha. Új segédek: `BioPlot.sup(n)`, `BioPlot.pow10(v)`.
-**Döntés:** a meglévő leckék képe nem változik (a 37 lecke egyikében sincs ilyen tengely alapfelirattal). A
-15-mesz saját feliratát a 14-es körben cserélem (`fmt: v ≥ 1 ? fmt(v) : BioPlot.pow10(v)`). A „nincs ⁻ glif”
-mondat a SZERZODES 25. fejezetéből törölve.
+**Döntés:** a meglévő leckék képe nem változik (az 51 lecke egyikében sincs ilyen tengely alapfelirattal). A
+kemia-9-10/15-mesz saját, `qa: false`-os 10ⁿ-feliratciklusa törölve; a tengely
+`fmt: (v) => (v >= 1 ? fmt(v) : BioPlot.pow10(v))`-vel maga írja (az „1” marad „1”). Képváltozás: a 3. lépés
+8 képén a felirat Bricolage helyett JetBrains Mono (mint a lecke többi tengelyfelirata), és most a QA is
+ellenőrzi. A „nincs ⁻ glif” mondat a SZERZODES 25. fejezetéből törölve.
 
 ### C2. BioPlot – a tengelycím és a magas oszlop értéke
 
@@ -488,21 +490,34 @@ kép ott a korábbi képkockák „szerencséjéből” jött.
 
 - **Képek, determinisztikusan**, mint a B-ben (rögzített képkockaidő, minden lépés 0,5 / 1,5 mp-nél és
   nyugalomban, plusz minden `__qaStates` állapot; vászonterület x 0–1380). Alapkép: a HEAD fájljai.
-  91 lecke (a 14 kémialecke nélkül), **4075 képpár**.
+  91 lecke (a 14 kémialecke nélkül), **4075 képpár**; a 14 kémialecke külön, a B utáni állapothoz: **719 képpár**.
 - **Modulcsere után:** 4005 azonos, 70 eltérő – 67 TortMap-kép (19 lecke, C10) és 3 kép a 11-immunban (C4, `o.a`).
   A biológiai modulok minden más képe képpontra azonos.
+- **A 14 kémialecke:** 711 azonos, 8 eltérő – mind a 15-mesz 3. lépésének log-tengelye (C1). Megnéztem.
 - **Leckejavítások után** (04, 05, 07, 08, 10, 11): 04, 07, 10 képpontra azonos; 08: 2 kép < 1 px; 05: 18 kép
   (C6); 11: 3 kép (C4, a test is halványodik). Mindet megnéztem.
 - **Próbaoldal** (nem commitolt, a modulok új változatával): ionok a fehérjék mellett, testvérkromatidák,
   kicserélt szakasz elforgatva, fibroblaszt / eritroblaszt / morph, profil (elforgatva is), szaporodás réteg,
   10ⁿ tengely, oszlopérték belül, lánc szétszórt helyről, `small`, `endLabel`, `align fit`; `BioPop.hash` =
   `U.hash` (7 bemenet), régi `rng` változatlan, `ensemble` régi/kevert seed – 0 eltérés, 0 JS-hiba.
-- **QA** a repóban, mind a 91 leckén (`--at 1.5,settle --back --review 3 --states --det`): QA_EREDMENY_C.
-- **Modul-md5:** MD5_C.
+- **QA** a repóban, mind a 105 leckén (`--at 1.5,settle --back --review 3 --states --det`): **105/105 „✓ nincs hiba”**.
+  Négy- és hármas párhuzamos futásban négy lecke jelzett; egyenként újrafuttatva:
+  - biologia-9-10/03-dns-feherje és 08-ket-gen: valós idejű (t = 1,5 mp) áttűnési kép, terhelés alatt – egyedül hibátlan
+    (a 08 a régi fájllal is ugyanazt az áttűnést mutatja, csak más pillanatban).
+  - tortenelem-7-8/05-diktaturak, „norilszk” állapot: **a TortMap-változás következménye** – a sarkkör-címke a kijelölt
+    tábor kártyája alá került (a régi kódnál a memória véletlenül máshová tette). Javítva: a kártya helye a címkézés
+    előtt számolódik, és `avoid`-ként átadja (2 állapotkép változott, jó irányba).
+  - tortenelem-5-6/16-eger, 6. lépés: **régi hiba** (a HEAD-fájllal is jelez) – a nap-kiírás pillje a bal szélen
+    eltakarta az „óra” tengelyfeliratot. Javítva: a pill nem megy a tengely bal széle elé (2 kép).
+  - A 14 kémialecke mind hibátlan.
+- **Modul-md5:** minden másolat azonos – BioPlot `8cfac999…` ×51, TortMap `4d4f8d20…` ×52, BioBody `f1f782eb…` ×9,
+  BioCell `97c8eb7d…` ×8, BioFlow `f606f2a8…` ×8, BioPop `72bb25ff…` ×8, BioProt `e2a8124f…` ×5, BioGene `4a64b9e8…` ×5,
+  BioDNS `2a23b147…` ×4.
 
 ### Nyitva
 
-- **14 kémialecke** (kemia-7-8: 04, 10, 11, 12, 14; kemia-9-10: 01, 03, 04, 05, 08, 10, 13, 15, 16): a BioPlot v1.1
-  cseréje és a 15-mesz saját 10ⁿ-feliratának kiváltása a B rész után, új alapképpel, ugyanilyen képpróbával.
 - A 07-egy-betu saját oszlopai, a 12-ciklus saját petefészke és a 13-szinapszis saját ionjai maradtak (C2, C6,
   C8): mind működik, az átírás csak képváltozást hozna.
+- A `TortMap.labels` determinisztikus változata nem „emlékszik”: kameramozgás közben egy címke küszöbhelyzetben
+  irányt válthat (a régi memória ezt csillapította). A képeken nem láttam zavaró ugrást; ha egy leckében mégis,
+  ott `sticky: true` – állóképes (review-) képhez nem ajánlott.

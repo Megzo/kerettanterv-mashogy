@@ -310,7 +310,7 @@
    Átvéve bájtra azonosan: BioPlot és BioProt a biologia-9-10/01-enzim-ből, BioCell a biologia-9-10/02-elet-eredete-ből
    (a 11-immun példányával azonos blokkok).
    ══════════════════════════════════════════════════════════════════════════════════════════ */
-/* ── MODUL: Grafikon (BioPlot) · forrás: biologia-7-8/07-populacio, 2026-11-23 ──
+/* ── MODUL: Grafikon (BioPlot) · forrás: biologia-7-8/07-populacio, 2026-11-23 · v1.1 · karbantartás 2026-12-06 ──
    Idősor, fázistér, oszlopdiagram, hisztogram, szórásdiagram háttérmezőkkel (Whittaker),
    S-görbe, húzható pont; lineáris vagy logaritmikus tengely, magyar számformátum.
    Csak a Lesson motorra épül (L.ctx, L.tx, L.measure, L.fonts, L.pointer, Lesson.U.fmt); minden
@@ -324,6 +324,9 @@
           name: {s, k},             // tengelynév (x: a tengely jobb vége alatt; y: a tengely fölött, vízszintesen)
           ticks: [..] | n,          // osztások: tömb vagy közelítő darabszám (alap 6; 1–2–5 lépcső)
           fmt(v) → szöveg,          // osztásfelirat (alap: magyar szám, a lépésköznek megfelelő tizedessel)
+          exp: true | false,        // (v1.1) log-tengelyen a felirat 10ⁿ alakú: 10⁻⁶ … 10³ (valódi ⁻, felső index);
+                                    //   alap (nincs megadva): ha van 10⁻⁴-nél kisebb osztás (az egész tengelyen –
+                                    //   ott a tizedes alak „0,0000”-ra kerekedett); false: soha
           labels: true},            // false → nincs osztásfelirat
      ya: {…ugyanígy},
      bg: [{poly: [[x, y]…], col, name: {s, k}, at: [x, y]}]   // háttérmezők adatkoordinátában (Whittaker)
@@ -335,7 +338,9 @@
    pl.line(pts, {col, w = 4, a, dash, from, upto (x-értékig, interpolálva), fill (szín a görbe alatt), base,
                  head (nyílhegy a végén), dots (r: kör az adatpontokon), clip = true}) → az utolsó pont [px, py] | null
    pl.bars(vals, {x0 = 0, dx = 1, bw = .8 (oszlopszélesség dx-ben), col | cols: [], a, base = 0,
-                  labels: [{s, k}] (az oszlop alatt), values: false (érték fölötte), fmt, s = 22}) → [{x, y, w, h}]
+                  labels: [{s, k}] (az oszlop alatt), values: false (érték fölötte), fmt, s = 22,
+                  vin: 'auto' | true | false (v1.1: az érték az oszlop tetején BELÜL – 'auto': csak ha fölötte
+                  az y-tengely nevébe ütközne; a betűszín az oszlop színéhez igazodik)}) → [{x, y, w, h}]
    pl.hist(vals, {min, max, n}, o) → [db…]  – hisztogram (a pl.bars-szal; o.norm: arány darab helyett)
    pl.point(x, y, {r = 8, col, fill, ring = true, a, label: {s, k}, side: 'right' | 'left' | 'above' | 'below',
                    s = 24, w = 700, lc (a felirat színe)}) → [px, py]
@@ -350,6 +355,13 @@
         set(x, y)-t hívja adatkoordinátában (a dobozra vágva). Visszaad: true, amíg húzzák.
    BioPlot.ticks(min, max, n = 6) → 1–2–5 lépcsős osztások · BioPlot.logTicks(min, max) → tízhatványok
    BioPlot.fmt(v, step) → magyar szám a lépésközhöz illő tizedesjeggyel
+   BioPlot.sup(n) → '⁻³' (felső indexes egész, valódi ⁻) · BioPlot.pow10(v) → '10⁻³' (v kerekített tízes kitevője)
+   pl.nameBox('x' | 'y') → {x, y, w, h} | null   a tengelynév doboza (pl. saját oszlopfelirat ütközésvizsgálatához)
+   v1.1 (karbantartás 2026-12-06): xa/ya.exp (10ⁿ osztásfelirat log-tengelyen). A hiba valójában az volt, hogy a
+       log-tengely 10⁻⁴ alatti osztásai „0,0000”-ként jelentek meg; a JetBrains Mono a ⁻-t rajzolja (a fontkészlet
+       math-részhalmazában megvan, U+207B – a „nincs ⁻ glif” megjegyzés tévedés volt); BioPlot.sup /
+       pow10; pl.bars vin ('auto' alap: a tengelynévbe ütköző érték az oszlopba kerül – ütközés nélkül a kép
+       változatlan); pl.nameBox. A régi hívások képe változatlan.
    ──────────────────────────────────────────────────────────────────────────────────────────── */
 const BioPlot = (() => {
   'use strict';
@@ -365,6 +377,10 @@ const BioPlot = (() => {
   }
   function logTicks(min, max) { const out = []; for (let e = Math.ceil(Math.log10(min) - 1e-9); e <= Math.floor(Math.log10(max) + 1e-9); e++) out.push(Math.pow(10, e)); return out; }
   function fmt(v, step) { const d = step >= 1 || !step ? 0 : Math.min(4, Math.ceil(-Math.log10(step) - 1e-9)); return hfmt(v, d); }
+  const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const sup = (n) => (n < 0 ? '⁻' : '') + String(Math.abs(Math.round(n))).split('').map((d) => SUPD[+d]).join('');
+  const pow10 = (v) => '10' + sup(Math.round(Math.log10(v)));
+  const lum = (h) => { if (typeof h !== 'string' || !/^#[0-9a-f]{6}$/i.test(h)) return 1; const n = parseInt(h.slice(1), 16); return (.299 * (n >> 16 & 255) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
 
   function create(L, o) {
     const pl = { L };
@@ -383,11 +399,17 @@ const BioPlot = (() => {
     pl.inv = (px, py) => [isc(XA, (px - B.x) / B.w), isc(YA, (B.y + B.h - py) / B.h)];
     pl.inside = (px, py) => px >= B.x && px <= B.x + B.w && py >= B.y && py <= B.y + B.h;
     const tk = (a) => Array.isArray(a.ticks) ? a.ticks : a.log ? logTicks(a.min, a.max) : ticks(a.min, a.max, a.ticks || 6);
-    const lab = (a, v, t) => a.fmt ? a.fmt(v) : a.log ? fmt(v, v) : fmt(v, t.step || (t.length > 1 ? Math.abs(t[1] - t[0]) : 1));
+    const lab = (a, v, t) => a.fmt ? a.fmt(v) : a.log ? (a.exp || (a.exp == null && t.some((u) => u > 0 && u < 1e-4)) ? pow10(v) : fmt(v, v)) : fmt(v, t.step || (t.length > 1 ? Math.abs(t[1] - t[0]) : 1));
+    let axS = 22, axNames = true;   // a legutóbbi axes() betűmérete és names-kapcsolója (a tengelynév dobozához)
+    pl.nameBox = (w) => {
+      const s = axS, A = w === 'x' ? XA : YA; if (!A.name) return null;
+      const m = L.measure(A.name.s, { s, w: 600 }), mw = A.name.max ? Math.min(m.w, A.name.max) : m.w;
+      return w === 'x' ? { x: B.x + B.w + 4 - mw, y: B.y + B.h + 14 + s * 1.25, w: mw, h: s * 1.2 } : { x: B.x + 14, y: B.y - 18 - s * .95, w: mw, h: s * 1.2 };
+    };
     function clip(c) { c.beginPath(); c.rect(B.x - 2, B.y - 2, B.w + 4, B.h + 4); c.clip(); }
 
     pl.axes = (q = {}) => {
-      const c = L.ctx, F = L.fonts, s = q.s || 22, col = q.col || COL.ink, a = q.a == null ? 1 : q.a;
+      const c = L.ctx, F = L.fonts, s = q.s || 22, col = q.col || COL.ink, a = q.a == null ? 1 : q.a; axS = s; axNames = q.names !== false;
       c.save(); c.globalAlpha *= a; c.lineCap = 'butt'; c.setLineDash([]);
       const tx = tk(XA), ty = tk(YA);
       if (q.grid !== false) {
@@ -470,8 +492,18 @@ const BioPlot = (() => {
         const xa = pl.X(x0 + i * dx + dx * (1 - bw) / 2), xb = pl.X(x0 + i * dx + dx * (1 + bw) / 2);
         const ya = pl.Y(clamp(v, YA.min, YA.max)), yb = pl.Y(clamp(base, YA.min, YA.max));
         const r = { x: xa, y: Math.min(ya, yb), w: xb - xa, h: Math.abs(yb - ya) }; out.push(r);
-        c.fillStyle = (q.cols && q.cols[i]) || q.col || COL.red; c.fillRect(r.x, r.y, r.w, r.h);
-        if (q.values && v != null) L.tx(q.fmt ? q.fmt(v) : hfmt(v, 0), (xa + xb) / 2, r.y - 8, { f: F.M, s, w: 600, a: 'center', c: COL.ink });
+        const bc = (q.cols && q.cols[i]) || q.col || COL.red;
+        c.fillStyle = bc; c.fillRect(r.x, r.y, r.w, r.h);
+        if (q.values && v != null) {
+          const t = q.fmt ? q.fmt(v) : hfmt(v, 0), cx = (xa + xb) / 2;
+          let inn = q.vin === true && r.h >= s + 14;
+          if (q.vin == null || q.vin === 'auto') {   // ütközne-e a fölötte álló érték az y-tengely nevével?
+            const nb = axNames && v >= base && r.h >= s + 14 ? pl.nameBox('y') : null;
+            if (nb) { const tw = L.measure(t, { f: F.M, s, w: 600 }).w, y1 = r.y - 8, y0 = y1 - s * .8; inn = cx - tw / 2 < nb.x + nb.w + 6 && cx + tw / 2 > nb.x - 6 && y0 < nb.y + nb.h && y1 > nb.y; }
+          }
+          if (inn) L.tx(t, cx, r.y + 8 + s * .8, { f: F.M, s, w: 600, a: 'center', c: lum(bc) < .5 ? '#fffaf1' : COL.ink });
+          else L.tx(t, cx, r.y - 8, { f: F.M, s, w: 600, a: 'center', c: COL.ink });
+        }
         if (q.labels && q.labels[i]) L.tx(q.labels[i].s, (xa + xb) / 2, B.y + B.h + 12, { s, w: 600, a: 'center', b: 'top', c: COL.ink, k: q.labels[i].k, max: (xb - xa) + dx * (1 - bw) * B.w / (XA.max - XA.min) - 6 });
       });
       c.restore(); return out;
@@ -537,10 +569,10 @@ const BioPlot = (() => {
     };
     return pl;
   }
-  return { create, ticks, logTicks, fmt };
+  return { create, ticks, logTicks, fmt, sup, pow10 };
 })();
 /* ── MODUL VÉGE ── */
-/* ── MODUL: Fehérje (BioProt) · forrás: biologia-9-10/01-enzim, 2026-12-04 ──
+/* ── MODUL: Fehérje (BioProt) · forrás: biologia-9-10/01-enzim, 2026-12-04 · v1.1 · karbantartás 2026-12-06 ──
    Aminosavlánc, feltekeredés a négy szerkezeti szinten, kötőhelyek alak-kóddal (komplementer illeszkedés),
    dokkolás (indukált illeszkedés), denaturáció, polimer. Csak a Lesson motorra épül (L.ctx, L.tx, L.fonts,
    Lesson.U); minden felirat L.tx-szel megy, {s, k} párként (QA, review mód). Véletlen csak seedből (Lesson.U.rng),
@@ -584,18 +616,37 @@ const BioPlot = (() => {
                                         //   gyűrű a kötőhely körül), o.fill, o.inner (a lánc halványan a felszín alatt, alap
                                         //   igen), o.open (csatorna 0..1), o.phase (pumpa 0..1), o.sticky (hemoglobin 0..1),
                                         //   o.membrane (alap: igen, ha az alaknak van). sh.d > 0 → denaturált rajz (unfold).
+                                        //   (v1.1) KIS MÉRETHEZ (polc, ikon; s ≲ 50): o.relief – a kötőhely-kód domborzatának
+                                        //   szorzója (alap 1; 2–2,5 kis méretben is olvasható dudor/mélyedés, a ligandumnak
+                                        //   ugyanazt add), o.lw – a körvonal px-ben (alap 3, antitestnél 6; kis méretben 1,5–2).
+                                        //   BioProt.small(s) → {relief, lw} ajánlott érték az s-hez (s ≥ 80: a régi alap).
    BioProt.drawLigand(L, lg, x, y, ang, o)   // ligandum; (x, y) a zseb szájának közepe dokkolt helyzetben, ang a befelé
-                                        //   mutató irány (rad); o.s, o.a, o.dy (kifelé tolás egységben)
+                                        //   mutató irány (rad); o.s, o.a, o.dy (kifelé tolás egységben), o.relief, o.lw (v1.1)
    BioProt.dock(L, sh, lg, p, o)        // p 0..1: közeledés (0–0,5) → illeszkedés (0,5–0,7, indukált illeszkedés) →
                                         //   enzimnél átalakulás és termék-szétválás (0,7–1; o.products: [lg, lg]);
                                         //   receptor/antitestnél kötve marad; ha fit < o.min (alap 0,8): lepattan.
                                         //   o.x, o.y, o.s, o.rot, o.site (index), o.from (indulási táv egységben, alap 1,6),
                                         //   o.away (a termékek távolodása, alap 0,9·from), o.spread (oldalra szóródás, alap 0,8).
-                                        //   → {f, ok, ind, lig: [x, y], prods: [[x, y]…], mouth: [x, y], pocket: [x, y]}
+                                        //   o.a (v1.1: a ligandumra és a termékekre is hat – eddig csak az alakra),
+                                        //   o.la (v1.1: a ligandum + termékek külön alfa-szorzója, alap 1),
+                                        //   o.draw: false (v1.1: csak számol, nem rajzol – a helyek rajzolás előtt kérdezhetők),
+                                        //   o.relief, o.lw (v1.1, az alakra és a ligandumra is)
+                                        //   → {f, ok, ind, off (a ligandum távolsága a zsebtől, egységben), lig: [x, y],
+                                        //   prods: [[x, y]…], mouth: [x, y], pocket: [x, y], out: [ux, uy] (kifelé mutató irány)}
    BioProt.denature(sh, d) → sh         // másolat d 0..1 denaturációval: a gombolyag kitekeredik, a zseb eltűnik (fit → 0)
    BioProt.polymer(L, shs, p, o)        // azonos alakok láncba állása (07: HbS): o.x, o.y, o.s, o.axis (szög), o.gap
                                         //   (egységben, alap 2,1); p 0..1 a lánc hossza (az utolsó beúszik)
+                                        //   (v1.1) o.from: [[x, y, rot]…] – az alakok szétszórt kiinduló helye (px, rad): p 0..1
+                                        //   alatt mind a saját láncbeli helyére úszik (forogva); az i. alak haladása
+                                        //   smooth(p · o.rate − i · o.stagger) (alap stagger .08, rate 1 + (N − 1) · stagger:
+                                        //   p = 1-nél mind a helyén). → [[x, y, rot]…] az alakok pillanatnyi helye (o.from
+                                        //   nélkül is), o.draw: false → csak számol
    BioProt.membrane(L, x0, x1, y, o)    // foszfolipid kettősréteg vízszintes sávja (o.h vastagság px, o.a)
+   v1.1 (karbantartás 2026-12-06): polymer o.from/stagger/rate + visszaadott helyek (07-egy-betu: saját
+   szétszórt → lánc átmenet); drawShape/drawLigand/dock o.relief, o.lw + BioProt.small(s) (11-immun, 13-szinapszis:
+   polcméretben a kód nem látszott, saját „csésze” rajz); dock o.draw: false (11-immun: üres vágóterülettel
+   kérdezte le a helyet) és az o.a a ligandumra is hat, o.la (11-immun 5. lépés: a BCR beúszott, az antigén-darab
+   nem). Az o.a-javítás csak azt a hívást érinti, amely o.a < 1-et ad a dock-nak.
    ──────────────────────────────────────────────────────────────────────────────────────────── */
 const BioProt = (() => {
   'use strict';
@@ -780,23 +831,23 @@ const BioProt = (() => {
     const sv = (j) => (bit(code, clamp(j, 0, 5)) ? 1 : -1);
     return lerp(sv(j0), sv(j0 + 1), sm((f - 0.3) / 0.4));
   }
-  function pocketPath(code, ind, dS, hw = HW) {
-    const out = [], D = DEP * dS * hw / HW, A = AMP * dS * hw / HW, lip = ind * 0.3 * hw;
+  function pocketPath(code, ind, dS, hw = HW, rf = 1) {
+    const out = [], D = DEP * dS * hw / HW, A = AMP * rf * dS * hw / HW, lip = ind * 0.3 * hw;
     out.push([-hw - 0.03 + lip, -0.03 - ind * 0.05]); out.push([-hw, D * 0.3]);
     for (let i = 0; i <= 30; i++) { const x = -1 + 2 * i / 30; out.push([x * hw * 0.96, D - A * prof(code, x)]); }
     out.push([hw, D * 0.3]); out.push([hw + 0.03 - lip, -0.03 - ind * 0.05]);
     return out;
   }
-  function ligPath(code, sc = 1, hw = HW) {   // dokkolt helyzetben az alja a zseb aljára simul (komplementer kódnál)
-    const w = hw * 0.88, D = DEP * hw / HW, A = AMP * hw / HW, T = 0.4 * hw / HW * sc, out = [];
+  function ligPath(code, sc = 1, hw = HW, rf = 1) {   // dokkolt helyzetben az alja a zseb aljára simul (komplementer kódnál)
+    const w = hw * 0.88, D = DEP * hw / HW, A = AMP * rf * hw / HW, T = 0.4 * hw / HW * sc, out = [];
     for (let i = 0; i <= 12; i++) { const a = Math.PI + i / 12 * Math.PI; out.push([Math.cos(a) * w, -T * 0.45 + Math.sin(a) * T * 0.6]); }
     out.push([w, D * 0.4]);
     for (let i = 30; i >= 0; i--) { const x = -1 + 2 * i / 30, xf = x * w / (hw * 0.96); out.push([x * w, D + A * prof(code, xf)]); }
     out.push([-w, D * 0.4]);
     return out;
   }
-  function restGap(site, lig) {   // nem illő ligandum: ennyivel marad kint (egységben, a zseb méretéhez)
-    let g = 0; for (let i = 0; i <= 40; i++) { const x = -0.9 + 1.8 * i / 40; g = Math.max(g, AMP * (prof(lig, x) + prof(site, x))); }
+  function restGap(site, lig, rf = 1) {   // nem illő ligandum: ennyivel marad kint (egységben, a zseb méretéhez)
+    let g = 0; for (let i = 0; i <= 40; i++) { const x = -0.9 + 1.8 * i / 40; g = Math.max(g, AMP * rf * (prof(lig, x) + prof(site, x))); }
     return g + 0.02;
   }
   const codeOf = (x) => (typeof x === 'number' ? x : x && x.code != null ? x.code : x && x.sites ? x.sites[0].code : 0);
@@ -817,7 +868,7 @@ const BioProt = (() => {
     c.closePath();
   }
   // körvonal a sugárfüggvényből, a phi irányú zsebbel (egységben)
-  function outline(R, phi, code, ind, dS, hw = HW) {
+  function outline(R, phi, code, ind, dS, hw = HW, rf = 1) {
     const Rm0 = Rat(R, phi), w = Math.asin(clamp(hw / Math.max(hw * 1.1, Rm0), 0, 0.95)), out = [];
     const st = TAU / 90, ca = Rat(R, phi - w), cb = Rat(R, phi + w), Rm = (ca + cb) / 2 * Math.cos(w), SH = 0.45;
     for (let th = phi + w; th <= phi + TAU - w + 1e-9; th += st) {
@@ -827,7 +878,7 @@ const BioProt = (() => {
       out.push([Math.cos(th) * rr, Math.sin(th) * rr]);
     }
     const ux = Math.cos(phi), uy = Math.sin(phi), tx = -uy, ty = ux, M = [ux * Rm, uy * Rm];
-    for (const q of pocketPath(code, ind, dS, hw)) out.push([M[0] + tx * q[0] - ux * q[1], M[1] + ty * q[0] - uy * q[1]]);
+    for (const q of pocketPath(code, ind, dS, hw, rf)) out.push([M[0] + tx * q[0] - ux * q[1], M[1] + ty * q[0] - uy * q[1]]);
     out.M = M; out.phi = phi; return out;
   }
   function membrane(L, x0, x1, y, o = {}) {
@@ -944,13 +995,14 @@ const BioProt = (() => {
   const xf = (x, y, s, rot) => (p) => [x + (p[0] * Math.cos(rot) - p[1] * Math.sin(rot)) * s, y + (p[0] * Math.sin(rot) + p[1] * Math.cos(rot)) * s];
   function fillPoly(c, P, fill, lw = 3, bd = INK) { smoothPathOpen(c, P); c.fillStyle = fill; c.fill(); c.strokeStyle = bd; c.lineWidth = lw; c.stroke(); }
   function smoothPathOpen(c, P) { c.beginPath(); P.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); }
-  function armPoly(len, aw, code, ind, dS) {   // kar (antitest): alap (0,0), csúcs (0,−len), a csúcson zseb
+  function armPoly(len, aw, code, ind, dS, rf = 1) {   // kar (antitest): alap (0,0), csúcs (0,−len), a csúcson zseb
     const out = [[-aw, 0], [-aw, -len]];
-    for (const q of pocketPath(code, ind, dS, aw * 0.8)) out.push([q[0], -len + q[1]]);
+    for (const q of pocketPath(code, ind, dS, aw * 0.8, rf)) out.push([q[0], -len + q[1]]);
     out.push([aw, -len]); out.push([aw, 0]); return out;
   }
   function drawShape(L, sh, x, y, o = {}) {
     const c = L.ctx, s = o.s || 100, rot = o.rot || 0, T = xf(x, y, s, rot), ind = clamp(o.induced || 0), d = sh.d || 0, dS = 1 - sm(d);
+    const rf = o.relief || 1, lw = o.lw || 3;
     c.save(); c.globalAlpha *= o.a == null ? 1 : o.a; c.lineJoin = 'round'; c.lineCap = 'round'; c.setLineDash([]);
     if (sh.hasMem && o.membrane !== false) {
       const my = T([0, sh.mem]); membrane(L, x - s * (o.memW || 1.9), x + s * (o.memW || 1.9), my[1], { h: s * 0.55 });
@@ -958,30 +1010,30 @@ const BioProt = (() => {
     const site0 = sh.sites[0];
     if (sh.kind === 'enzim') {
       const P0 = d > 0 ? unfold(sh.ch, d) : fold(sh.ch, 2 / 3), P = P0.map((p) => [p[0] - sh.cx, p[1] - sh.cy]); P.n = P0.n; P.sub = P0.sub; P.sa = P0.sa; P.cen = P0.cen;
-      const R = enzR(P, sh, sh.k), ol = outline(R, sh.phi, site0.code, ind, dS);
+      const R = enzR(P, sh, sh.k), ol = outline(R, sh.phi, site0.code, ind, dS, HW, rf);
       const W = ol.map(T), aBlob = 1 - sm(d * 1.5);
       if (aBlob > 0.003) {
         c.save(); c.globalAlpha *= aBlob; smoothPathOpen(c, W); c.fillStyle = o.fill || '#ecd3b4'; c.fill();
         if (o.inner !== false) { c.save(); c.clip(); c.globalAlpha *= 0.28; draw(L, sh.ch, P, x, y, { mode: 'szalag', sp: s * sh.k, rot }); c.restore(); }
-        smoothPathOpen(c, W); c.strokeStyle = INK; c.lineWidth = 3; c.stroke(); c.restore();
+        smoothPathOpen(c, W); c.strokeStyle = INK; c.lineWidth = lw; c.stroke(); c.restore();
       }
       if (d > 0.003) draw(L, sh.ch, P, x, y, { mode: 'gyongy', sp: s * sh.k, r: Math.max(3, s * sh.k * 0.36), rot, a: sm(d * 2.2) });
     } else if (sh.kind === 'receptor' || sh.kind === 'pumpa') {
       let ol;
-      if (sh.kind === 'pumpa') { const ph = clamp(o.phase || 0), up = ph < 0.5, phi = up ? -Math.PI / 2 : Math.PI / 2, op = Math.abs(Math.cos(ph * TAU)); ol = outline(sh.R, phi, site0.code, 1 - op, dS, HW * 0.85); }
-      else ol = outline(sh.R, sh.phi, site0.code, ind, dS, HW * 0.85);
-      fillPoly(c, ol.map(T), o.fill || '#c8d7e6');
+      if (sh.kind === 'pumpa') { const ph = clamp(o.phase || 0), up = ph < 0.5, phi = up ? -Math.PI / 2 : Math.PI / 2, op = Math.abs(Math.cos(ph * TAU)); ol = outline(sh.R, phi, site0.code, 1 - op, dS, HW * 0.85, rf); }
+      else ol = outline(sh.R, sh.phi, site0.code, ind, dS, HW * 0.85, rf);
+      fillPoly(c, ol.map(T), o.fill || '#c8d7e6', lw);
     } else if (sh.kind === 'antitest' || sh.kind === 'bcr') {
       const polys = [], stem = [[-0.17, 0.05], [0.17, 0.05], [0.17, 1.15], [-0.17, 1.15]].map(T); polys.push(stem);
-      for (const A of sh.arms) { const ar = armPoly(0.95, 0.17, site0.code, ind, dS), ca = Math.cos(A.a + Math.PI / 2), sa = Math.sin(A.a + Math.PI / 2); polys.push(ar.map((q) => T([q[0] * ca - q[1] * sa, q[0] * sa + q[1] * ca]))); }
-      c.lineWidth = 6; c.strokeStyle = INK; for (const P of polys) { smoothPathOpen(c, P); c.stroke(); }
+      for (const A of sh.arms) { const ar = armPoly(0.95, 0.17, site0.code, ind, dS, rf), ca = Math.cos(A.a + Math.PI / 2), sa = Math.sin(A.a + Math.PI / 2); polys.push(ar.map((q) => T([q[0] * ca - q[1] * sa, q[0] * sa + q[1] * ca]))); }
+      c.lineWidth = o.lw ? o.lw * 2 : 6; c.strokeStyle = INK; for (const P of polys) { smoothPathOpen(c, P); c.stroke(); }
       for (const P of polys) { smoothPathOpen(c, P); c.fillStyle = o.fill || '#cfe3d6'; c.fill(); }
-      if (sh.kind === 'bcr') { const a = T([0, 1.15]), b = T([0, 1.75]); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.strokeStyle = INK; c.lineWidth = 6; c.stroke(); }
+      if (sh.kind === 'bcr') { const a = T([0, 1.15]), b = T([0, 1.75]); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.strokeStyle = INK; c.lineWidth = o.lw ? o.lw * 2 : 6; c.stroke(); }
     } else if (sh.kind === 'csatorna') {
       const g = lerp(0.06, 0.3, clamp(o.open == null ? 1 : o.open));
-      for (const sg of [-1, 1]) { const P = [[sg * g, -0.95], [sg * 0.75, -0.85], [sg * 0.8, 0.85], [sg * g, 0.95], [sg * (g + 0.06), 0]].map(T); smoothPath(c, P, true); c.fillStyle = o.fill || '#c8d7e6'; c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke(); }
+      for (const sg of [-1, 1]) { const P = [[sg * g, -0.95], [sg * 0.75, -0.85], [sg * 0.8, 0.85], [sg * g, 0.95], [sg * (g + 0.06), 0]].map(T); smoothPath(c, P, true); c.fillStyle = o.fill || '#c8d7e6'; c.fill(); c.strokeStyle = INK; c.lineWidth = lw; c.stroke(); }
     } else if (sh.kind === 'hemoglobin') {
-      for (const u of sh.subs) { const P = []; for (let a = 0; a < NA; a += 2) { const th = a / NA * TAU; P.push(T([u.x + Math.cos(th) * u.R[a], u.y + Math.sin(th) * u.R[a]])); } smoothPath(c, P, true); c.fillStyle = u.beta ? '#e2bccb' : '#ecc4b4'; c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke(); }
+      for (const u of sh.subs) { const P = []; for (let a = 0; a < NA; a += 2) { const th = a / NA * TAU; P.push(T([u.x + Math.cos(th) * u.R[a], u.y + Math.sin(th) * u.R[a]])); } smoothPath(c, P, true); c.fillStyle = u.beta ? '#e2bccb' : '#ecc4b4'; c.fill(); c.strokeStyle = INK; c.lineWidth = lw; c.stroke(); }
       if (o.sticky) { const p = T([0.92, -0.48]); c.save(); c.globalAlpha *= clamp(o.sticky); c.beginPath(); c.ellipse(p[0], p[1], s * 0.1, s * 0.16, rot, 0, TAU); c.fillStyle = '#c8401c'; c.fill(); c.restore(); }
     }
     if (o.hl) for (const si of sh.sites) { const p = T([si.x, si.y]); c.save(); c.setLineDash([8, 6]); c.strokeStyle = RED; c.lineWidth = 3.5; c.beginPath(); c.arc(p[0], p[1], s * (si.hw || HW) * 1.35, 0, TAU); c.stroke(); c.restore(); }
@@ -990,10 +1042,10 @@ const BioProt = (() => {
   }
   function drawLigand(L, lg, x, y, ang, o = {}) {
     const c = L.ctx, s = o.s || 100, hw = o.hw || HW, dy = o.dy || 0, rot = ang - Math.PI / 2;
-    const P = ligPath(lg.code, lg.w || 1, hw).map((q) => [q[0], q[1] - dy]);
+    const P = ligPath(lg.code, lg.w || 1, hw, o.relief || 1).map((q) => [q[0], q[1] - dy]);
     c.save(); c.globalAlpha *= o.a == null ? 1 : o.a; c.lineJoin = 'round';
     c.translate(x, y); c.rotate(rot); c.scale(s, s); if (o.sc) c.scale(o.sc, o.sc);
-    smoothPathOpen(c, P); c.fillStyle = lg.col; c.fill(); c.lineWidth = 3 / s / (o.sc || 1); c.strokeStyle = lg.bd; c.stroke();
+    smoothPathOpen(c, P); c.fillStyle = lg.col; c.fill(); c.lineWidth = (o.lw || 3) / s / (o.sc || 1); c.strokeStyle = lg.bd; c.stroke();
     c.restore();
   }
   function dock(L, sh, lg, p, o = {}) {
@@ -1007,37 +1059,50 @@ const BioProt = (() => {
       ind = p < 0.5 ? 0 : p < 0.7 ? sm((p - 0.5) / 0.2) : enz ? 1 - sm((p - 0.78) / 0.22) : 1;
       q = enz && p > 0.7 ? sm((p - 0.7) / 0.3) : 0;
     } else {
-      const rest = restGap(si.code, lg.code) * hw / HW;
+      const rest = restGap(si.code, lg.code, o.relief || 1) * hw / HW;
       if (p < 0.5) off = lerp(far, rest, Lesson.U.out(p / 0.5)); else if (p < 0.62) { off = rest; wob = Math.sin((p - 0.5) / 0.12 * Math.PI * 2) * 0.08; } else off = lerp(rest, far, sm((p - 0.62) / 0.38));
     }
-    drawShape(L, sh, o.x || 0, o.y || 0, Object.assign({}, o, { induced: ind }));
+    const draw = o.draw !== false, A = (o.a == null ? 1 : o.a) * (o.la == null ? 1 : o.la);
+    if (draw) drawShape(L, sh, o.x || 0, o.y || 0, Object.assign({}, o, { induced: ind }));
     const lx = M[0] + ux * off * s, ly = M[1] + uy * off * s, la = 1 - sm((q - 0.05) / 0.25);
-    if (la > 0.003) drawLigand(L, lg, lx, ly, ang + Math.PI + wob, { s, hw, a: la });
+    if (draw && la > 0.003) drawLigand(L, lg, lx, ly, ang + Math.PI + wob, { s, hw, a: la * A, relief: o.relief, lw: o.lw });
     const prods = [];
     if (enz && q > 0 && o.products) {
       const nP = o.products.length;
       o.products.forEach((pl, j) => {
         const side = nP === 1 ? 0 : (j / (nP - 1) - 0.5) * 2, tx = -uy, ty = ux;
         const dist = q * (o.away == null ? far * 0.9 : o.away), spread = o.spread == null ? 0.8 : o.spread, px = M[0] + (ux * (dist + 0.2) + tx * side * q * spread) * s, py = M[1] + (uy * (dist + 0.2) + ty * side * q * spread) * s;
-        drawLigand(L, pl, px, py, ang + Math.PI + side * q * 0.6, { s, hw, sc: 0.62, a: sm((q - 0.05) / 0.25) });
+        if (draw) drawLigand(L, pl, px, py, ang + Math.PI + side * q * 0.6, { s, hw, sc: 0.62, a: sm((q - 0.05) / 0.25) * A, relief: o.relief, lw: o.lw });
         prods.push([px, py]);
       });
     }
     const D = DEP * hw / HW;
-    return { f, ok, ind, lig: [lx - ux * D * 0.3 * s, ly - uy * D * 0.3 * s], prods, mouth: M, pocket: [M[0] - ux * D * 0.6 * s, M[1] - uy * D * 0.6 * s], out: [ux, uy] };
+    return { f, ok, ind, off, lig: [lx - ux * D * 0.3 * s, ly - uy * D * 0.3 * s], prods, mouth: M, pocket: [M[0] - ux * D * 0.6 * s, M[1] - uy * D * 0.6 * s], out: [ux, uy] };
   }
   function polymer(L, shs, p, o = {}) {
-    const s = o.s || 60, ax = o.axis || 0, gap = (o.gap || 2.1) * s, N = shs.length;
+    const s = o.s || 60, ax = o.axis || 0, gap = (o.gap || 2.1) * s, N = shs.length, out = [], draw = o.draw !== false;
+    const slot = (i) => [(o.x || 0) + Math.cos(ax) * (i * gap), (o.y || 0) + Math.sin(ax) * (i * gap), (o.rot || 0) + (i % 2 ? Math.PI : 0)];
+    if (o.from) {   // szétszórt helyekről a láncba
+      const stg = o.stagger == null ? 0.08 : o.stagger, rate = o.rate == null ? 1 + (N - 1) * stg : o.rate;
+      for (let i = 0; i < N; i++) {
+        const f = o.from[i] || slot(i), q = slot(i), k = sm(p * rate - i * stg);
+        const P = [lerp(f[0], q[0], k), lerp(f[1], q[1], k), lerp(f[2] || 0, q[2], k)]; out.push(P);
+        if (draw) drawShape(L, shs[i], P[0], P[1], Object.assign({}, o, { s, rot: P[2] }));
+      }
+      return out;
+    }
     for (let i = 0; i < N; i++) {
       const v = clamp(p * N - i); if (v <= 0) break;
-      const sl = (1 - Lesson.U.out(v)) * gap * 0.8;
-      drawShape(L, shs[i], (o.x || 0) + Math.cos(ax) * (i * gap + sl), (o.y || 0) + Math.sin(ax) * (i * gap + sl), Object.assign({}, o, { s, rot: (o.rot || 0) + (i % 2 ? Math.PI : 0), a: (o.a == null ? 1 : o.a) * v }));
+      const sl = (1 - Lesson.U.out(v)) * gap * 0.8, P = [(o.x || 0) + Math.cos(ax) * (i * gap + sl), (o.y || 0) + Math.sin(ax) * (i * gap + sl), (o.rot || 0) + (i % 2 ? Math.PI : 0)]; out.push(P);
+      if (draw) drawShape(L, shs[i], P[0], P[1], Object.assign({}, o, { s, rot: P[2], a: (o.a == null ? 1 : o.a) * v }));
     }
+    return out;
   }
-  return { AA, COL, DARK, SS, BOND_NM, aa1, aa3, chain, fold, unfold, bbox, draw, shape, ligand, fit, drawShape, drawLigand, dock, denature, polymer, membrane, _stages: stages };
+  const small = (s) => (s >= 80 ? { relief: 1, lw: 3 } : { relief: Math.round(lerp(2.4, 1, clamp((s - 30) / 50)) * 10) / 10, lw: Math.round(lerp(1.5, 3, clamp((s - 30) / 50)) * 10) / 10 });
+  return { AA, COL, DARK, SS, BOND_NM, aa1, aa3, chain, fold, unfold, bbox, draw, shape, ligand, fit, drawShape, drawLigand, dock, denature, polymer, membrane, small, _stages: stages };
 })();
 /* ── MODUL VÉGE ── */
-/* ── MODUL: Sejt és sejtalkotók (BioCell) · forrás: biologia-9-10/02-elet-eredete, 2026-12-04 ──────────────
+/* ── MODUL: Sejt és sejtalkotók (BioCell) · forrás: biologia-9-10/02-elet-eredete, 2026-12-04 · v1.1 · karbantartás 2026-12-06 ──
    Sematikus sejtek (prokarióta, állati, növényi), sejtalkotók önállóan és nagyítva, membránszakasz
    csatornával/pumpával/receptorral, differenciált sejttípusok és morf, osztódás, bekebelezés, apoptózis,
    vírus (pilot/biologia-9-10/terv.md, 4.2). Csak a Lesson motorra épül (L.ctx, L.tx, L.measure, L.fonts,
@@ -1084,13 +1149,19 @@ const BioProt = (() => {
        szakasz irányától balra esik (balról jobbra húzott vízszintes szakasznál: fölötte).
        o = {a, hr = 8 (fejsugár px), curve = 0 (ív: a húr arányában, + kint felé domború),
             items: [{at: 0..1, kind: 'csatorna' | 'pumpa' | 'receptor' | 'hólyag', open: 0..1, hl, k}],
-            ions: [{kind: 'Na⁺', side: 'kint' | 'bent', n, col, k, seed}] (seedelt pöttyök + ≥ 22 px felirat),
-            ionH = 110 (az ionsáv magassága px), seed}
-       → {pt(u) → [x, y, nx, ny] (pont és kifelé mutató normális), T (a kettős réteg vastagsága px)}
+            ions: [{kind: 'Na⁺', side: 'kint' | 'bent', n, col, k, seed, r = 9 (px), label = true}] (seedelt
+                   pöttyök + ≥ 22 px felirat; v1.1: a pöttyök kikerülik az items fehérjéit – avoid = 14 px ráhagyás,
+                   false: nem kerülik –, o.t (idő, s) mellett ±bob = 3 px-et ringanak a normális mentén),
+            ionH = 110 (az ionsáv magassága px), seed, t, bob = 3, avoid = 14}
+       → {pt(u) → [x, y, nx, ny] (pont és kifelé mutató normális), T (a kettős réteg vastagsága px),
+          ions: [{x, y, j (az ions-tétel indexe), i, side}] (v1.1: a kirajzolt pöttyök – pl. a csatornán átmenő
+          ionok animálásához)}
    BioCell.typed(L, kind, x, y, s, o)   differenciált sejt sziluettje (s: jellemző méret px):
        'idegsejt' (o.axon: az axon hossza s-ben, alap .85) · 'izomsejt' · 'vörösvérsejt' (o.sickle 0..1) ·
        'hámsejt' · 'zsírsejt' · 'őssejt' · 'B-sejt' (o.receptors: true) · 'falósejt' · 'hízósejt' · 'petesejt' ·
-       'hímivarsejt'; o = {a, rot, hl (cinóber körvonal), label: {s, k} (a sejt alatt), seed}
+       'hímivarsejt' · 'fibroblaszt' (v1.1: orsó alak, lapos mag, kollagénrostok a sejt alatt) ·
+       'eritroblaszt' (v1.1: vörösvérsejt-előd – kerek, kisebb, tömör sötét mag, hemoglobintól pirosodó
+       sejtplazma); o = {a, rot, hl (cinóber körvonal), label: {s, k} (a sejt alatt), seed}
        → {x, y, s, box}
    BioCell.morph(L, kindA, kindB, p, x, y, s, o)   folytonos átmenet két typed alak között (körvonal, szín,
        sejtmag; a jellegzetes részletek áttűnnek); o mint a typed-nél (o.label a p ≥ .5 oldal felirata)
@@ -1115,6 +1186,9 @@ const BioProt = (() => {
    BioCell.labels(L, items, o)   a feliratozó maga: items [{ax, ay, s, k}] (horgony + szöveg), o = {box, side,
        ls, xmin, xmax, ymin, ymax, col, gap = 34} → [doboz…]
    BioCell.COL (színek) · BioCell.PARTS (alap-alkotókészletek) · BioCell.SIZE (tipikus méretek µm-ben)
+   v1.1 (karbantartás 2026-12-06): typed/morph 'fibroblaszt' és 'eritroblaszt' (a 05-ossejt saját rajza és
+       morph-pótléka helyett); membrane ions: kikerülik a fehérjéket, o.t-vel ringanak, r, label, a pöttyök
+       helye visszaadva (a 13-szinapszis emiatt rajzolta maga). Ions nélküli hívások képe változatlan.
    ──────────────────────────────────────────────────────────────────────────────────────────── */
 const BioCell = (() => {
   'use strict';
@@ -1597,7 +1671,7 @@ const BioCell = (() => {
     const x = L.ctx, hr = o.hr || 8, T = hr * 7, len = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / len, uy = (y1 - y0) / len;
     const nx = uy, ny = -ux, bend = (o.curve || 0) * len;
     const pt = (u) => { const b = 4 * u * (1 - u) * bend, db = 4 * (1 - 2 * u) * bend; let tx = ux * len + nx * db, ty = uy * len + ny * db; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl; return [x0 + ux * len * u + nx * b, y0 + uy * len * u + ny * b, ty, -tx]; };
-    const A0 = o.a == null ? 1 : o.a; if (A0 <= .003) return { pt, T };
+    const A0 = o.a == null ? 1 : o.a; if (A0 <= .003) return { pt, T, ions: [] };
     const items = o.items || [], iw = hr * 2.8 / len;
     x.save(); x.globalAlpha *= A0; x.lineCap = 'round'; x.lineJoin = 'round'; x.setLineDash([]);
     const n = Math.floor(len / (hr * 2.2));
@@ -1631,21 +1705,25 @@ const BioCell = (() => {
       }
       x.restore();
     }
+    const ionsOut = [];
     if (o.ions) {
-      const H2 = o.ionH || 110;
+      const H2 = o.ionH || 110, bob = o.bob == null ? 3 : o.bob, av = o.avoid === false ? null : (o.avoid == null ? 14 : o.avoid);
+      const halfW = (it) => it.kind === 'pumpa' ? hr * 2.6 : it.kind === 'receptor' ? hr * 1.6 : it.kind === 'hólyag' ? T * .9 : (hr * 1.6 + hr * 1.9);
       o.ions.forEach((io, j) => {
-        const r = rng((io.seed || o.seed || 1) * 37 + j * 101), sd = io.side === 'bent' ? -1 : 1, col = io.col || (j % 2 ? COL.teal : COL.red);
-        let lab = null;
+        const r = rng((io.seed || o.seed || 1) * 37 + j * 101), sd = io.side === 'bent' ? -1 : 1, col = io.col || (j % 2 ? COL.teal : COL.red), ir = io.r || 9;
         for (let i = 0; i < (io.n || 8); i++) {
-          const u = .04 + .92 * r(), dist = T / 2 + 14 + r() * (H2 - 28), [px, py, qx, qy] = pt(u), ix = px + qx * sd * dist, iy = py + qy * sd * dist;
-          x.beginPath(); x.arc(ix, iy, 9, 0, TAU); x.fillStyle = col; x.fill(); x.strokeStyle = COL.ink; x.lineWidth = 1.5; x.stroke();
-          if (!lab || u < lab[2]) lab = [ix, iy, u];
+          const u = .04 + .92 * r(), dist0 = T / 2 + 14 + r() * (H2 - 28);
+          if (av != null && items.some((it) => Math.abs(u - it.at) * len < halfW(it) + ir + av)) continue;
+          const dist = dist0 + (o.t != null && bob ? bob * Math.sin(o.t * 2 + i + j * 1.7) : 0);
+          const [px, py, qx, qy] = pt(u), ix = px + qx * sd * dist, iy = py + qy * sd * dist;
+          x.beginPath(); x.arc(ix, iy, ir, 0, TAU); x.fillStyle = col; x.fill(); x.strokeStyle = COL.ink; x.lineWidth = 1.5; x.stroke();
+          ionsOut.push({ x: ix, y: iy, j, i, side: sd > 0 ? 'kint' : 'bent' });
         }
-        if (io.kind) { const [px, py, qx, qy] = pt(.02); L.tx(io.kind, px + qx * sd * (T / 2 + H2 * .55) - 6, py + qy * sd * (T / 2 + H2 * .55) + 8, { f: Lesson.FONTS.D, s: 26, w: 700, c: col, a: 'right', k: io.k }); }
+        if (io.kind && io.label !== false) { const [px, py, qx, qy] = pt(.02); L.tx(io.kind, px + qx * sd * (T / 2 + H2 * .55) - 6, py + qy * sd * (T / 2 + H2 * .55) + 8, { f: Lesson.FONTS.D, s: 26, w: 700, c: col, a: 'right', k: io.k }); }
       });
     }
     x.restore();
-    return { pt, T };
+    return { pt, T, ions: ionsOut };
   }
 
   /* ── differenciált sejtek ── */
@@ -1682,17 +1760,25 @@ const BioCell = (() => {
       extra(x, s) { x.beginPath(); x.arc(0, 0, .45 * s, 0, TAU); x.strokeStyle = 'rgba(138,90,58,.35)'; x.lineWidth = .06 * s; x.stroke(); x.fillStyle = '#f0d9c0'; x.strokeStyle = '#8a5a3a'; x.lineWidth = 1.5; for (let i = 0; i < 18; i++) { const a = i / 18 * TAU; x.beginPath(); x.arc(Math.cos(a) * .52 * s, Math.sin(a) * .52 * s, .035 * s, 0, TAU); x.fill(); x.stroke(); } } },
     'hímivarsejt': { out: true, fill: '#e2e6f0', line: '#2a4d9b', nuc: [-.36, 0, .07, .045], pts: () => { const out = []; for (let i = 0; i < NT; i++) { const t = i / NT * TAU; out.push([-.36 + Math.cos(t) * .1, Math.sin(t) * .065]); } return out; },
       extra(x, s) { x.strokeStyle = '#2a4d9b'; x.lineCap = 'round'; x.lineWidth = Math.max(3, .025 * s); x.beginPath(); x.moveTo(-.26 * s, 0); x.lineTo(-.14 * s, 0); x.stroke(); x.lineWidth = Math.max(2, .01 * s); x.beginPath(); for (let i = 0; i <= 60; i++) { const t = i / 60, px = -.14 * s + t * .66 * s, py = Math.sin(t * TAU * 1.5) * .05 * s * t; i ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); } },
+    'fibroblaszt': { fill: '#efd8d4', line: '#8c3b4a', nuc: [0, 0, .1, .045], nucC: ['#c9b3df', '#5b3f80'],
+      pts: () => param((t) => [Math.cos(t) * .48, Math.sin(t) * .1 * Math.pow(Math.abs(Math.sin(t)), .9) * (1 + .25 * Math.cos(3 * t))]),
+      under(x, s) { x.strokeStyle = 'rgba(176,96,110,.55)'; x.lineWidth = Math.max(2, s * .012); for (let i = -2; i <= 2; i++) { x.beginPath(); for (let k = 0; k <= 30; k++) { const t = k / 30, xx = (t - .5) * s * 1.15, yy = i * s * .07 + Math.sin(t * 9 + i) * s * .012 + (i ? 0 : s * .2); k ? x.lineTo(xx, yy) : x.moveTo(xx, yy); } x.stroke(); } } },
+    'eritroblaszt': { fill: '#e7a796', line: '#7b2440', nuc: [.05, -.03, .17, .16], nucC: ['#6e4f8e', '#3d2858'], pts: () => radial((t) => .44 * (1 + .02 * Math.sin(4 * t + .5))) },
   };
   function tyShape(L, A, B, p, x0, y0, s, o) {
     const x = L.ctx, TA = TY[A], TB = TY[B]; if (!TA || !TB) throw new Error('BioCell.typed: ismeretlen sejttípus: ' + (TA ? B : A));
     const a0 = o.a == null ? 1 : o.a; if (a0 <= .003) return { x: x0, y: y0, s, box: { x0, y0, x1: x0, y1: y0 } };
     const pa = TA.pts(o), pb = A === B ? pa : TB.pts(o), pts = pa.map((q, i) => [lp(q[0], pb[i][0], p) * s, lp(q[1], pb[i][1], p) * s]);
     x.save(); x.globalAlpha *= a0; x.translate(x0, y0); x.rotate(o.rot || 0); x.lineJoin = 'round'; x.lineCap = 'round'; x.setLineDash([]);
-    polyPath(x, pts); x.fillStyle = mixc(TA.fill, TB.fill, p); x.fill();
     const g0 = x.globalAlpha, layers = A === B ? [[TA, 1]] : [[TA, 1 - p], [TB, p]];
+    for (const [T, w] of layers) if (T.under && w > .01) { x.save(); x.globalAlpha = g0 * w; T.under(x, s, o); x.restore(); }
+    polyPath(x, pts); x.fillStyle = mixc(TA.fill, TB.fill, p); x.fill();
     for (const [T, w] of layers) if (T.extra && w > .01) { x.save(); x.globalAlpha = g0 * w; if (!T.out) { polyPath(x, pts); x.clip(); } T.extra(x, s, o); x.restore(); }
     const na = TA.nuc, nb = TB.nuc, nq = na && nb ? na.map((v, i) => lp(v, nb[i], p)) : (p < .5 ? na : nb), nAl = na && nb ? 1 : Math.abs(p - .5) * 2;
-    if (nq && nAl > .01) { x.globalAlpha = g0 * nAl; x.beginPath(); x.ellipse(nq[0] * s, nq[1] * s, nq[2] * s, nq[3] * s, 0, 0, TAU); x.fillStyle = COL.nucFill; x.fill(); x.strokeStyle = COL.nucLine; x.lineWidth = Math.max(2, s * .008); x.stroke(); x.globalAlpha = g0; }
+    if (nq && nAl > .01) {
+      const ca = TA.nucC || [COL.nucFill, COL.nucLine], cb = TB.nucC || [COL.nucFill, COL.nucLine], cq = !na || !nb ? (p < .5 ? ca : cb) : ca[0] === cb[0] && ca[1] === cb[1] ? ca : [mixc(ca[0], cb[0], p), mixc(ca[1], cb[1], p)];
+      x.globalAlpha = g0 * nAl; x.beginPath(); x.ellipse(nq[0] * s, nq[1] * s, nq[2] * s, nq[3] * s, 0, 0, TAU); x.fillStyle = cq[0]; x.fill(); x.strokeStyle = cq[1]; x.lineWidth = Math.max(2, s * .008); x.stroke(); x.globalAlpha = g0;
+    }
     polyPath(x, pts); x.strokeStyle = o.hl ? COL.red : mixc(TA.line, TB.line, p); x.lineWidth = o.hl ? 5 : 3; x.stroke();
     x.restore();
     const cs = Math.cos(o.rot || 0), sn = Math.sin(o.rot || 0), W = pts.map((q) => [x0 + q[0] * cs - q[1] * sn, y0 + q[0] * sn + q[1] * cs]), box = bbox(W);

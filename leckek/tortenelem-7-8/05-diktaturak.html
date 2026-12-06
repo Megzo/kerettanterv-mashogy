@@ -1084,7 +1084,7 @@ const TtTipp = (() => {
   return { bind, STAMP, stamp, Tip, tipReset, panelVeil, veilIf, tipGuess, tipHide, tipControls, tipU, rhythm, tipHead, tipRow, tipFeedback };
 })();
 /* ── MODUL VÉGE: TtTipp ── */
-/* ── MODUL: Térkép (TortMap) · v1.1 (2026-11-24) ──────────────────────────────────────────
+/* ── MODUL: Térkép (TortMap) · v1.2 · karbantartás 2026-12-06 ───────────────────────────────
    Térképmotor a történelemleckékhez. Lecke-független: változtatás nélkül átemelhető a
    shared/tort/ alá (pl. shared/tort/map.js). Függ: TortProj (shared/tort/proj.js), a
    shared/tort/map-*.js adatfájlok, és a lecke-motor L objektuma a feliratokhoz (L.tx, L.measure,
@@ -1128,12 +1128,17 @@ const TtTipp = (() => {
      map.line(ctx, pts, o)          vonal / animált nyíl: pts = [[lon, lat], …];
                                     o = {p: 0..1 (haladás), color, w (px), wkm (szélesség km-ben, min. w), dash,
                                          head: true (nyílhegy), halo: true, smooth: true, cap} → {x, y, ang, len}
-     map.labels(L, items, o)        ütközésmentes címkézés (prioritás szerint, mohón; a korábbi helyet megtartja):
+     map.labels(L, items, o)        ütközésmentes címkézés (prioritás szerint, mohón). A hely CSAK a bemenettől függ
+                                    (v1.2): ugyanaz a nézet + ugyanazok a címkék → ugyanaz a kép, bármilyen
+                                    előzmény után (QA --det, visszalépés, ugrás). o.sticky: true → a régi viselkedés:
+                                    a korábbi helyet megtartja, amíg szabad (kameramozgás közben kevesebbet ugrál,
+                                    de a kép az előzményektől függ – állóképhez ne használd):
                                     items = [{id, lon, lat | x, y, s, k, sub, sk, pri, r (jel sugara, 0: nincs),
                                               dot (alap pontot rajzol), size, w, f, i, c, subc, a, dirs, force}]
                                     dirs: ['E','W','N','S','NE','SE','NW','SW'] (alap) vagy ['C'] (területnév középen);
                                     ha a közeli helyek foglaltak, távolabb, szaggatott vezetővonallal próbálja.
-                                    o = {avoid: [{x, y, w, h}], rect} → az elhelyezett dobozok [{id, x, y, w, h}]
+                                    o = {avoid: [{x, y, w, h}], rect, sticky, draw} → az elhelyezett dobozok
+                                    [{id, x, y, w, h, dir}] (dir: a választott irány, pl. 'NE')
      map.scale(L, x, y, o)          méretarány-vonalzó kerek km-értékkel; o = {k: felirat-kulcs („# km”), max: px}
    SEGÉDEK
      map.pt(lon, lat) → [x, y] (másolat) · map.ppk(lon, lat) → px / km ott · map.river(név) → [[lon, lat], …]
@@ -1147,6 +1152,9 @@ const TtTipp = (() => {
    Teljesítmény: a kivágaton kívüli gyűrűk kimaradnak; a foltok negyed felbontású pufferben mosódnak el.
    Változások: v1.1 (2026-11-24) – base(ctx, {view}); console.warn, ha a base frame() nélkül fut; az állapotos
    nézet dokumentálva (13-magyarorszag: a frame() előtti base az áttűnésben a szomszéd jelenet nézetével rajzolt).
+   v1.2 (karbantartás 2026-12-06) – labels: determinisztikus (a hely csak a bemenettől függ; eddig a korábbi
+   képkockák választását megjegyezte, ezért a kép az előzményektől függött – 16-karpat-medence: rögzített
+   irányokkal kerülte meg); a régi viselkedés o.sticky: true-val kérhető. A kimenet doboza a dir-t is megadja.
    ───────────────────────────────────────────────────────────────────────────────────────── */
 const TortMap = (() => {
   'use strict';
@@ -1483,8 +1491,8 @@ const TortMap = (() => {
         const w1 = L.measure(it.s, fm).w, w2 = it.sub ? L.measure(it.sub, fs).w : 0;
         const bw = Math.max(w1, w2), bh = fm.s * .98 + (it.sub ? 3 + fs.s * .98 : 0);
         const C = cands(it.px, it.py, it.r || (it.dot ? 6 : 0), bw, bh, it.dirs || ['E', 'W', 'NE', 'SE', 'NW', 'SW', 'N', 'S']);
-        const pref = memo.get(id), order = C.map((_, i) => i)
-          .sort((i, j) => (C[i].far - C[j].far) || ((j === pref) - (i === pref)) || (i - j));   // közeli hely előbb; azon belül a korábbi
+        const pref = o.sticky ? memo.get(id) : undefined, order = C.map((_, i) => i)
+          .sort((i, j) => (C[i].far - C[j].far) || ((j === pref) - (i === pref)) || (i - j));   // közeli hely előbb; sticky: azon belül a korábbi
         let pick = null;
         for (const ci of order) {
           const b = C[ci];
@@ -1494,8 +1502,8 @@ const TortMap = (() => {
         }
         if (pick == null && it.force) pick = order[0];
         if (pick == null) continue;
-        memo.set(id, pick);
-        const b = C[pick]; occ.push(b); out.push({ id, x: b.x, y: b.y, w: b.w, h: b.h });
+        if (o.sticky) memo.set(id, pick);
+        const b = C[pick]; occ.push(b); out.push({ id, x: b.x, y: b.y, w: b.w, h: b.h, dir: b.dir });
         if (o.draw === false) continue;
         c.globalAlpha = g0 * (it.a == null ? 1 : it.a);
         if (b.far) {   // vezetővonal a távolabbi címkéhez
@@ -3488,15 +3496,21 @@ function scene3(st, w, active) {
   const big = [{ id: 'szu', x: xyU[0], y: xyU[1], s: lab('g Szovjetunió'), k: 'g Szovjetunió', size: 30, w: 700, ls: '4px', c: U.rgba(INK, .55), dirs: ['C'], pri: 1, a: p(.3) },
     { id: 'szib', x: xyS[0], y: xyS[1], s: lab('g Szibéria'), k: 'g Szibéria', size: 34, w: 700, i: true, f: F.D, ls: '6px', c: U.rgba(INK, .5), dirs: ['C'], pri: 1, a: p(.5) },
     { id: 'pol', x: xyP[0], y: xyP[1] - 4, s: lab('g sarkkör'), k: 'g sarkkör', size: 22, w: 600, i: true, c: TEAL, dirs: ['N', 'S'], pri: 3, a: p(.5) }];
-  M3.labels(L, items.concat(big), { rect: [MAP3[0] + 8, MAP3[1] + 8, MAP3[2] - 16, MAP3[3] - 16] });
+  // a kijelölt tábor kártyájának helye (a címkék kikerülik – TortMap v1.2: a címkehely csak a bemenettől függ)
+  let card3 = null;
+  if (S3.sel) {
+    const q = pts.find((z) => z.id === S3.sel), xy = M3.pt(q.lon, q.lat);
+    const ts = { f: F.D, s: 28, w: 600 }, ss = { f: F.B, s: 22, w: 500 }, cw = Math.max(L.measure(lab('tábor ' + q.id), ts).w, L.measure(lab('tábor ' + q.id + ' sub'), ss).w, L.measure(val(q.id), { f: F.M, s: 22, w: 600 }).w) + 40;
+    let bx = xy[0] + 24, by = xy[1] - 120; if (bx + cw > MAP3[0] + MAP3[2] - 10) bx = xy[0] - 24 - cw; by = clamp(by, MAP3[1] + 10, MAP3[1] + MAP3[3] - 140);
+    card3 = { q, ts, ss, x: bx, y: by, w: cw, h: 128 };
+  }
+  M3.labels(L, items.concat(big), { rect: [MAP3[0] + 8, MAP3[1] + 8, MAP3[2] - 16, MAP3[3] - 16], avoid: card3 ? [card3] : [] });
   al(ma); L.pill(lab('g cím'), MAP3[0] + 18, MAP3[1] + 30, { k: 'g cím', s: 26, w: 600, f: F.D, bg: CARD, bd: U.rgba(INK, .3), bw: 1.5, pad: 10, r: 10 });
   al(ma); SRC.stamp('vázlatos', MAP3[0] + 22, MAP3[1] + MAP3[3] - 78);
   al(ma); L.pill(lab('g határ'), MAP3[0] + 18, MAP3[1] + MAP3[3] - 30, { k: 'g határ', s: 22, w: 500, c: MUT, bg: 'rgba(255,250,241,.9)', pad: 7, r: 8 });
   // kijelölt tábor kártyája
-  if (S3.sel) {
-    const q = pts.find((z) => z.id === S3.sel), xy = M3.pt(q.lon, q.lat), a = smooth((st - S3.selT) / .3);
-    const ts = { f: F.D, s: 28, w: 600 }, ss = { f: F.B, s: 22, w: 500 }, cw = Math.max(L.measure(lab('tábor ' + q.id), ts).w, L.measure(lab('tábor ' + q.id + ' sub'), ss).w, L.measure(val(q.id), { f: F.M, s: 22, w: 600 }).w) + 40;
-    let bx = xy[0] + 24, by = xy[1] - 120; if (bx + cw > MAP3[0] + MAP3[2] - 10) bx = xy[0] - 24 - cw; by = clamp(by, MAP3[1] + 10, MAP3[1] + MAP3[3] - 140);
+  if (card3) {
+    const { q, ts, ss, x: bx, y: by, w: cw } = card3, a = smooth((st - S3.selT) / .3);
     soft(bx, by, cw, 128, a, { bd: RED, bw: 2.5 });
     al(a); T('tábor ' + q.id, bx + 20, by + 40, ts);
     al(a); T('tábor ' + q.id + ' sub', bx + 20, by + 76, ss);

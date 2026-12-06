@@ -394,7 +394,7 @@ sokféleség – ezek a szerkesztői elvek kötelezők).
 - **Szervrendszer-színkód** (egyszerre ≤ 3 rendszer színes): oxigéndús vér `#c0392b`,
   oxigénszegény vér `#7b2440` (**soha nem kék**), levegő/O₂ `#0a6f86` (CO₂ `#565d72`), tápanyag
   `#8f5a0c`, kiválasztás `#6b6a12`, ideg `#2a4d9b`, hormon `#7b4fa0`, csont `#ece1c9`/`#6b5a3e`,
-  izom `#e3a593`/`#8c3b2a`.
+  izom `#e3a593`/`#8c3b2a`, szaporodás `#f6d9c6`/`#8c4a32` (BioBody v1.1 `szaporodás` réteg).
 - **Egészség, elsősegély:** minden egészségügyi szám forrással; nincs egyéni tanács, márka. Az
   elsősegély az ERC/MRT aktuális ajánlása szerint, a számok és a lépések sorrendje `### Adatok`
   alatt; spec `"review": ["elsősegély"]` → a build kéri a `<!-- Szakmai ellenőrzés: <szerep>,
@@ -1047,6 +1047,17 @@ a saját briefed (3. fejezet), a modulok (4.), a szerkesztői elvek (5.) és a b
   **KemTx v1.2** (`05-egyensuly`), **KemCell** (`07-redoxi-galvanelem`), **KemMol v1.2** (`02-molekulaalak`). A
   bővítés visszafelé kompatibilis (a v1.1-es hívás ugyanazt a képet adja), a fejlécben az új verziószám. Negyedik
   új modult ne vezess be.
+- **Karbantartás 1 – kémiai modulok (2026-12-06):** minden kémialeckében **KemTx v1.3**, **KemOrg v1.1**,
+  **KemCell v1.1**, **KemEq v1.1**. A másolatok bájtra azonosak, bármelyik leckéből átvehetők. Kerülőút már nem kell
+  (részletek: `pilot/KARBANTARTAS-1.md`, B):
+  - a polimer / kondenzációs darab nyitott vegyértéke kifelé mutat (`fixRepeat`, `openToward` nem kell);
+  - az `o.hl` nem vág a betűkbe, és indextömböt is elfogad (`hl: ['COO', [6, 7]]`, `hlBox` nem kell);
+  - a lefelé álló H kötése nem lóg a betűbe (nincs clip);
+  - a `'telep'` követi az `anode: 'right'`-ot; önálló rajz: `KemCell.battery(L, x, y, r, {a, flip})`;
+  - a `KemCell.ions` golyói szétszórva indulnak;
+  - az `eszkoz` felirat, ha jobbra nem fér el, az eszköz fölé kerül (`labels.eszkoz.pos`);
+  - a `KemEq` merev esetben (nagy kf / kb) is stabil – kb-plafon csak a villanásszám miatt kellhet;
+  - a `KemTx.ox` kis méretnél sem ad hamis átfedést (saját oxidációsszám-írás nem kell).
 - **Valódi modell:** egyensúly, kinetika, hőmérséklet-változás **rögzített lépésű** előintegrálással `enter`-kor vagy
   csúszkaváltáskor (soha nem a képkocka `dt`-jével); részecskekép seedből, determinisztikusan visszajátszva
   (`--det`). A kiírt szám (n, N, pH, ΔT, E, hozam) a modellből jön, a `### Adatok` konstansaival. Egyszerűsítés
@@ -1109,18 +1120,41 @@ build-helyzet (6.).
   szekvencia és az aminosavsor `### Feliratok` alatti szöveg, a lecke `L.checks()`-ben a `BioDNS.translate`-tel
   összeveti őket (eltérésnél hibasáv), és a `.md` megjegyzése jelzi, hogy build-ellenőrzés nincs rajta. A B1
   elkészülte után a koordinátor `seq` adatra állítja át.
-- **Modulok – átvétel:** a 7–8-as modulokat (`BioPlot`, `BioPop`, `BioZoom`, `BioBody`, `BioFlow` v1.1, `BioGene`,
-  `MatRand`, `BioNet` v1.1, `BioTree`, `TortTimeline`, `DeepTime`, `TortMap` v1.1, `TortGlobe` v1.1) a terv 4.1
+- **Modulok – átvétel:** a 7–8-as modulokat (`BioPlot`, `BioPop`, `BioZoom`, `BioBody`, `BioFlow` v1.2, `BioGene`,
+  `MatRand`, `BioNet` v1.1, `BioTree`, `TortTimeline`, `DeepTime`, `TortMap` v1.2, `TortGlobe` v1.1) a terv 4.1
   táblájában megadott **forrásleckéből** másold, a `/* ── MODUL: … ── */` sortól a `/* ── MODUL VÉGE … ── */` sorig,
   **bájtra azonosan**, a táblázat md5-ével ellenőrizve (`diff` vagy md5), a terv 4.1 függőségi sorrendjében (a
   `BioTree` előtt a `BioNet`, a `DeepTime` előtt a `TortTimeline`). A blokkot nem szerkeszted; ami hiányzik, a
   lecke saját kódja pótolja (MODUL-jelölés nélkül), és a jelentés megnevezi. **Nem veszel át:** `Kem…` modult,
-  `TtTipp`-et, `TortCards`-ot, `FoldChart`-ot (grafikon: BioPlot). A BioPlot log-tengelyének feliratában nincs ⁻
-  glif: a negatív kitevőjű osztásfeliratot a lecke rajzolja.
+  `TtTipp`-et, `TortCards`-ot, `FoldChart`-ot (grafikon: BioPlot). A log-tengely 10ⁿ alakú osztásfelirata a
+  BioPlot v1.1-ben `exp: true` (a 10⁻⁴ alatti osztásoknál magától is); a JetBrains Mono rajzolja a ⁻-t.
+- **Karbantartás 1 – biológiai modulok és TortMap (2026-12-06):** **BioPlot v1.1**, **TortMap v1.2**, **BioFlow
+  v1.2**, **BioBody v1.1**, **BioCell v1.1**, **BioProt v1.1**, **BioGene v1.1**, **BioDNS v1.1**, **BioPop v1.1**
+  minden leckében (a másolatok bájtra azonosak, bármelyik leckéből átvehetők). Kerülőút már nem kell (részletek:
+  `pilot/KARBANTARTAS-1.md`, C):
+  - BioPlot: `xa/ya.exp` (10⁻⁶ … 10³), `BioPlot.sup` / `pow10`; a magas oszlop értéke nem ütközik az y-tengely
+    nevével (`bars` `vin: 'auto'` – ütközésnél az oszlopon belülre kerül), `pl.nameBox('y')`;
+  - BioDNS: `BioDNS.endLabel(L, '5′', x, y, {a, s, c, k})`; a `ladder` / `replicate` / `transcribe` betűi bp < 37,5-nél is
+    kiírhatók (`o.ls: 22`; `o.rw`: a bázisdoboz szélessége); az `align` `fit` (teljes szélesség px) mellett a darabszám-
+    oszlopot is beszámítja;
+  - BioProt: `polymer(…, {from: [[x, y, rot]…], rate, stagger})` szétszórt helyekről láncba (a helyeket visszaadja,
+    `draw: false`); `BioProt.small(s)` → `{relief, lw}` a polcméretű (s ≈ 30–60) alakokhoz; `dock(…, {draw:
+    false})` csak a helyzetet adja (a vágóterület-trükk nem kell); a `dock` `o.a`-ja a ligandumra is hat;
+  - BioGene: `chromo(…, {sister: 0..1, col2, segs: [{from, to, col}], segs2})` – testvérkromatidák, kicserélt
+    szakasz (két hívás, vágóterület nem kell);
+  - BioCell: `typed` / `morph` `'fibroblaszt'`, `'eritroblaszt'`; a `membrane` ionjai kikerülik a fehérjéket, `o.t`
+    mellett ringanak, a helyüket visszaadja (`.ions`);
+  - BioFlow: `BioFlow.profile(c, x, y, r, v, o)` – parabolikus sebességprofil nyilakkal, `BioFlow.vprof(e)`;
+  - BioBody: `szaporodás` réteg (petefészek, petevezeték, méh; szín `#8c4a32`, kitöltés `#f6d9c6`) – csak ha a
+    lecke kéri, az alap sziluett nemileg semleges marad;
+  - BioPop: `BioPop.rngh(seed)` / `rng(seed, {mix: true})`, `agents` / `grid` `mix: true`, `ensemble(…, {mix:
+    true})` – új kódban ezt használd (a sima `rng` közeli seedekre korrelált, de a régi leckék képe miatt változatlan);
+  - TortMap: a `labels` helye csak a bemenettől függ (eddig az előző képkocka helyére emlékezett, így ugrásnál és
+    visszalépésnél más lehetett a kép); a régi viselkedés `sticky: true`-val kérhető.
 - **Új modul** csak a kijelölt gazdában, a terv 4.2 API-jával: **BioProt** (`01-enzim`), **BioCell**
   (`02-elet-eredete`), **BioDNS** (`03-dns-feherje`). A felhasználó lecke csak a gazda **commitja után** veheti
   át (terv 4.4). Negyedik új modult és bővítést ne vezess be; javaslatot a jelentésbe írj.
-- **Valódi modell, determinisztikusan:** minden véletlen seedből (`U.rng`, `BioPop.rng`, `MatRand`); a szimuláció
+- **Valódi modell, determinisztikusan:** minden véletlen seedből (`U.rngh` / `U.rng`, `BioPop.rngh` / `BioPop.rng`, `MatRand`); a szimuláció
   az `enter()`-ben vagy az interakció után előre lefut (≤ 200 ms), rögzített lépéssel (soha nem a képkocka
   `dt`-jével), a rajz az `L.st` és a csúszkák zárt függvénye – visszalépve azonos (`--det`). A panel kimondja, ha
   az eredmény a véletlentől függ. **Bélyegek** (szöveg a `.md`-ből): „modell”, „vázlat” (nem méretarányos,

@@ -319,7 +319,7 @@
    kódjára nem hivatkoznak. Globális névtér: window.BioBody, window.BioFlow.
    ══════════════════════════════════════════════════════════════════════════════════════════ */
 
-/* ── MODUL: Testrajz (BioBody) · forrás: biologia-7-8/11-verkor, 2026-11-23 ──
+/* ── MODUL: Testrajz (BioBody) · forrás: biologia-7-8/11-verkor, 2026-11-23 · v1.1 · karbantartás 2026-12-06 ──
    Stilizált, nemileg semleges emberi alak (nincs nemi jelleg, haj, ruha), kapcsolható
    szervrendszer-rétegekkel, öt alkattal, álló és fekvő póz.
 
@@ -347,7 +347,8 @@
    body.ids(réteg?) → [id…]
    body.draw(c, {layers: {bőr: 1, csont: .3, …}, hi: [id…], dim: .25, a: 1})
                                      rétegek: bőr, csont, izom, keringés, légzés, emésztés,
-                                     kiválasztás, ideg, mirigy, immun (érték = átlátszóság);
+                                     kiválasztás, ideg, mirigy, immun, szaporodás (v1.1; érték =
+                                     átlátszóság);
                                      hi: kiemelt szervek – a réteg többi szerve dim-re halványul.
                                      A c.globalAlpha-t szorzóként veszi (a lecke áttűnése).
    body.label(id | [x, y], {s, k}, {x, y, a: 'left'|'right', col, s: px, w, max, dot})
@@ -363,8 +364,12 @@
    szív (keringés) · nyelőcső, máj, gyomor, bél, hasnyálmirigy (emésztés + mirigy) · jobb vese,
    bal vese, húgyvezeték, húgyhólyag (kiválasztás) · agyalapi mirigy, pajzsmirigy, mellékvese
    (mirigy) · lép, csecsemőmirigy, nyirokcsomók (immun) · koponya, gerinc, bordák, kulcscsont,
-   szegycsont, medence, végtagcsontok (csont) · izmok (izom).
+   szegycsont, medence, végtagcsontok (csont) · izmok (izom) · petefészek, petevezeték, méh (szaporodás,
+   v1.1 – csak ha a lecke kéri a réteget; az alap sziluett továbbra is nemileg semleges).
    Ízületek: fejtető, fej, nyak, {jobb|bal} {váll, könyök, csukló, kéz, csípő, térd, boka, lábfej}.
+   v1.1 (karbantartás 2026-12-06): 'szaporodás' réteg (a LAYERS végén; szín: COL.repro, kitöltés #f6d9c6) a
+       petefészekkel (két ellipszis u = ±0,052, v = 0,497 – a 12-ciklus saját rajzával egyező hely), a
+       petevezetékkel és a méhvel. A többi réteg és szerv változatlan.
    ──────────────────────────────────────────────────────────────────────────────────────────── */
 const BioBody = (() => {
   'use strict';
@@ -374,8 +379,9 @@ const BioBody = (() => {
     rich: '#c0392b', poor: '#7b2440', o2: '#0a6f86', co2: '#565d72', food: '#8f5a0c', excr: '#6b6a12',
     nerve: '#2a4d9b', horm: '#7b4fa0', immun: '#1d7a45',
     bone: '#ece1c9', boneL: '#6b5a3e', musc: '#e3a593', muscL: '#8c3b2a', skin: '#dccab0',
+    repro: '#8c4a32', reproF: '#f6d9c6',
   };
-  const LAYERS = ['bőr', 'csont', 'izom', 'emésztés', 'kiválasztás', 'légzés', 'keringés', 'ideg', 'mirigy', 'immun'];
+  const LAYERS = ['bőr', 'csont', 'izom', 'emésztés', 'kiválasztás', 'légzés', 'keringés', 'ideg', 'mirigy', 'immun', 'szaporodás'];
   const BUILDS = {
     semleges: { hs: 1,    head: 1,    nk: 1,    sh: 1,    ch: 1,    wa: 1,    hp: 1,    li: 1 },
     alacsony: { hs: .9,   head: 1.04, nk: 1.02, sh: 1.03, ch: 1.03, wa: 1.04, hp: 1.03, li: 1.04 },
@@ -394,6 +400,7 @@ const BioBody = (() => {
     emésztés: [rgba(COL.food, .15), COL.food, mix(COL.food, COL.paper, .78)], kiválasztás: [rgba(COL.excr, .17), COL.excr, mix(COL.excr, COL.paper, .78)],
     ideg: [rgba(COL.nerve, .13), COL.nerve, mix(COL.nerve, COL.paper, .8)], mirigy: [rgba(COL.horm, .22), COL.horm, mix(COL.horm, COL.paper, .75)],
     immun: [rgba(COL.immun, .2), COL.immun, mix(COL.immun, COL.paper, .75)],
+    szaporodás: [COL.reproF, COL.repro, COL.reproF],
   };
   const ell = (cx, cy, rx, ry, rot = 0, n = 28) => {
     const o = []; for (let i = 0; i < n; i++) { const t = i / n * TAU, x = Math.cos(t) * rx, y = Math.sin(t) * ry; o.push([cx + x * Math.cos(rot) - y * Math.sin(rot), cy + x * Math.sin(rot) + y * Math.cos(rot)]); } return o;
@@ -514,6 +521,10 @@ const BioBody = (() => {
     org('medence', 'csont', { p: [[-.09 * hp, .468], [-.05, .5], [-.02, .53], [0, .536], [.02, .53], [.05, .5], [.09 * hp, .468], [.085 * hp, .5], [.05, .545], [0, .552], [-.05, .545], [-.085 * hp, .5]], c: [0, .51], w: [.09 * hp, .04] });
     org('végtagcsontok', 'csont', { lines: bones, lw: 6, tube: true, c: [0, .6], w: [.15, .4] });
     org('izmok', 'izom', { ps: musc, c: [0, .5], w: [.15, .4] });
+    // szaporodás (v1.1): petefészek, petevezeték, méh
+    org('méh', 'szaporodás', { p: [[-.013, .486], [-.006, .483], [.006, .483], [.013, .486], [.011, .5], [.005, .512], [-.005, .512], [-.011, .5]], c: [0, .497], w: [.013, .015] });
+    org('petevezeték', 'szaporodás', { lines: [-1, 1].map((s) => [[s * .012, .487], [s * .028, .481], [s * .042 * hp, .484], [s * .05 * hp, .49]]), lw: 2, tube: true, c: [0, .485], w: [.05 * hp, .006] });
+    org('petefészek', 'szaporodás', { ps: [-1, 1].map((s) => ell(s * .052 * hp, .497, .012, .0075)), c: [.052 * hp, .497], w: [.012, .0075] });   // horgony: a test bal (u > 0) petefészke
     return G;
   }
 
@@ -634,7 +645,7 @@ const BioBody = (() => {
 /* ── MODUL VÉGE: Testrajz (BioBody) ─────────────────────────────────────────────────────────── */
 
 
-/* ── MODUL: Áramlás csőhálózatban (BioFlow) · forrás: biologia-7-8/11-verkor, 2026-11-23 · v1.1 (2026-11-24) ──
+/* ── MODUL: Áramlás csőhálózatban (BioFlow) · forrás: biologia-7-8/11-verkor, 2026-11-23 · v1.2 · karbantartás 2026-12-06 ──
    Zárt csőhálózat (vérkör, vagy általában gráf: energia- és anyagáram), benne áramló
    részecskékkel. Minden állapot ZÁRT KÉPLETBŐL jön (a szívverések számából, b), nincs
    képkockánkénti összegzés: a QA és a visszaléptetés determinisztikus.
@@ -676,8 +687,17 @@ const BioBody = (() => {
      h.pt(id) → [x, y]   'jobb pitvar', 'jobb kamra', 'bal pitvar', 'bal kamra', 'aorta', 'tüdőartéria',
                          'felső üres véna', 'alsó üres véna', 'tüdővénák', 'vitorlás-j', 'vitorlás-b',
                          'zsebes-j', 'zsebes-b', 'sövény', 'bal kamra fal', 'jobb kamra fal'
+   BioFlow.profile(c, x, y, r, v, o) → {pts, at(e)}   (v1.2) sebességprofil egy csőkeresztmetszetben (lamináris,
+       parabolikus: a sebesség a tengelyen v px, a falnál 0): az (x, y−r)…(x, y+r) alapvonal, rajta 2n+1 nyíl
+       és a nyílvégeket összekötő parabola. o = {col = ink, w = 3 (a görbe), dash, n = 4 (nyíl oldalanként;
+       0: csak a görbe), base = true (alapvonal, bw = 2,5 px), aw = 3 (nyílszár), head = 12 (nyílhegy px),
+       min = 6 (ennél rövidebb nyíl elmarad), rot = 0 (radián; 0: jobbra áramlik), a}
+       → pts: a görbe pontjai, at(e): a görbe pontja e ∈ [−1; 1] keresztirányú helynél
+   BioFlow.vprof(e) = 1 − e²   (v1.2) a parabolikus profil (e: a tengelytől mért hely a sugár arányában)
    v1.1 (2026-11-24): javítva – a tracer().at(0) (és minden pontosan élhatárra eső hely) az előző él
        végét adta, mert a maradékképzés ((a % n) + n) % n kerekítése 1 ulp-vel visszacsúszott.
+   v1.2 (karbantartás 2026-12-06): BioFlow.profile, BioFlow.vprof (a 10-erek saját rajza helyett, ugyanazzal
+       a képpel); a meglévő függvények változatlanok.
    ──────────────────────────────────────────────────────────────────────────────────────────── */
 const BioFlow = (() => {
   'use strict';
@@ -953,7 +973,26 @@ const BioFlow = (() => {
     H.pt = (id) => { const p = PTS[id], l = H.last; if (!p) return null; const q = l.cy && !/aorta|véna|tüdőartéria|tüdővénák/.test(id) ? deform(p, l.cy) : p; return [l.x + q[0] * l.s, l.y + q[1] * l.s]; };
     return H;
   }
-  return { create, clock, cycle, heart, COL, oxCol, dot, mix };
+  /* ── sebességprofil (v1.2) ── */
+  const vprof = (e) => 1 - e * e;
+  function profile(c, x, y, r, v, o = {}) {
+    const rot = o.rot || 0, cs = Math.cos(rot), sn = Math.sin(rot), P = (lx, ly) => [x + lx * cs - ly * sn, y + lx * sn + ly * cs];
+    const at = (e) => P(v * vprof(e), e * r), pts = []; for (let i = 0; i <= 40; i++) pts.push(at(-1 + 2 * i / 40));
+    if (o.a != null && o.a <= 0) return { pts, at };
+    const col = o.col || COL.ink, n = o.n == null ? 4 : o.n, hs = o.head || 12, mn = o.min == null ? 6 : o.min;
+    const seg = (a, b, w) => { c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.strokeStyle = col; c.lineWidth = w; c.setLineDash([]); c.stroke(); };
+    c.save(); if (o.a != null) c.globalAlpha *= clamp(o.a); c.lineCap = 'round';
+    if (o.base !== false && n > 0) seg(P(0, -r), P(0, r), o.bw || 2.5);
+    for (let i = -n; i <= n && n > 0; i++) {
+      const e = i / (n + 1), l = v * vprof(e); if (l < mn) continue;
+      seg(P(0, e * r), P(l - 8, e * r), o.aw || 3);
+      const h = P(l, e * r); c.save(); c.translate(h[0], h[1]); c.rotate(rot); c.beginPath(); c.moveTo(0, 0); c.lineTo(-hs, -hs * .55); c.lineTo(-hs, hs * .55); c.closePath(); c.fillStyle = col; c.fill(); c.restore();
+    }
+    c.beginPath(); pts.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.strokeStyle = col; c.lineWidth = o.w || 3; c.setLineDash(o.dash || []); c.stroke(); c.setLineDash([]);
+    c.restore();
+    return { pts, at };
+  }
+  return { create, clock, cycle, heart, COL, oxCol, dot, mix, profile, vprof };
 })();
 /* ── MODUL VÉGE: Áramlás csőhálózatban (BioFlow) ─────────────────────────────────────────── */
 </script>

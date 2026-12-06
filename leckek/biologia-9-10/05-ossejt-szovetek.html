@@ -325,7 +325,7 @@
 /* MODULOK (pilot/biologia-9-10/terv.md, 4. fejezet) – függőségi sorrendben: BioPlot → BioZoom → BioCell → BioDNS.
    Bájtra azonos másolatok: BioPlot (02-elet-eredete), BioZoom (biologia-7-8/01-sejt), BioCell (02-elet-eredete),
    BioDNS (03-dns-feherje). */
-/* ── MODUL: Grafikon (BioPlot) · forrás: biologia-7-8/07-populacio, 2026-11-23 ──
+/* ── MODUL: Grafikon (BioPlot) · forrás: biologia-7-8/07-populacio, 2026-11-23 · v1.1 · karbantartás 2026-12-06 ──
    Idősor, fázistér, oszlopdiagram, hisztogram, szórásdiagram háttérmezőkkel (Whittaker),
    S-görbe, húzható pont; lineáris vagy logaritmikus tengely, magyar számformátum.
    Csak a Lesson motorra épül (L.ctx, L.tx, L.measure, L.fonts, L.pointer, Lesson.U.fmt); minden
@@ -339,6 +339,9 @@
           name: {s, k},             // tengelynév (x: a tengely jobb vége alatt; y: a tengely fölött, vízszintesen)
           ticks: [..] | n,          // osztások: tömb vagy közelítő darabszám (alap 6; 1–2–5 lépcső)
           fmt(v) → szöveg,          // osztásfelirat (alap: magyar szám, a lépésköznek megfelelő tizedessel)
+          exp: true | false,        // (v1.1) log-tengelyen a felirat 10ⁿ alakú: 10⁻⁶ … 10³ (valódi ⁻, felső index);
+                                    //   alap (nincs megadva): ha van 10⁻⁴-nél kisebb osztás (az egész tengelyen –
+                                    //   ott a tizedes alak „0,0000”-ra kerekedett); false: soha
           labels: true},            // false → nincs osztásfelirat
      ya: {…ugyanígy},
      bg: [{poly: [[x, y]…], col, name: {s, k}, at: [x, y]}]   // háttérmezők adatkoordinátában (Whittaker)
@@ -350,7 +353,9 @@
    pl.line(pts, {col, w = 4, a, dash, from, upto (x-értékig, interpolálva), fill (szín a görbe alatt), base,
                  head (nyílhegy a végén), dots (r: kör az adatpontokon), clip = true}) → az utolsó pont [px, py] | null
    pl.bars(vals, {x0 = 0, dx = 1, bw = .8 (oszlopszélesség dx-ben), col | cols: [], a, base = 0,
-                  labels: [{s, k}] (az oszlop alatt), values: false (érték fölötte), fmt, s = 22}) → [{x, y, w, h}]
+                  labels: [{s, k}] (az oszlop alatt), values: false (érték fölötte), fmt, s = 22,
+                  vin: 'auto' | true | false (v1.1: az érték az oszlop tetején BELÜL – 'auto': csak ha fölötte
+                  az y-tengely nevébe ütközne; a betűszín az oszlop színéhez igazodik)}) → [{x, y, w, h}]
    pl.hist(vals, {min, max, n}, o) → [db…]  – hisztogram (a pl.bars-szal; o.norm: arány darab helyett)
    pl.point(x, y, {r = 8, col, fill, ring = true, a, label: {s, k}, side: 'right' | 'left' | 'above' | 'below',
                    s = 24, w = 700, lc (a felirat színe)}) → [px, py]
@@ -365,6 +370,13 @@
         set(x, y)-t hívja adatkoordinátában (a dobozra vágva). Visszaad: true, amíg húzzák.
    BioPlot.ticks(min, max, n = 6) → 1–2–5 lépcsős osztások · BioPlot.logTicks(min, max) → tízhatványok
    BioPlot.fmt(v, step) → magyar szám a lépésközhöz illő tizedesjeggyel
+   BioPlot.sup(n) → '⁻³' (felső indexes egész, valódi ⁻) · BioPlot.pow10(v) → '10⁻³' (v kerekített tízes kitevője)
+   pl.nameBox('x' | 'y') → {x, y, w, h} | null   a tengelynév doboza (pl. saját oszlopfelirat ütközésvizsgálatához)
+   v1.1 (karbantartás 2026-12-06): xa/ya.exp (10ⁿ osztásfelirat log-tengelyen). A hiba valójában az volt, hogy a
+       log-tengely 10⁻⁴ alatti osztásai „0,0000”-ként jelentek meg; a JetBrains Mono a ⁻-t rajzolja (a fontkészlet
+       math-részhalmazában megvan, U+207B – a „nincs ⁻ glif” megjegyzés tévedés volt); BioPlot.sup /
+       pow10; pl.bars vin ('auto' alap: a tengelynévbe ütköző érték az oszlopba kerül – ütközés nélkül a kép
+       változatlan); pl.nameBox. A régi hívások képe változatlan.
    ──────────────────────────────────────────────────────────────────────────────────────────── */
 const BioPlot = (() => {
   'use strict';
@@ -380,6 +392,10 @@ const BioPlot = (() => {
   }
   function logTicks(min, max) { const out = []; for (let e = Math.ceil(Math.log10(min) - 1e-9); e <= Math.floor(Math.log10(max) + 1e-9); e++) out.push(Math.pow(10, e)); return out; }
   function fmt(v, step) { const d = step >= 1 || !step ? 0 : Math.min(4, Math.ceil(-Math.log10(step) - 1e-9)); return hfmt(v, d); }
+  const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const sup = (n) => (n < 0 ? '⁻' : '') + String(Math.abs(Math.round(n))).split('').map((d) => SUPD[+d]).join('');
+  const pow10 = (v) => '10' + sup(Math.round(Math.log10(v)));
+  const lum = (h) => { if (typeof h !== 'string' || !/^#[0-9a-f]{6}$/i.test(h)) return 1; const n = parseInt(h.slice(1), 16); return (.299 * (n >> 16 & 255) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
 
   function create(L, o) {
     const pl = { L };
@@ -398,11 +414,17 @@ const BioPlot = (() => {
     pl.inv = (px, py) => [isc(XA, (px - B.x) / B.w), isc(YA, (B.y + B.h - py) / B.h)];
     pl.inside = (px, py) => px >= B.x && px <= B.x + B.w && py >= B.y && py <= B.y + B.h;
     const tk = (a) => Array.isArray(a.ticks) ? a.ticks : a.log ? logTicks(a.min, a.max) : ticks(a.min, a.max, a.ticks || 6);
-    const lab = (a, v, t) => a.fmt ? a.fmt(v) : a.log ? fmt(v, v) : fmt(v, t.step || (t.length > 1 ? Math.abs(t[1] - t[0]) : 1));
+    const lab = (a, v, t) => a.fmt ? a.fmt(v) : a.log ? (a.exp || (a.exp == null && t.some((u) => u > 0 && u < 1e-4)) ? pow10(v) : fmt(v, v)) : fmt(v, t.step || (t.length > 1 ? Math.abs(t[1] - t[0]) : 1));
+    let axS = 22, axNames = true;   // a legutóbbi axes() betűmérete és names-kapcsolója (a tengelynév dobozához)
+    pl.nameBox = (w) => {
+      const s = axS, A = w === 'x' ? XA : YA; if (!A.name) return null;
+      const m = L.measure(A.name.s, { s, w: 600 }), mw = A.name.max ? Math.min(m.w, A.name.max) : m.w;
+      return w === 'x' ? { x: B.x + B.w + 4 - mw, y: B.y + B.h + 14 + s * 1.25, w: mw, h: s * 1.2 } : { x: B.x + 14, y: B.y - 18 - s * .95, w: mw, h: s * 1.2 };
+    };
     function clip(c) { c.beginPath(); c.rect(B.x - 2, B.y - 2, B.w + 4, B.h + 4); c.clip(); }
 
     pl.axes = (q = {}) => {
-      const c = L.ctx, F = L.fonts, s = q.s || 22, col = q.col || COL.ink, a = q.a == null ? 1 : q.a;
+      const c = L.ctx, F = L.fonts, s = q.s || 22, col = q.col || COL.ink, a = q.a == null ? 1 : q.a; axS = s; axNames = q.names !== false;
       c.save(); c.globalAlpha *= a; c.lineCap = 'butt'; c.setLineDash([]);
       const tx = tk(XA), ty = tk(YA);
       if (q.grid !== false) {
@@ -485,8 +507,18 @@ const BioPlot = (() => {
         const xa = pl.X(x0 + i * dx + dx * (1 - bw) / 2), xb = pl.X(x0 + i * dx + dx * (1 + bw) / 2);
         const ya = pl.Y(clamp(v, YA.min, YA.max)), yb = pl.Y(clamp(base, YA.min, YA.max));
         const r = { x: xa, y: Math.min(ya, yb), w: xb - xa, h: Math.abs(yb - ya) }; out.push(r);
-        c.fillStyle = (q.cols && q.cols[i]) || q.col || COL.red; c.fillRect(r.x, r.y, r.w, r.h);
-        if (q.values && v != null) L.tx(q.fmt ? q.fmt(v) : hfmt(v, 0), (xa + xb) / 2, r.y - 8, { f: F.M, s, w: 600, a: 'center', c: COL.ink });
+        const bc = (q.cols && q.cols[i]) || q.col || COL.red;
+        c.fillStyle = bc; c.fillRect(r.x, r.y, r.w, r.h);
+        if (q.values && v != null) {
+          const t = q.fmt ? q.fmt(v) : hfmt(v, 0), cx = (xa + xb) / 2;
+          let inn = q.vin === true && r.h >= s + 14;
+          if (q.vin == null || q.vin === 'auto') {   // ütközne-e a fölötte álló érték az y-tengely nevével?
+            const nb = axNames && v >= base && r.h >= s + 14 ? pl.nameBox('y') : null;
+            if (nb) { const tw = L.measure(t, { f: F.M, s, w: 600 }).w, y1 = r.y - 8, y0 = y1 - s * .8; inn = cx - tw / 2 < nb.x + nb.w + 6 && cx + tw / 2 > nb.x - 6 && y0 < nb.y + nb.h && y1 > nb.y; }
+          }
+          if (inn) L.tx(t, cx, r.y + 8 + s * .8, { f: F.M, s, w: 600, a: 'center', c: lum(bc) < .5 ? '#fffaf1' : COL.ink });
+          else L.tx(t, cx, r.y - 8, { f: F.M, s, w: 600, a: 'center', c: COL.ink });
+        }
         if (q.labels && q.labels[i]) L.tx(q.labels[i].s, (xa + xb) / 2, B.y + B.h + 12, { s, w: 600, a: 'center', b: 'top', c: COL.ink, k: q.labels[i].k, max: (xb - xa) + dx * (1 - bw) * B.w / (XA.max - XA.min) - 6 });
       });
       c.restore(); return out;
@@ -552,7 +584,7 @@ const BioPlot = (() => {
     };
     return pl;
   }
-  return { create, ticks, logTicks, fmt };
+  return { create, ticks, logTicks, fmt, sup, pow10 };
 })();
 /* ── MODUL VÉGE ── */
 /* ── MODUL: Lépték-zoom (BioZoom) · forrás: biologia-7-8/01-sejt, 2026-11-23 ──
@@ -811,7 +843,7 @@ const BioZoom = (() => {
 })();
 window.BioZoom = BioZoom;
 /* ── MODUL VÉGE ── */
-/* ── MODUL: Sejt és sejtalkotók (BioCell) · forrás: biologia-9-10/02-elet-eredete, 2026-12-04 ──────────────
+/* ── MODUL: Sejt és sejtalkotók (BioCell) · forrás: biologia-9-10/02-elet-eredete, 2026-12-04 · v1.1 · karbantartás 2026-12-06 ──
    Sematikus sejtek (prokarióta, állati, növényi), sejtalkotók önállóan és nagyítva, membránszakasz
    csatornával/pumpával/receptorral, differenciált sejttípusok és morf, osztódás, bekebelezés, apoptózis,
    vírus (pilot/biologia-9-10/terv.md, 4.2). Csak a Lesson motorra épül (L.ctx, L.tx, L.measure, L.fonts,
@@ -858,13 +890,19 @@ window.BioZoom = BioZoom;
        szakasz irányától balra esik (balról jobbra húzott vízszintes szakasznál: fölötte).
        o = {a, hr = 8 (fejsugár px), curve = 0 (ív: a húr arányában, + kint felé domború),
             items: [{at: 0..1, kind: 'csatorna' | 'pumpa' | 'receptor' | 'hólyag', open: 0..1, hl, k}],
-            ions: [{kind: 'Na⁺', side: 'kint' | 'bent', n, col, k, seed}] (seedelt pöttyök + ≥ 22 px felirat),
-            ionH = 110 (az ionsáv magassága px), seed}
-       → {pt(u) → [x, y, nx, ny] (pont és kifelé mutató normális), T (a kettős réteg vastagsága px)}
+            ions: [{kind: 'Na⁺', side: 'kint' | 'bent', n, col, k, seed, r = 9 (px), label = true}] (seedelt
+                   pöttyök + ≥ 22 px felirat; v1.1: a pöttyök kikerülik az items fehérjéit – avoid = 14 px ráhagyás,
+                   false: nem kerülik –, o.t (idő, s) mellett ±bob = 3 px-et ringanak a normális mentén),
+            ionH = 110 (az ionsáv magassága px), seed, t, bob = 3, avoid = 14}
+       → {pt(u) → [x, y, nx, ny] (pont és kifelé mutató normális), T (a kettős réteg vastagsága px),
+          ions: [{x, y, j (az ions-tétel indexe), i, side}] (v1.1: a kirajzolt pöttyök – pl. a csatornán átmenő
+          ionok animálásához)}
    BioCell.typed(L, kind, x, y, s, o)   differenciált sejt sziluettje (s: jellemző méret px):
        'idegsejt' (o.axon: az axon hossza s-ben, alap .85) · 'izomsejt' · 'vörösvérsejt' (o.sickle 0..1) ·
        'hámsejt' · 'zsírsejt' · 'őssejt' · 'B-sejt' (o.receptors: true) · 'falósejt' · 'hízósejt' · 'petesejt' ·
-       'hímivarsejt'; o = {a, rot, hl (cinóber körvonal), label: {s, k} (a sejt alatt), seed}
+       'hímivarsejt' · 'fibroblaszt' (v1.1: orsó alak, lapos mag, kollagénrostok a sejt alatt) ·
+       'eritroblaszt' (v1.1: vörösvérsejt-előd – kerek, kisebb, tömör sötét mag, hemoglobintól pirosodó
+       sejtplazma); o = {a, rot, hl (cinóber körvonal), label: {s, k} (a sejt alatt), seed}
        → {x, y, s, box}
    BioCell.morph(L, kindA, kindB, p, x, y, s, o)   folytonos átmenet két typed alak között (körvonal, szín,
        sejtmag; a jellegzetes részletek áttűnnek); o mint a typed-nél (o.label a p ≥ .5 oldal felirata)
@@ -889,6 +927,9 @@ window.BioZoom = BioZoom;
    BioCell.labels(L, items, o)   a feliratozó maga: items [{ax, ay, s, k}] (horgony + szöveg), o = {box, side,
        ls, xmin, xmax, ymin, ymax, col, gap = 34} → [doboz…]
    BioCell.COL (színek) · BioCell.PARTS (alap-alkotókészletek) · BioCell.SIZE (tipikus méretek µm-ben)
+   v1.1 (karbantartás 2026-12-06): typed/morph 'fibroblaszt' és 'eritroblaszt' (a 05-ossejt saját rajza és
+       morph-pótléka helyett); membrane ions: kikerülik a fehérjéket, o.t-vel ringanak, r, label, a pöttyök
+       helye visszaadva (a 13-szinapszis emiatt rajzolta maga). Ions nélküli hívások képe változatlan.
    ──────────────────────────────────────────────────────────────────────────────────────────── */
 const BioCell = (() => {
   'use strict';
@@ -1371,7 +1412,7 @@ const BioCell = (() => {
     const x = L.ctx, hr = o.hr || 8, T = hr * 7, len = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / len, uy = (y1 - y0) / len;
     const nx = uy, ny = -ux, bend = (o.curve || 0) * len;
     const pt = (u) => { const b = 4 * u * (1 - u) * bend, db = 4 * (1 - 2 * u) * bend; let tx = ux * len + nx * db, ty = uy * len + ny * db; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl; return [x0 + ux * len * u + nx * b, y0 + uy * len * u + ny * b, ty, -tx]; };
-    const A0 = o.a == null ? 1 : o.a; if (A0 <= .003) return { pt, T };
+    const A0 = o.a == null ? 1 : o.a; if (A0 <= .003) return { pt, T, ions: [] };
     const items = o.items || [], iw = hr * 2.8 / len;
     x.save(); x.globalAlpha *= A0; x.lineCap = 'round'; x.lineJoin = 'round'; x.setLineDash([]);
     const n = Math.floor(len / (hr * 2.2));
@@ -1405,21 +1446,25 @@ const BioCell = (() => {
       }
       x.restore();
     }
+    const ionsOut = [];
     if (o.ions) {
-      const H2 = o.ionH || 110;
+      const H2 = o.ionH || 110, bob = o.bob == null ? 3 : o.bob, av = o.avoid === false ? null : (o.avoid == null ? 14 : o.avoid);
+      const halfW = (it) => it.kind === 'pumpa' ? hr * 2.6 : it.kind === 'receptor' ? hr * 1.6 : it.kind === 'hólyag' ? T * .9 : (hr * 1.6 + hr * 1.9);
       o.ions.forEach((io, j) => {
-        const r = rng((io.seed || o.seed || 1) * 37 + j * 101), sd = io.side === 'bent' ? -1 : 1, col = io.col || (j % 2 ? COL.teal : COL.red);
-        let lab = null;
+        const r = rng((io.seed || o.seed || 1) * 37 + j * 101), sd = io.side === 'bent' ? -1 : 1, col = io.col || (j % 2 ? COL.teal : COL.red), ir = io.r || 9;
         for (let i = 0; i < (io.n || 8); i++) {
-          const u = .04 + .92 * r(), dist = T / 2 + 14 + r() * (H2 - 28), [px, py, qx, qy] = pt(u), ix = px + qx * sd * dist, iy = py + qy * sd * dist;
-          x.beginPath(); x.arc(ix, iy, 9, 0, TAU); x.fillStyle = col; x.fill(); x.strokeStyle = COL.ink; x.lineWidth = 1.5; x.stroke();
-          if (!lab || u < lab[2]) lab = [ix, iy, u];
+          const u = .04 + .92 * r(), dist0 = T / 2 + 14 + r() * (H2 - 28);
+          if (av != null && items.some((it) => Math.abs(u - it.at) * len < halfW(it) + ir + av)) continue;
+          const dist = dist0 + (o.t != null && bob ? bob * Math.sin(o.t * 2 + i + j * 1.7) : 0);
+          const [px, py, qx, qy] = pt(u), ix = px + qx * sd * dist, iy = py + qy * sd * dist;
+          x.beginPath(); x.arc(ix, iy, ir, 0, TAU); x.fillStyle = col; x.fill(); x.strokeStyle = COL.ink; x.lineWidth = 1.5; x.stroke();
+          ionsOut.push({ x: ix, y: iy, j, i, side: sd > 0 ? 'kint' : 'bent' });
         }
-        if (io.kind) { const [px, py, qx, qy] = pt(.02); L.tx(io.kind, px + qx * sd * (T / 2 + H2 * .55) - 6, py + qy * sd * (T / 2 + H2 * .55) + 8, { f: Lesson.FONTS.D, s: 26, w: 700, c: col, a: 'right', k: io.k }); }
+        if (io.kind && io.label !== false) { const [px, py, qx, qy] = pt(.02); L.tx(io.kind, px + qx * sd * (T / 2 + H2 * .55) - 6, py + qy * sd * (T / 2 + H2 * .55) + 8, { f: Lesson.FONTS.D, s: 26, w: 700, c: col, a: 'right', k: io.k }); }
       });
     }
     x.restore();
-    return { pt, T };
+    return { pt, T, ions: ionsOut };
   }
 
   /* ── differenciált sejtek ── */
@@ -1456,17 +1501,25 @@ const BioCell = (() => {
       extra(x, s) { x.beginPath(); x.arc(0, 0, .45 * s, 0, TAU); x.strokeStyle = 'rgba(138,90,58,.35)'; x.lineWidth = .06 * s; x.stroke(); x.fillStyle = '#f0d9c0'; x.strokeStyle = '#8a5a3a'; x.lineWidth = 1.5; for (let i = 0; i < 18; i++) { const a = i / 18 * TAU; x.beginPath(); x.arc(Math.cos(a) * .52 * s, Math.sin(a) * .52 * s, .035 * s, 0, TAU); x.fill(); x.stroke(); } } },
     'hímivarsejt': { out: true, fill: '#e2e6f0', line: '#2a4d9b', nuc: [-.36, 0, .07, .045], pts: () => { const out = []; for (let i = 0; i < NT; i++) { const t = i / NT * TAU; out.push([-.36 + Math.cos(t) * .1, Math.sin(t) * .065]); } return out; },
       extra(x, s) { x.strokeStyle = '#2a4d9b'; x.lineCap = 'round'; x.lineWidth = Math.max(3, .025 * s); x.beginPath(); x.moveTo(-.26 * s, 0); x.lineTo(-.14 * s, 0); x.stroke(); x.lineWidth = Math.max(2, .01 * s); x.beginPath(); for (let i = 0; i <= 60; i++) { const t = i / 60, px = -.14 * s + t * .66 * s, py = Math.sin(t * TAU * 1.5) * .05 * s * t; i ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); } },
+    'fibroblaszt': { fill: '#efd8d4', line: '#8c3b4a', nuc: [0, 0, .1, .045], nucC: ['#c9b3df', '#5b3f80'],
+      pts: () => param((t) => [Math.cos(t) * .48, Math.sin(t) * .1 * Math.pow(Math.abs(Math.sin(t)), .9) * (1 + .25 * Math.cos(3 * t))]),
+      under(x, s) { x.strokeStyle = 'rgba(176,96,110,.55)'; x.lineWidth = Math.max(2, s * .012); for (let i = -2; i <= 2; i++) { x.beginPath(); for (let k = 0; k <= 30; k++) { const t = k / 30, xx = (t - .5) * s * 1.15, yy = i * s * .07 + Math.sin(t * 9 + i) * s * .012 + (i ? 0 : s * .2); k ? x.lineTo(xx, yy) : x.moveTo(xx, yy); } x.stroke(); } } },
+    'eritroblaszt': { fill: '#e7a796', line: '#7b2440', nuc: [.05, -.03, .17, .16], nucC: ['#6e4f8e', '#3d2858'], pts: () => radial((t) => .44 * (1 + .02 * Math.sin(4 * t + .5))) },
   };
   function tyShape(L, A, B, p, x0, y0, s, o) {
     const x = L.ctx, TA = TY[A], TB = TY[B]; if (!TA || !TB) throw new Error('BioCell.typed: ismeretlen sejttípus: ' + (TA ? B : A));
     const a0 = o.a == null ? 1 : o.a; if (a0 <= .003) return { x: x0, y: y0, s, box: { x0, y0, x1: x0, y1: y0 } };
     const pa = TA.pts(o), pb = A === B ? pa : TB.pts(o), pts = pa.map((q, i) => [lp(q[0], pb[i][0], p) * s, lp(q[1], pb[i][1], p) * s]);
     x.save(); x.globalAlpha *= a0; x.translate(x0, y0); x.rotate(o.rot || 0); x.lineJoin = 'round'; x.lineCap = 'round'; x.setLineDash([]);
-    polyPath(x, pts); x.fillStyle = mixc(TA.fill, TB.fill, p); x.fill();
     const g0 = x.globalAlpha, layers = A === B ? [[TA, 1]] : [[TA, 1 - p], [TB, p]];
+    for (const [T, w] of layers) if (T.under && w > .01) { x.save(); x.globalAlpha = g0 * w; T.under(x, s, o); x.restore(); }
+    polyPath(x, pts); x.fillStyle = mixc(TA.fill, TB.fill, p); x.fill();
     for (const [T, w] of layers) if (T.extra && w > .01) { x.save(); x.globalAlpha = g0 * w; if (!T.out) { polyPath(x, pts); x.clip(); } T.extra(x, s, o); x.restore(); }
     const na = TA.nuc, nb = TB.nuc, nq = na && nb ? na.map((v, i) => lp(v, nb[i], p)) : (p < .5 ? na : nb), nAl = na && nb ? 1 : Math.abs(p - .5) * 2;
-    if (nq && nAl > .01) { x.globalAlpha = g0 * nAl; x.beginPath(); x.ellipse(nq[0] * s, nq[1] * s, nq[2] * s, nq[3] * s, 0, 0, TAU); x.fillStyle = COL.nucFill; x.fill(); x.strokeStyle = COL.nucLine; x.lineWidth = Math.max(2, s * .008); x.stroke(); x.globalAlpha = g0; }
+    if (nq && nAl > .01) {
+      const ca = TA.nucC || [COL.nucFill, COL.nucLine], cb = TB.nucC || [COL.nucFill, COL.nucLine], cq = !na || !nb ? (p < .5 ? ca : cb) : ca[0] === cb[0] && ca[1] === cb[1] ? ca : [mixc(ca[0], cb[0], p), mixc(ca[1], cb[1], p)];
+      x.globalAlpha = g0 * nAl; x.beginPath(); x.ellipse(nq[0] * s, nq[1] * s, nq[2] * s, nq[3] * s, 0, 0, TAU); x.fillStyle = cq[0]; x.fill(); x.strokeStyle = cq[1]; x.lineWidth = Math.max(2, s * .008); x.stroke(); x.globalAlpha = g0;
+    }
     polyPath(x, pts); x.strokeStyle = o.hl ? COL.red : mixc(TA.line, TB.line, p); x.lineWidth = o.hl ? 5 : 3; x.stroke();
     x.restore();
     const cs = Math.cos(o.rot || 0), sn = Math.sin(o.rot || 0), W = pts.map((q) => [x0 + q[0] * cs - q[1] * sn, y0 + q[0] * sn + q[1] * cs]), box = bbox(W);
@@ -1620,7 +1673,7 @@ const BioCell = (() => {
   return { cell, draw, anchor, check, organelle, membrane, typed, morph, divide, engulf, apoptosis, virus, labels, outline, inside, COL, PARTS, SIZE, MINPX };
 })();
 /* ── MODUL VÉGE ── */
-/* ── MODUL: Nukleinsav és genetikai kód (BioDNS) · forrás: biologia-9-10/03-dns-feherje, 2026-12-04 ──
+/* ── MODUL: Nukleinsav és genetikai kód (BioDNS) · forrás: biologia-9-10/03-dns-feherje, 2026-12-04 · v1.1 · karbantartás 2026-12-06 ──
    Szekvencia-műveletek (komplementer, átírás, kodonokra bontás, fordítás a standard kóddal, mutáció, összevetés)
    és rajzolók (létra ↔ hélix, csomagolási szintek, replikációs villa, átírási buborék, riboszóma, génkapcsolók,
    összevetés, kódnap) – pilot/biologia-9-10/terv.md, 4.2. Csak a Lesson motorra épül (L.ctx, L.tx, L.measure,
@@ -1666,7 +1719,10 @@ const BioCell = (() => {
        o.comp (saját alsó szál; alap: comp(s)), o.dir (5′/3′ a szálvégeken; alap: igen), o.hl [i…] (cinóber keret),
        o.open [i0, i1, d] (szétnyílt szakasz, d px-lel), o.newStrand 0..1 (az alsó szál új: cinóber gerinc),
        o.detail (cukor–foszfát jelek, alap: ha bp ≥ 30 és a hélix < 0,5), o.hbond (hidrogénkötés-vonalkák, alap: igen),
-       o.colTop / o.colBot (gerincszín), o.a
+       o.colTop / o.colBot (gerincszín), o.a,
+       o.rw (v1.1: a bázisdoboz szélessége px, alap min(0,62·bp, 34)), o.ls (v1.1: a betűméret px, ≥ 22 – alap a
+       dobozhoz méretezett, és 22 px-es betű csak bp ≥ 37,5-nél fér el; kisebb bp-nél o.ls: 22 kiírja a betűt, a
+       JetBrains Mono 22 px-es betűje kb. 13 px széles, tehát rw ≥ 16 kell)
        → G = {x0, x1, n, X(i), top(i) → [x, y], bot(i) → [x, y], sugar(i, 'top' | 'bot') → [x, y]}
    BioDNS.band(L, pts, o)              DNS-szalag egy tetszőleges töröttvonal mentén (kicsinyített nézet): két gerinc
        szinuszosan + bázispár-vonalkák seedelt színnel; o.pxnm (px/nm – a vastagság 2 nm), o.w (vastagság px,
@@ -1685,7 +1741,7 @@ const BioCell = (() => {
        o.bp, o.w (mint a ladder), o.sep (a leányszálak középvonalának távolsága a tengelytől, alap 2,3·w),
        o.leading (alap: igen – a felső leány új szála darabokban (követő szál, Okazaki-darabok), az alsóé
        folyamatos (vezető); p = 1-nél minden darab kész, és p .9–1 között a darabok közti rés bezárul),
-       o.frag (a darabok hossza bp, alap 6), o.letters, o.helicase (villa-jel, alap: igen), o.a
+       o.frag (a darabok hossza bp, alap 6), o.letters, o.helicase (villa-jel, alap: igen), o.a, o.rw, o.ls (v1.1, mint a ladder)
        → R = {fx, fy (a villa csúcsa), up (a felső leány középvonala, y), lo, nDone (a lemásolt bp), leadY, lagY}
    BioDNS.transcribe(L, s, p, x, y, o) → T   s a KÓDOLÓ szál (felül, 5′→3′); a minta szál alul (3′→5′). p 0..1: az
        RNS-polimeráz buboréka a mintán 3′→5′ irányban (balról jobbra) halad, az mRNS 5′→3′ irányban nő, kilép a
@@ -1693,7 +1749,7 @@ const BioCell = (() => {
        p .85–1: a gén végén a polimeráz leválik, a buborék bezárul, az mRNS teljesen kiszabadul (a 3′ jel ekkor jelenik meg).
        o.gene [i0, i1] (az átírt szakasz, alap: az egész), o.bp, o.w, o.bubble (bp, alap 12), o.hyb (hibrid hossza bp,
        alap 8), o.open (a buborék nyílása px, alap .55·w), o.rowGap (alap 26), o.letters, o.poly (a polimeráz-folt,
-       alap: igen; a folt bal széle sosem lóg x − bp elé: a start előtt a gén elején ül), o.a
+       alap: igen; a folt bal széle sosem lóg x − bp elé: a start előtt a gén elején ül), o.a, o.rw, o.ls (v1.1)
        → T = {fx (a polimeráz eleje, x), px, py (a folt közepe), rnaY (az mRNS sorának gerince), n (kész nukleotidok),
          rna (a kész mRNS szövege), x0, x1, rel (0..1: a leválás állapota)}
    BioDNS.ribosome(L, mrna, p, x, y, o) → R   riboszóma az mRNS-en (RNS-betűk, az első kodon a kezdő): p 0..1 az
@@ -1713,13 +1769,22 @@ const BioCell = (() => {
        oszloponként a referenciasortól (o.ref, alap 0) eltérő betű cinóber keretes, az eltérő oszlop háttere halvány
        cinóber; a sor végén a különbségszám (o.count: {s: '# eltérés', k} – a # helyére a szám kerül).
        o.cw (cellaszélesség, alap 30), o.ch (cellamagasság, alap 40), o.from, o.len (ablak), o.nameW (alap 190),
-       o.ls (betűméret, alap 24), o.hl [oszlop…], o.a
-       → G = {colX(i), rowY(r), w, h, diffs: [[i…] soronként]}
+       o.ls (betűméret, alap 24), o.hl [oszlop…], o.a,
+       o.fit (v1.1: a teljes szélesség px a különbségszám-oszloppal együtt – a cellaszélesség ebből adódik, legfeljebb o.cw)
+       → G = {colX(i), rowY(r), w (név + cellák), h, diffs: [[i…] soronként], cw (a cellaszélesség), W (v1.1: a teljes
+         szélesség a különbségszám-oszloppal), countW (v1.1: a különbségszám-oszlop szélessége, a 16 px-es réssel)}
    BioDNS.wheel(L, x, y, r, o) → W   kódnap: belül az 1., középen a 2., kint a 3. bázis (U C A G, az óramutató
        irányában, felülről), a szélén az aminosavak 3 betűs kódja (sugárirányban). o.hl: 'AUG' → a kodon útja
        kiemelve (cinóber keret, a többi halvány; o.dim, alap .35), o.k (bázisbetűk kulcsa), o.kAA (aminosav-kódok
        kulcsa), o.stop {s, k} (a stop felirata), o.a
        → W = {at(codon) → [x, y] (az aminosav-felirat helye), ang(codon) → rad}
+   BioDNS.endLabel(L, s, x, y, o) (v1.1)   szálvég-jel ('5′', '3′'), mint a rajzolók: JetBrains Mono 700, függőlegesen
+       középre; o = {a: 'left' | 'right' | 'center' (igazítás), c (szín, alap tinta), s (px, alap 24), k}.
+       A régi belső alak is működik: endLabel(L, s, x, y, igazítás, szín, kulcs).
+   v1.1 (karbantartás 2026-12-06): endLabel exportálva (07-egy-betu: saját 5′/3′ feliratok); ladder / replicate /
+       transcribe o.rw, o.ls (07: bp = 37,5 csak a betűk miatt); align o.fit + G.W, G.countW, G.cw (09: a
+       különbségszám-oszlop nem számított bele a szélességbe, ezért a cellákat szűkre kellett venni). A régi hívások
+       képe változatlan.
    ──────────────────────────────────────────────────────────────────────────────────────────── */
 const BioDNS = (() => {
   'use strict';
@@ -1813,7 +1878,10 @@ const BioDNS = (() => {
     for (let k = 0; k < n; k++) { const xx = x - w * 0.3 + (n === 1 ? 0.3 : k / (n - 1) * 0.6) * w; c.beginPath(); c.moveTo(xx, y0); c.lineTo(xx, y1); c.stroke(); }
     c.restore();
   }
-  function endLabel(L, s, x, y, al, col, k) { L.tx(s, x, y, { f: Lesson.FONTS.M, s: 24, w: 700, a: al, b: 'middle', c: col || INK, k }); }
+  function endLabel(L, s, x, y, al, col, k) {
+    if (al && typeof al === 'object') { const q = al; return L.tx(s, x, y, { f: Lesson.FONTS.M, s: q.s || 24, w: 700, a: q.a || 'left', b: 'middle', c: q.c || INK, k: q.k }); }
+    return L.tx(s, x, y, { f: Lesson.FONTS.M, s: 24, w: 700, a: al, b: 'middle', c: col || INK, k });
+  }
   function phos(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = '#f2d27a'; c.fill(); c.strokeStyle = '#8f5a0c'; c.lineWidth = 1.6; c.stroke(); }
   function sugar(c, x, y, r) { c.beginPath(); for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + k / 5 * TAU; k ? c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : c.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); c.fillStyle = '#fffaf1'; c.fill(); c.strokeStyle = '#565d72'; c.lineWidth = 1.6; c.stroke(); }
 
@@ -1836,7 +1904,7 @@ const BioDNS = (() => {
     // hátsó gerincdarabok
     if (h >= 0.05) { for (const p of seg(yT, zT, true)) poly(c, p, fade(colT), bbw * 0.8); if (two) for (const p of seg(yB, zB, true)) poly(c, p, fade(colB), bbw * 0.8); }
     // fokok
-    const gap = h < 0.5 ? 8 : 0, rw = Math.min(bp * 0.62, 34);
+    const gap = h < 0.5 ? 8 : 0, rw = o.rw || Math.min(bp * 0.62, 34);
     for (let i = 0; i < n; i++) {
       const xi = X(i), t0 = y - W * lerp(1, Math.cos(th(i)), h), b0 = y + W * lerp(1, Math.cos(th(i) + GROOVE * h), h);
       const half = (b0 - t0) / 2 - gap / 2, ot = openOff(i), hl = o.hl && o.hl.indexOf(i) >= 0;
@@ -1844,8 +1912,8 @@ const BioDNS = (() => {
       const la = clamp((Math.abs(half) - 26) / 14), lt = o.letters !== false;
       const depth = h > 0.05 ? 0.55 + 0.45 * clamp((zT(i) + zB(i)) / 2 + 0.5) : 1;
       c.save(); c.globalAlpha *= depth;
-      base(L, S[i], xi - rw / 2, t0 - ot, rw, half, { letter: lt, la, hl, k: o.k });
-      if (two) base(L, B[i], xi - rw / 2, b0 + ot, rw, -half, { letter: lt, la, hl, k: o.k });
+      base(L, S[i], xi - rw / 2, t0 - ot, rw, half, { letter: lt, la, hl, k: o.k, ls: o.ls });
+      if (two) base(L, B[i], xi - rw / 2, b0 + ot, rw, -half, { letter: lt, la, hl, k: o.k, ls: o.ls });
       if (two && o.hbond !== false && h < 0.5 && ot < 1 && half > 0) hbonds(c, xi, t0 + half, b0 - half, rw, S[i] === 'G' || S[i] === 'C' ? 3 : 2);
       c.restore();
     }
@@ -1999,7 +2067,7 @@ const BioDNS = (() => {
   /* ══════════ replikáció ══════════ */
   function replicate(L, s, p, x, y, o = {}) {
     const c = L.ctx, S = clean(s), n = S.length, Bc = comp(S), a = A0(o);
-    const bp = o.bp || 44, W = o.w || 60, D = o.sep || W * 2.3, rw = Math.min(bp * 0.62, 34), K = o.frag || 6;
+    const bp = o.bp || 44, W = o.w || 60, D = o.sep || W * 2.3, rw = o.rw || Math.min(bp * 0.62, 34), K = o.frag || 6;
     const fEnd = Math.max(n + 3, (Math.ceil(n / K) + 1) * K + 2);   // p = 1: az utolsó Okazaki-darab is kész
     const f = lerp(-1, fEnd, clamp(p));                        // a villa helye (bp)
     const gapK = 0.12 * (1 - sm((p - 0.9) / 0.1));             // a darabok közti rés a végén bezárul (ligáz)
@@ -2017,12 +2085,12 @@ const BioDNS = (() => {
     // fokok
     for (let i = 0; i < n; i++) {
       const xi = X(i);
-      base(L, S[i], xi - rw / 2, oldT(i), rw, half, { letter: lt, k: o.k });
-      base(L, Bc[i], xi - rw / 2, oldB(i), rw, -half, { letter: lt, k: o.k });
+      base(L, S[i], xi - rw / 2, oldT(i), rw, half, { letter: lt, k: o.k, ls: o.ls });
+      base(L, Bc[i], xi - rw / 2, oldB(i), rw, -half, { letter: lt, k: o.k, ls: o.ls });
       if (d(i) < 0.02) hbonds(c, xi, y - 4, y + 4, rw, S[i] === 'G' || S[i] === 'C' ? 3 : 2);
       else {
-        if (o.leading === false ? lead(i) : lag(i)) base(L, Bc[i], xi - rw / 2, newB(i), rw, -half, { letter: lt, la: 1, a: o.leading === false ? 1 : sm(lagA(i) * 2), k: o.k });
-        if (lead(i)) base(L, S[i], xi - rw / 2, newT(i), rw, half, { letter: lt, a: sm(leadA(i) * 2), k: o.k });
+        if (o.leading === false ? lead(i) : lag(i)) base(L, Bc[i], xi - rw / 2, newB(i), rw, -half, { letter: lt, la: 1, a: o.leading === false ? 1 : sm(lagA(i) * 2), k: o.k, ls: o.ls });
+        if (lead(i)) base(L, S[i], xi - rw / 2, newT(i), rw, half, { letter: lt, a: sm(leadA(i) * 2), k: o.k, ls: o.ls });
       }
     }
     // gerincek
@@ -2050,7 +2118,7 @@ const BioDNS = (() => {
   function transcribe(L, s, p, x, y, o = {}) {
     const c = L.ctx, S = clean(s), n = S.length, Bc = comp(S), a = A0(o), R = rna(S);
     const bp = o.bp || 40, W = o.w || 60, g = o.gene || [0, n], Bk = o.bubble || 12, H = o.hyb || 8, O = o.open == null ? W * 0.55 : o.open;
-    const rw = Math.min(bp * 0.62, 34), half = W - 4, lt = o.letters !== false, bbw = Math.max(2.5, Math.min(8, bp * 0.16));
+    const rw = o.rw || Math.min(bp * 0.62, 34), half = W - 4, lt = o.letters !== false, bbw = Math.max(2.5, Math.min(8, bp * 0.16));
     const f = lerp(g[0], g[1] + 2, clamp(p / 0.85));             // a polimeráz eleje (bp); p .85–1: leválás (terminálás)
     const rel = sm((p - 0.85) / 0.15);                            // a gén végén: a polimeráz leválik, a buborék bezárul, az mRNS kiszabadul
     const X = (u) => x + (u + 0.5) * bp;
@@ -2067,8 +2135,8 @@ const BioDNS = (() => {
     // DNS
     for (let i = 0; i < n; i++) {
       const xi = X(i), open = e(i) > 0.05;
-      base(L, S[i], xi - rw / 2, yT(i), rw, half, { letter: lt, k: o.k });
-      base(L, Bc[i], xi - rw / 2, yB(i), rw, -half, { letter: lt, k: o.k });
+      base(L, S[i], xi - rw / 2, yT(i), rw, half, { letter: lt, k: o.k, ls: o.ls });
+      base(L, Bc[i], xi - rw / 2, yB(i), rw, -half, { letter: lt, k: o.k, ls: o.ls });
       if (!open) hbonds(c, xi, y - 4, y + 4, rw, S[i] === 'G' || S[i] === 'C' ? 3 : 2);
     }
     const path = (fy, u0, u1) => { const P = []; for (let u = u0; u <= u1 + 1e-6; u += 0.25) P.push([X(u), fy(u)]); return P; };
@@ -2082,7 +2150,7 @@ const BioDNS = (() => {
     if (done > 0) {
       const i0 = g[0], i1 = g[0] + done - 1;
       // útközben (a hibridből a sorba) a betű elhalványul: ne takarja a kódoló szál betűit
-      for (let i = i0; i <= i1; i++) { const t = tR(i), mv = t > 0.04 && t < 0.96; base(L, R[i], X(i) - rw / 2, rY(i), rw, half, { letter: lt, la: mv ? 1 - clamp(Math.min((t - 0.04) / 0.06, (0.96 - t) / 0.06)) : 1, a: mv ? 0.75 : 1, k: o.k }); }
+      for (let i = i0; i <= i1; i++) { const t = tR(i), mv = t > 0.04 && t < 0.96; base(L, R[i], X(i) - rw / 2, rY(i), rw, half, { letter: lt, la: mv ? 1 - clamp(Math.min((t - 0.04) / 0.06, (0.96 - t) / 0.06)) : 1, a: mv ? 0.75 : 1, k: o.k, ls: o.ls }); }
       const P = []; for (let u = i0 - 0.5; u <= i1 + 0.5 + 1e-6; u += 0.25) P.push([X(u), rY(clamp(u, i0, i1))]);
       poly(c, P, RNAC, bbw);
       if (o.dir !== false) { endLabel(L, '5′', X(i0) - bp / 2 - 14, rY(i0), 'right', RNAC); if (rel > 0.01) { c.save(); c.globalAlpha *= rel; endLabel(L, '3′', X(i1) + bp / 2 + 14, rY(i1), 'left', RNAC); c.restore(); } }
@@ -2192,12 +2260,15 @@ const BioDNS = (() => {
 
   /* ══════════ összevetés (09) ══════════ */
   function align(L, rows, x, y, o = {}) {
-    const c = L.ctx, a = A0(o), cw = o.cw || 30, ch = o.ch || 40, nw = o.nameW || 190, ref = o.ref || 0, ls = Math.max(22, o.ls || 24);
+    const c = L.ctx, a = A0(o), ch = o.ch || 40, nw = o.nameW || 190, ref = o.ref || 0, ls = Math.max(22, o.ls || 24);
     const seqs = rows.map((r) => (Array.isArray(r.seq) ? r.seq : clean(r.seq)));
     const from = o.from || 0, len = o.len || Math.max(...seqs.map((q) => q.length)) - from;
-    const colX = (i) => x + nw + (i - from) * cw, rowY = (r) => y + r * (ch + 10);
     const diffs = seqs.map((q) => diff(seqs[ref], q));
-    const G = { colX, rowY, w: nw + len * cw, h: rows.length * (ch + 10), diffs };
+    const cntS = (ri) => o.count.s.replace('#', Lesson.U.fmt(dist(seqs[ref], seqs[ri])));
+    const countW = o.count ? 16 + Math.max(0, ...rows.map((_, ri) => (ri === ref ? 0 : L.measure(cntS(ri), { f: Lesson.FONTS.B, s: ls, w: 700 }).w))) : 0;
+    const cw = o.fit ? Math.max(8, Math.min(o.cw || Infinity, Math.floor((o.fit - nw - countW) / Math.max(1, len)))) : o.cw || 30;
+    const colX = (i) => x + nw + (i - from) * cw, rowY = (r) => y + r * (ch + 10);
+    const G = { colX, rowY, w: nw + len * cw, h: rows.length * (ch + 10), diffs, cw, W: nw + len * cw + countW, countW };
     if (a <= 0.003) return G;
     c.save(); c.globalAlpha *= a;
     const nuc = seqs.every((q) => /^[ACGTU]*$/.test(Array.isArray(q) ? q.join('') : q));
@@ -2216,7 +2287,7 @@ const BioDNS = (() => {
           L.tx(b, colX(i) + cw / 2, yy + ch / 2 + 1, { f: Lesson.FONTS.M, s: 22, w: 700, a: 'center', b: 'middle', c: dif ? RED : INK, k: o.k });
         }
       }
-      if (o.count && ri !== ref) L.tx(o.count.s.replace('#', Lesson.U.fmt(dist(seqs[ref], q))), colX(from + len) + 16, yy + ch / 2, { f: Lesson.FONTS.B, s: ls, w: 700, b: 'middle', c: diffs[ri].length ? RED : INK, k: o.count.k });
+      if (o.count && ri !== ref) L.tx(cntS(ri), colX(from + len) + 16, yy + ch / 2, { f: Lesson.FONTS.B, s: ls, w: 700, b: 'middle', c: diffs[ri].length ? RED : INK, k: o.count.k });
     });
     c.restore();
     return G;
@@ -2263,7 +2334,7 @@ const BioDNS = (() => {
   }
 
   return { CODE, START: 'AUG', AA3, aa1, aa3, aaList, valid, clean, comp, revcomp, rna, dna, group, codons, translate, mutate, kind, diff, dist,
-    COL, DARK, OLD, NEW, RNA: RNAC, HIS, base, ladder, band, pack, replicate, transcribe, ribosome, marks, align, wheel };
+    COL, DARK, OLD, NEW, RNA: RNAC, HIS, base, endLabel, ladder, band, pack, replicate, transcribe, ribosome, marks, align, wheel };
 })();
 /* ── MODUL VÉGE ── */
 </script>
@@ -2330,29 +2401,16 @@ function pillRow(items, x0, y, xmax, o = {}) {
   return y + lh;
 }
 
-/* ════════════ sejtrajz: BioCell-típusok + a lecke saját kötőszöveti sejtje ════════════ */
-const CELLK = { őssejt: 'őssejt', ideg: 'idegsejt', bél: 'hámsejt', izom: 'izomsejt', vvs: 'vörösvérsejt' };
-function fibro(x0, y0, s, o = {}) {        // kötőszöveti sejt (fibroblaszt): orsó alak, ovális mag, kollagénrostok
-  c.save(); c.globalAlpha *= o.a == null ? 1 : o.a; c.translate(x0, y0); c.rotate(o.rot || 0);
-  c.lineCap = 'round'; c.lineJoin = 'round';
-  c.strokeStyle = 'rgba(176,96,110,.55)'; c.lineWidth = Math.max(2, s * 0.012);
-  for (let i = -2; i <= 2; i++) { c.beginPath(); for (let k = 0; k <= 30; k++) { const t = k / 30, xx = (t - 0.5) * s * 1.15, yy = i * s * 0.07 + Math.sin(t * 9 + i) * s * 0.012 + (i ? 0 : s * 0.2); k ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } c.stroke(); }
-  c.beginPath();
-  for (let k = 0; k <= 60; k++) { const t = k / 60 * TAU, ex = Math.cos(t), r = 0.1 * Math.pow(Math.abs(Math.sin(t)), 0.9) * (1 + 0.25 * Math.cos(3 * t)); const xx = ex * s * 0.48, yy = Math.sin(t) * s * r; k ? c.lineTo(xx, yy) : c.moveTo(xx, yy); }
-  c.closePath(); c.fillStyle = '#efd8d4'; c.fill(); c.strokeStyle = '#8c3b4a'; c.lineWidth = 3; c.stroke();
-  c.beginPath(); c.ellipse(0, 0, s * 0.1, s * 0.045, 0, 0, TAU); c.fillStyle = '#c9b3df'; c.fill(); c.strokeStyle = '#5b3f80'; c.lineWidth = 2; c.stroke();
-  c.restore();
-}
+/* ════════════ sejtrajz: BioCell-típusok (a fibroblaszt és az eritroblaszt is: BioCell v1.1) ════════════ */
+const CELLK = { őssejt: 'őssejt', ideg: 'idegsejt', bél: 'hámsejt', izom: 'izomsejt', vvs: 'eritroblaszt', kötő: 'fibroblaszt' };
+const CELLS = { ideg: 0.8, bél: 0.62, vvs: 0.6, kötő: 1.05 };   // a sejtrajz mérete a hely arányában (alap 0,8)
 function cellOf(kind, x, y, s, a = 1, o = {}) {
   if (a <= 0.003) return;
-  if (kind === 'kötő') return fibro(x, y, s * 1.05, { a, rot: o.rot });
-  if (kind === 'vvs') return BioCell.morph(L, 'őssejt', 'vörösvérsejt', 0.3, x, y, s * 0.6, { a, rot: o.rot });
   if (kind === 'vér') return BioCell.typed(L, 'vörösvérsejt', x, y, s * 0.6, { a, rot: o.rot });
-  return BioCell.typed(L, CELLK[kind], x, y, kind === 'ideg' ? s * 0.8 : kind === 'bél' ? s * 0.62 : s * 0.8, { a, rot: o.rot });
+  return BioCell.typed(L, CELLK[kind], x, y, s * (CELLS[kind] || 0.8), { a, rot: o.rot });
 }
 function cellMorph(A, B, p, x, y, s) {
-  const sa = A === 'ideg' ? 0.8 : A === 'bél' ? 0.62 : 0.8, sb = B === 'ideg' ? 0.8 : B === 'bél' ? 0.62 : 0.8;
-  if (CELLK[A] && CELLK[B] && A !== 'vvs' && B !== 'vvs') return BioCell.morph(L, CELLK[A], CELLK[B], p, x, y, s * lerp(sa, sb, p), {});
+  if (CELLK[A] && CELLK[B]) return BioCell.morph(L, CELLK[A], CELLK[B], p, x, y, s * lerp(CELLS[A] || 0.8, CELLS[B] || 0.8, p), {});
   cellOf(A, x, y, s, 1 - smooth(p * 1.4)); cellOf(B, x, y, s, smooth(p * 1.4 - 0.4));
 }
 
@@ -2754,7 +2812,7 @@ function tissueDraw(kind) {
     } else if (kind === 'kötő') {
       x.fillStyle = '#f6ecee'; x.fillRect(cx - 80 * um, cy - 80 * um, 160 * um, 160 * um);
       for (let i = 0; i < 16; i++) { const y0 = -70 + i * 9.5 + r() * 4, ph = r() * 6; x.beginPath(); for (let q = 0; q <= 40; q++) { const ux = -80 + q * 4, uy = y0 + Math.sin(q * 0.35 + ph) * 4 + (ux * (r() - 0.5) * 0.02); const [a, b] = P(ux, uy); q ? x.lineTo(a, b) : x.moveTo(a, b); } x.strokeStyle = i % 3 ? 'rgba(176,96,110,.65)' : 'rgba(60,40,60,.5)'; x.lineWidth = i % 3 ? 3.2 : 1.4; x.stroke(); }
-      for (const [ux, uy, rot] of [[-38, -30, 0.4], [25, 10, -0.3], [-10, 45, 0.15], [45, -45, 0.9]]) { const [a, b] = P(ux, uy); fibro(a, b, 34 * um, { rot }); }
+      for (const [ux, uy, rot] of [[-38, -30, 0.4], [25, 10, -0.3], [-10, 45, 0.15], [45, -45, 0.9]]) { const [a, b] = P(ux, uy); BioCell.typed(L, 'fibroblaszt', a, b, 34 * um, { rot }); }
     } else if (kind === 'izom') {
       for (let i = -1; i <= 1; i++) {
         const [a, b] = P(-80, i * 40 - 17), h = 34 * um;

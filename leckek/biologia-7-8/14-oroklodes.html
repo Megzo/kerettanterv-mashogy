@@ -555,7 +555,7 @@ const BioZoom = (() => {
 })();
 window.BioZoom = BioZoom;
 /* ── MODUL VÉGE ── */
-/* ── MODUL: Grafikon (BioPlot) · forrás: biologia-7-8/07-populacio, 2026-11-23 ──
+/* ── MODUL: Grafikon (BioPlot) · forrás: biologia-7-8/07-populacio, 2026-11-23 · v1.1 · karbantartás 2026-12-06 ──
    Idősor, fázistér, oszlopdiagram, hisztogram, szórásdiagram háttérmezőkkel (Whittaker),
    S-görbe, húzható pont; lineáris vagy logaritmikus tengely, magyar számformátum.
    Csak a Lesson motorra épül (L.ctx, L.tx, L.measure, L.fonts, L.pointer, Lesson.U.fmt); minden
@@ -569,6 +569,9 @@ window.BioZoom = BioZoom;
           name: {s, k},             // tengelynév (x: a tengely jobb vége alatt; y: a tengely fölött, vízszintesen)
           ticks: [..] | n,          // osztások: tömb vagy közelítő darabszám (alap 6; 1–2–5 lépcső)
           fmt(v) → szöveg,          // osztásfelirat (alap: magyar szám, a lépésköznek megfelelő tizedessel)
+          exp: true | false,        // (v1.1) log-tengelyen a felirat 10ⁿ alakú: 10⁻⁶ … 10³ (valódi ⁻, felső index);
+                                    //   alap (nincs megadva): ha van 10⁻⁴-nél kisebb osztás (az egész tengelyen –
+                                    //   ott a tizedes alak „0,0000”-ra kerekedett); false: soha
           labels: true},            // false → nincs osztásfelirat
      ya: {…ugyanígy},
      bg: [{poly: [[x, y]…], col, name: {s, k}, at: [x, y]}]   // háttérmezők adatkoordinátában (Whittaker)
@@ -580,7 +583,9 @@ window.BioZoom = BioZoom;
    pl.line(pts, {col, w = 4, a, dash, from, upto (x-értékig, interpolálva), fill (szín a görbe alatt), base,
                  head (nyílhegy a végén), dots (r: kör az adatpontokon), clip = true}) → az utolsó pont [px, py] | null
    pl.bars(vals, {x0 = 0, dx = 1, bw = .8 (oszlopszélesség dx-ben), col | cols: [], a, base = 0,
-                  labels: [{s, k}] (az oszlop alatt), values: false (érték fölötte), fmt, s = 22}) → [{x, y, w, h}]
+                  labels: [{s, k}] (az oszlop alatt), values: false (érték fölötte), fmt, s = 22,
+                  vin: 'auto' | true | false (v1.1: az érték az oszlop tetején BELÜL – 'auto': csak ha fölötte
+                  az y-tengely nevébe ütközne; a betűszín az oszlop színéhez igazodik)}) → [{x, y, w, h}]
    pl.hist(vals, {min, max, n}, o) → [db…]  – hisztogram (a pl.bars-szal; o.norm: arány darab helyett)
    pl.point(x, y, {r = 8, col, fill, ring = true, a, label: {s, k}, side: 'right' | 'left' | 'above' | 'below',
                    s = 24, w = 700, lc (a felirat színe)}) → [px, py]
@@ -595,6 +600,13 @@ window.BioZoom = BioZoom;
         set(x, y)-t hívja adatkoordinátában (a dobozra vágva). Visszaad: true, amíg húzzák.
    BioPlot.ticks(min, max, n = 6) → 1–2–5 lépcsős osztások · BioPlot.logTicks(min, max) → tízhatványok
    BioPlot.fmt(v, step) → magyar szám a lépésközhöz illő tizedesjeggyel
+   BioPlot.sup(n) → '⁻³' (felső indexes egész, valódi ⁻) · BioPlot.pow10(v) → '10⁻³' (v kerekített tízes kitevője)
+   pl.nameBox('x' | 'y') → {x, y, w, h} | null   a tengelynév doboza (pl. saját oszlopfelirat ütközésvizsgálatához)
+   v1.1 (karbantartás 2026-12-06): xa/ya.exp (10ⁿ osztásfelirat log-tengelyen). A hiba valójában az volt, hogy a
+       log-tengely 10⁻⁴ alatti osztásai „0,0000”-ként jelentek meg; a JetBrains Mono a ⁻-t rajzolja (a fontkészlet
+       math-részhalmazában megvan, U+207B – a „nincs ⁻ glif” megjegyzés tévedés volt); BioPlot.sup /
+       pow10; pl.bars vin ('auto' alap: a tengelynévbe ütköző érték az oszlopba kerül – ütközés nélkül a kép
+       változatlan); pl.nameBox. A régi hívások képe változatlan.
    ──────────────────────────────────────────────────────────────────────────────────────────── */
 const BioPlot = (() => {
   'use strict';
@@ -610,6 +622,10 @@ const BioPlot = (() => {
   }
   function logTicks(min, max) { const out = []; for (let e = Math.ceil(Math.log10(min) - 1e-9); e <= Math.floor(Math.log10(max) + 1e-9); e++) out.push(Math.pow(10, e)); return out; }
   function fmt(v, step) { const d = step >= 1 || !step ? 0 : Math.min(4, Math.ceil(-Math.log10(step) - 1e-9)); return hfmt(v, d); }
+  const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const sup = (n) => (n < 0 ? '⁻' : '') + String(Math.abs(Math.round(n))).split('').map((d) => SUPD[+d]).join('');
+  const pow10 = (v) => '10' + sup(Math.round(Math.log10(v)));
+  const lum = (h) => { if (typeof h !== 'string' || !/^#[0-9a-f]{6}$/i.test(h)) return 1; const n = parseInt(h.slice(1), 16); return (.299 * (n >> 16 & 255) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
 
   function create(L, o) {
     const pl = { L };
@@ -628,11 +644,17 @@ const BioPlot = (() => {
     pl.inv = (px, py) => [isc(XA, (px - B.x) / B.w), isc(YA, (B.y + B.h - py) / B.h)];
     pl.inside = (px, py) => px >= B.x && px <= B.x + B.w && py >= B.y && py <= B.y + B.h;
     const tk = (a) => Array.isArray(a.ticks) ? a.ticks : a.log ? logTicks(a.min, a.max) : ticks(a.min, a.max, a.ticks || 6);
-    const lab = (a, v, t) => a.fmt ? a.fmt(v) : a.log ? fmt(v, v) : fmt(v, t.step || (t.length > 1 ? Math.abs(t[1] - t[0]) : 1));
+    const lab = (a, v, t) => a.fmt ? a.fmt(v) : a.log ? (a.exp || (a.exp == null && t.some((u) => u > 0 && u < 1e-4)) ? pow10(v) : fmt(v, v)) : fmt(v, t.step || (t.length > 1 ? Math.abs(t[1] - t[0]) : 1));
+    let axS = 22, axNames = true;   // a legutóbbi axes() betűmérete és names-kapcsolója (a tengelynév dobozához)
+    pl.nameBox = (w) => {
+      const s = axS, A = w === 'x' ? XA : YA; if (!A.name) return null;
+      const m = L.measure(A.name.s, { s, w: 600 }), mw = A.name.max ? Math.min(m.w, A.name.max) : m.w;
+      return w === 'x' ? { x: B.x + B.w + 4 - mw, y: B.y + B.h + 14 + s * 1.25, w: mw, h: s * 1.2 } : { x: B.x + 14, y: B.y - 18 - s * .95, w: mw, h: s * 1.2 };
+    };
     function clip(c) { c.beginPath(); c.rect(B.x - 2, B.y - 2, B.w + 4, B.h + 4); c.clip(); }
 
     pl.axes = (q = {}) => {
-      const c = L.ctx, F = L.fonts, s = q.s || 22, col = q.col || COL.ink, a = q.a == null ? 1 : q.a;
+      const c = L.ctx, F = L.fonts, s = q.s || 22, col = q.col || COL.ink, a = q.a == null ? 1 : q.a; axS = s; axNames = q.names !== false;
       c.save(); c.globalAlpha *= a; c.lineCap = 'butt'; c.setLineDash([]);
       const tx = tk(XA), ty = tk(YA);
       if (q.grid !== false) {
@@ -715,8 +737,18 @@ const BioPlot = (() => {
         const xa = pl.X(x0 + i * dx + dx * (1 - bw) / 2), xb = pl.X(x0 + i * dx + dx * (1 + bw) / 2);
         const ya = pl.Y(clamp(v, YA.min, YA.max)), yb = pl.Y(clamp(base, YA.min, YA.max));
         const r = { x: xa, y: Math.min(ya, yb), w: xb - xa, h: Math.abs(yb - ya) }; out.push(r);
-        c.fillStyle = (q.cols && q.cols[i]) || q.col || COL.red; c.fillRect(r.x, r.y, r.w, r.h);
-        if (q.values && v != null) L.tx(q.fmt ? q.fmt(v) : hfmt(v, 0), (xa + xb) / 2, r.y - 8, { f: F.M, s, w: 600, a: 'center', c: COL.ink });
+        const bc = (q.cols && q.cols[i]) || q.col || COL.red;
+        c.fillStyle = bc; c.fillRect(r.x, r.y, r.w, r.h);
+        if (q.values && v != null) {
+          const t = q.fmt ? q.fmt(v) : hfmt(v, 0), cx = (xa + xb) / 2;
+          let inn = q.vin === true && r.h >= s + 14;
+          if (q.vin == null || q.vin === 'auto') {   // ütközne-e a fölötte álló érték az y-tengely nevével?
+            const nb = axNames && v >= base && r.h >= s + 14 ? pl.nameBox('y') : null;
+            if (nb) { const tw = L.measure(t, { f: F.M, s, w: 600 }).w, y1 = r.y - 8, y0 = y1 - s * .8; inn = cx - tw / 2 < nb.x + nb.w + 6 && cx + tw / 2 > nb.x - 6 && y0 < nb.y + nb.h && y1 > nb.y; }
+          }
+          if (inn) L.tx(t, cx, r.y + 8 + s * .8, { f: F.M, s, w: 600, a: 'center', c: lum(bc) < .5 ? '#fffaf1' : COL.ink });
+          else L.tx(t, cx, r.y - 8, { f: F.M, s, w: 600, a: 'center', c: COL.ink });
+        }
         if (q.labels && q.labels[i]) L.tx(q.labels[i].s, (xa + xb) / 2, B.y + B.h + 12, { s, w: 600, a: 'center', b: 'top', c: COL.ink, k: q.labels[i].k, max: (xb - xa) + dx * (1 - bw) * B.w / (XA.max - XA.min) - 6 });
       });
       c.restore(); return out;
@@ -782,7 +814,7 @@ const BioPlot = (() => {
     };
     return pl;
   }
-  return { create, ticks, logTicks, fmt };
+  return { create, ticks, logTicks, fmt, sup, pow10 };
 })();
 /* ── MODUL VÉGE ── */
 /* ── MODUL: Véletlen kísérlet (MatRand) · forrás: matematika-5-6/18-valoszinuseg, 2026-11-24 ─────────────────
@@ -1131,7 +1163,7 @@ const MatRand = (() => {
     COL: { ink: INK, mut: MUT, card: CARD, red: RED, teal: TEAL, ochre: OCHRE, blue: BLUE }, lite, dark };
 })();
 /* ── MODUL VÉGE: Véletlen kísérlet (MatRand) ── */
-/* ── MODUL: Öröklődés-sorsoló (BioGene) · forrás: biologia-7-8/14-oroklodes, 2026-11-24 ──
+/* ── MODUL: Öröklődés-sorsoló (BioGene) · forrás: biologia-7-8/14-oroklodes, 2026-11-24 · v1.1 · karbantartás 2026-12-06 ──
    Kromoszómák, kromoszómakészlet (kariogram), allél-jelek, ivarsejt-sorsolás, megtermékenyítés,
    Punnett-tábla, domináns / kodomináns (ABO) / X-hez kötött / nemi öröklés. Csak a Lesson motorra
    épül (L.ctx, L.tx, L.measure, L.fonts, Lesson.U); a lecke kódjára nem hivatkozik. A véletlent a
@@ -1166,7 +1198,13 @@ const MatRand = (() => {
         (x, y) a pálca közepe (o.top: true → y a teteje); o: {w (szélesség, alap len·0,17 → 7..44 px), cen (0..1),
         col (kitöltés), edge (keret, alap a kitöltés sötétebb változata), bands: true (sematikus sávozás),
         seed (a sávok mintázata), rot (szög, radián, a közép körül), a, hi (kiemelő keretszín), lw (keretvastagság),
-        loci: [{at: 0..1, col, h (sávmagasság px)}] (génhely-sáv)}
+        loci: [{at: 0..1, col, h (sávmagasság px)}] (génhely-sáv),
+        segs: [{from: 0..1, to: 0..1, col}] (v1.1: színes szakaszok a hossz mentén, a tetejétől – pl. átkereszteződés
+              után a kicserélt darab; a szakasz kerete a saját színének sötétebb változata),
+        sister: 0..1 (v1.1: két testvérkromatida egymás mellett, a pálcatengelyre merőlegesen ±(w/2 + 1) · sister
+              távolságra a középtől – a második alfája · sister, így 0 → 1 között „megkettőződik”; 0: egy kromatida),
+        col2, segs2 (v1.1: a második kromatida színe és szakaszai; alap: col, segs)}
+        → a visszaadott objektum v1.1-ben: xs: [x1, x2] (a kromatidák középpontja; egy kromatidánál [x])
    BioGene.karyo(L, o) → [{i, j, x, y, len, top}]  kariogram: 23 pár sorokba rendezve
         o: {x, y, w (a terület), px (az 1-es kromoszóma hossza), rows: [[0..7], [8..15], [16..22]] (párindexek),
         rowGap (sorok közti hely a feliratnak, 40), sex: 'XX' | 'XY' (a 23. pár), rw (pálcaszélesség, 12),
@@ -1187,6 +1225,9 @@ const MatRand = (() => {
    BioGene.gamete(L, kind, x, y, r, o)   ivarsejt-ikon: 'pete' (kör, sugárzó koszorú) | 'hím' (fej + farok, o.t: farokhullám
         fázisa); o: {a, col, edge, rot}
    BioGene.COL – a modul színei (tinta, halvány tinta, kártya, anyai/apai alap, allélszínek)
+   v1.1 (karbantartás 2026-12-06): chromo o.sister / col2 / segs / segs2 (04-sejtciklus-rak és 08-ket-gen: két
+       hívással rajzolták a testvérkromatidákat, a 08 két vágóterülettel a kicserélt szakaszt). sister és segs
+       nélkül a kép változatlan.
    ──────────────────────────────────────────────────────────────────────────────────────────── */
 const BioGene = (() => {
   'use strict';
@@ -1261,26 +1302,49 @@ const BioGene = (() => {
     c.closePath();
   }
   function chromo(L, x, y, ln, o = {}) {
-    const c = L.ctx, w = o.w || clamp(ln * .17, 7, 44), top0 = o.top ? y : y - ln / 2, cen = o.cen == null ? .4 : o.cen;
+    const w = o.w || clamp(ln * .17, 7, 44);
+    if (o.sister > .01) {   // két testvérkromatida: a pálcatengelyre merőlegesen ±d
+      const k = clamp(o.sister), d = (w / 2 + 1) * k, ux = Math.cos(o.rot || 0), uy = Math.sin(o.rot || 0);
+      const o1 = Object.assign({}, o, { sister: 0, w }), o2 = Object.assign({}, o1, { a: (o.a == null ? 1 : o.a) * k, col: o.col2 || o.col, segs: o.segs2 || o.segs });
+      const r1 = chromo(L, x - d * ux, y - d * uy, ln, o1); chromo(L, x + d * ux, y + d * uy, ln, o2);
+      return Object.assign({}, r1, { x, y: r1.y, w: 2 * w + 2 * k, xs: [x - d * ux, x + d * ux] });
+    }
+    const c = L.ctx, top0 = o.top ? y : y - ln / 2, cen = o.cen == null ? .4 : o.cen;
     const cxp = x, cyp = top0 + ln / 2, top = -ln / 2, bot = ln / 2;
     let cy = top + clamp(cen, .08, .92) * ln;
-    const res = { x, y: cyp, top: top0, bot: top0 + ln, w, cy: top0 + (cy - top), at: (f) => top0 + f * ln };
+    const res = { x, y: cyp, top: top0, bot: top0 + ln, w, cy: top0 + (cy - top), at: (f) => top0 + f * ln, xs: [x] };
     if (o.a != null && o.a <= 0) return res;
-    const col = o.col || COL.mom, edge = o.edge || dark(col);
+    const col0 = o.col || COL.mom;
+    const body = (col) => {
+      const edge = o.edge || dark(col);
+      rodPath(c, 0, top, bot, w, cy); c.fillStyle = col; c.fill();
+      if (o.bands !== false && ln > 18) {
+        c.save(); rodPath(c, 0, top, bot, w, cy); c.clip();
+        const sd = o.seed == null ? 1 : o.seed, nb = Math.max(2, Math.round(ln / 9));
+        c.fillStyle = 'rgba(28,36,64,.20)';
+        for (let b = 0; b < nb; b++) { if (hsh(sd, b) < .52) continue; const f0 = (b + .15 * hsh(sd, b + 50)) / nb, f1 = f0 + (.35 + .5 * hsh(sd, b + 90)) / nb; c.fillRect(-w, top + f0 * ln, 2 * w, (f1 - f0) * ln); }
+        (o.loci || []).forEach((q) => { const h = q.h || Math.max(5, ln * .05); c.fillStyle = q.col || COL.red; c.fillRect(-w, top + q.at * ln - h / 2, 2 * w, h); });
+        c.restore();
+      } else (o.loci || []).forEach((q) => { const h = q.h || Math.max(4, ln * .05); c.save(); rodPath(c, 0, top, bot, w, cy); c.clip(); c.fillStyle = q.col || COL.red; c.fillRect(-w, top + q.at * ln - h / 2, 2 * w, h); c.restore(); });
+      rodPath(c, 0, top, bot, w, cy);
+      c.strokeStyle = o.hi || edge; c.lineWidth = o.lw || (o.hi ? Math.max(3, w * .2) : clamp(w * .14, 1.5, 3)); c.stroke();
+    };
     c.save(); if (o.a != null) c.globalAlpha *= clamp(o.a);
     c.translate(cxp, cyp); if (o.rot) c.rotate(o.rot);
     c.setLineDash([]); c.lineJoin = 'round';
-    rodPath(c, 0, top, bot, w, cy); c.fillStyle = col; c.fill();
-    if (o.bands !== false && ln > 18) {
-      c.save(); rodPath(c, 0, top, bot, w, cy); c.clip();
-      const sd = o.seed == null ? 1 : o.seed, nb = Math.max(2, Math.round(ln / 9));
-      c.fillStyle = 'rgba(28,36,64,.20)';
-      for (let b = 0; b < nb; b++) { if (hsh(sd, b) < .52) continue; const f0 = (b + .15 * hsh(sd, b + 50)) / nb, f1 = f0 + (.35 + .5 * hsh(sd, b + 90)) / nb; c.fillRect(-w, top + f0 * ln, 2 * w, (f1 - f0) * ln); }
-      (o.loci || []).forEach((q) => { const h = q.h || Math.max(5, ln * .05); c.fillStyle = q.col || COL.red; c.fillRect(-w, top + q.at * ln - h / 2, 2 * w, h); });
-      c.restore();
-    } else (o.loci || []).forEach((q) => { const h = q.h || Math.max(4, ln * .05); c.save(); rodPath(c, 0, top, bot, w, cy); c.clip(); c.fillStyle = q.col || COL.red; c.fillRect(-w, top + q.at * ln - h / 2, 2 * w, h); c.restore(); });
-    rodPath(c, 0, top, bot, w, cy);
-    c.strokeStyle = o.hi || edge; c.lineWidth = o.lw || (o.hi ? Math.max(3, w * .2) : clamp(w * .14, 1.5, 3)); c.stroke();
+    const segs = (o.segs || []).map((q) => [clamp(q.from), clamp(q.to), q.col]).filter((q) => q[1] > q[0]).sort((p, q) => p[0] - q[0]);
+    if (!segs.length) body(col0);
+    else {   // szakaszonként külön vágva (a régi „két vágóterület”-módszer): a köztes részek az alapszínnel
+      const parts = []; let f = 0;
+      for (const [a, b, cl] of segs) { if (a > f) parts.push([f, a, col0]); parts.push([Math.max(a, f), b, cl]); f = Math.max(f, b); }
+      if (f < 1) parts.push([f, 1, col0]);
+      const pad = w + 8;
+      for (const [a, b, cl] of parts) {
+        if (b <= a) continue;
+        c.save(); c.beginPath(); c.rect(-pad, a <= 0 ? top - pad : top + a * ln, 2 * pad, (b >= 1 ? bot + pad : top + b * ln) - (a <= 0 ? top - pad : top + a * ln)); c.clip();
+        body(cl); c.restore();
+      }
+    }
     c.restore();
     return res;
   }

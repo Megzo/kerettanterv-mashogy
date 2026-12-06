@@ -74,7 +74,7 @@
    KÖZÖS BIOLÓGIA-MODULOK (pilot/biologia-7-8/terv.md, 4. fejezet). Referencialecke: 07-populacio.
    E · BioPop (populáció-szimuláció) és H · BioPlot (grafikon). Változtatás nélkül átemelhetők.
    ══════════════════════════════════════════════════════════════════════════════════════════ */
-/* ── MODUL: Populáció-szimuláció (BioPop) · forrás: biologia-7-8/07-populacio, 2026-11-23 ──
+/* ── MODUL: Populáció-szimuláció (BioPop) · forrás: biologia-7-8/07-populacio, 2026-11-23 · v1.1 · karbantartás 2026-12-06 ──
    Előre lefuttatott, determinisztikus populációmodellek: közönséges differenciálegyenletek
    (ODE), ágensalapú (egyedi) szimuláció és rácsalapú (sejtautomata) változat, valamint
    „sok jövő” együttes futtatás. Minden véletlen egy seedelt xorshift32-ből jön (ugyanaz, mint a
@@ -85,6 +85,11 @@
    ── Véletlen ──
    BioPop.rng(seed) → r       r() ∈ [0, 1);  r.int(n) ∈ {0…n−1};  r.norm() standard normális;
                               r.pick(tömb);  r.state() → állapot (szám);  r.state(s) visszaállítja
+   BioPop.rngh(seed) = BioPop.rng(seed, {mix: true})   (v1.1) a seedet előbb összekeveri (ugyanaz a hash,
+                              mint a Lesson.U.hash: szám vagy szöveg), így a közeli seedek (1, 2, 3…) sorozatai
+                              nem korrelálnak. ÚJ KÓDBAN EZT HASZNÁLD. A sima rng(seed) változatlan (a régi leckék
+                              képe miatt): közeli seedeknél az első értékek szinte azonosak.
+   BioPop.hash(x) → 32 bites egész (v1.1; = Lesson.U.hash)
 
    ── ODE ──
    BioPop.EQ[név] = f(t, x, p) → dx/dt   (beépített egyenletek; x tömb, p paraméter-objektum)
@@ -113,7 +118,7 @@
      run.t0, run.T, run.dt, run.n (minták száma), run.xs (Float64Array-ek komponensenként)
 
    ── Ágensek ──
-   BioPop.agents({seed, ticks, dt = 1 (időegység / tick), snap = 25 (pillanatkép minden snap. tickben),
+   BioPop.agents({seed, mix (v1.1: true → BioPop.rngh-val keveri a seedet), ticks, dt = 1 (időegység / tick), snap = 25 (pillanatkép minden snap. tickben),
                   world: {w, h, wrap = true}, max = 5000, env: {…} (JSON-másolható környezet),
                   init(sim),                         // kezdőállapot: sim.add(kind, props) hívásokkal
                   rules: {
@@ -137,7 +142,7 @@
        saját mezők: számok, szövegek (a pillanatkép sekély másolat – tömböt ne tegyél bele).
 
    ── Rács (sejtautomata) ──
-   BioPop.grid({w, h, seed, T (tickek száma), nb: 4 | 8, wrap = false, stop = true,
+   BioPop.grid({w, h, seed, mix (v1.1, mint fent), T (tickek száma), nb: 4 | 8, wrap = false, stop = true,
                 init(i, j, rng) → állapot (0–255),
                 rule(g, i, j, s, rng) → új állapot})          // szinkron frissítés, sorfolytonos sorrendben
      → g (előre lefut; minden tick eltárolva; stop: true → leáll, ha egy tick után nem változott semmi)
@@ -149,16 +154,27 @@
      BioPop.spans(cells, w, h, test, nb = 4, dir = 'x')  – statikus változat (pl. perkoláció-próbához)
 
    ── Együttes futtatás („100 jövő”) ──
-   BioPop.ensemble(make, n, seed) → E     make(seed_i, i) → tetszőleges eredmény; seed_i = seed + 7919 · i
+   BioPop.ensemble(make, n, seed, o) → E     make(seed_i, i) → tetszőleges eredmény; seed_i = seed + 7919 · i
+     (v1.1: o = {mix: true} → seed_i = BioPop.hash(seed + 7919 · i), így a tagok sima rng-vel is függetlenek)
      E.step(ms = 8) – képkockánként hívd (legfeljebb ms ideig futtat újabb tagokat);  E.all() – szinkron
      E.done, E.results (tömb, sorrendben), E.progress (0–1), E.n
+   v1.1 (karbantartás 2026-12-06): rngh, hash, {mix: true} az rng-ben, az agents/grid o.mix és az ensemble
+       4. paramétere – mind választható; mix nélkül minden szám és kép bitre a régi.
    ──────────────────────────────────────────────────────────────────────────────────────────── */
 const BioPop = (() => {
   'use strict';
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
   /* ── véletlen ── */
-  function rng(seed) {
+  function hash(x) {   // = Lesson.U.hash (v2.2)
+    let h;
+    if (typeof x === 'string') { h = 0x811c9dc5; for (let i = 0; i < x.length; i++) { h ^= x.charCodeAt(i); h = Math.imul(h, 0x01000193); } }
+    else h = Math.floor(+x) | 0;
+    h = (h + 0x9e3779b9) | 0; h ^= h >>> 16; h = Math.imul(h, 0x21f0aaad); h ^= h >>> 15; h = Math.imul(h, 0x735a2d97); h ^= h >>> 15;
+    return h >>> 0;
+  }
+  function rng(seed, o) {
+    if (o && o.mix) seed = hash(seed);
     let s = seed >>> 0 || 1;
     const r = () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
     r.int = (n) => Math.floor(r() * n);
@@ -238,7 +254,8 @@ const BioPop = (() => {
     const kinds = new Set();
     const counts = {}, metrics = {}, snaps = [];
     let A = [], nid = 1;
-    const sim = { world: W, rng: rng(o.seed || 1), tick: 0, t: 0, env: null, T: ticks * dt, dt, ticks };
+    const seed0 = o.mix ? (hash(o.seed || 1) >>> 0 || 1) : (o.seed || 1);
+    const sim = { world: W, rng: rng(seed0), tick: 0, t: 0, env: null, T: ticks * dt, dt, ticks };
     const cnt = {};
     sim.n = (k) => cnt[k] || 0;
     sim.add = (kind, p = {}) => {
@@ -313,7 +330,7 @@ const BioPop = (() => {
     }
     let cur = null;   // újrafuttatási kurzor
     sim.run = () => {
-      A = []; nid = 1; for (const k in cnt) delete cnt[k]; sim.rng.state(o.seed || 1); sim.tick = 0; sim.t = 0;
+      A = []; nid = 1; for (const k in cnt) delete cnt[k]; sim.rng.state(seed0); sim.tick = 0; sim.t = 0;
       sim.env = o.env == null ? null : JSON.parse(JSON.stringify(o.env));
       if (o.init) o.init(sim);
       for (const a of A) { a.px = a.x; a.py = a.y; }
@@ -355,7 +372,7 @@ const BioPop = (() => {
     return false;
   }
   function grid(o) {
-    const w = o.w, h = o.h, nb = o.nb || 4, wrap = !!o.wrap, r = rng(o.seed || 1), T = o.T || 100;
+    const w = o.w, h = o.h, nb = o.nb || 4, wrap = !!o.wrap, r = rng(o.seed || 1, { mix: !!o.mix }), T = o.T || 100;
     const D = nb === 8 ? [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] : [[1, 0], [-1, 0], [0, 1], [0, -1]];
     const hist = [];
     let curA = new Uint8Array(w * h);
@@ -395,18 +412,19 @@ const BioPop = (() => {
   }
 
   /* ── együttes futtatás ── */
-  function ensemble(make, n, seed) {
+  function ensemble(make, n, seed, o = {}) {
     const E = { n, results: [], done: n === 0, progress: n ? 0 : 1 };
-    const one = () => { const i = E.results.length; E.results.push(make((seed >>> 0) + 7919 * i, i)); E.progress = E.results.length / n; E.done = E.results.length >= n; };
+    const one = () => { const i = E.results.length, si = (seed >>> 0) + 7919 * i; E.results.push(make(o.mix ? hash(si) : si, i)); E.progress = E.results.length / n; E.done = E.results.length >= n; };
     E.step = (ms = 8) => { const t0 = (typeof performance !== 'undefined' ? performance : Date).now(); while (!E.done) { one(); if ((typeof performance !== 'undefined' ? performance : Date).now() - t0 > ms) break; } return E; };
     E.all = () => { while (!E.done) one(); return E; };
     return E;
   }
 
-  return { rng, EQ, equil, ode, agents, grid, spans, ensemble };
+  const rngh = (seed) => rng(seed, { mix: true });
+  return { rng, rngh, hash, EQ, equil, ode, agents, grid, spans, ensemble };
 })();
 /* ── MODUL VÉGE ── */
-/* ── MODUL: Grafikon (BioPlot) · forrás: biologia-7-8/07-populacio, 2026-11-23 ──
+/* ── MODUL: Grafikon (BioPlot) · forrás: biologia-7-8/07-populacio, 2026-11-23 · v1.1 · karbantartás 2026-12-06 ──
    Idősor, fázistér, oszlopdiagram, hisztogram, szórásdiagram háttérmezőkkel (Whittaker),
    S-görbe, húzható pont; lineáris vagy logaritmikus tengely, magyar számformátum.
    Csak a Lesson motorra épül (L.ctx, L.tx, L.measure, L.fonts, L.pointer, Lesson.U.fmt); minden
@@ -420,6 +438,9 @@ const BioPop = (() => {
           name: {s, k},             // tengelynév (x: a tengely jobb vége alatt; y: a tengely fölött, vízszintesen)
           ticks: [..] | n,          // osztások: tömb vagy közelítő darabszám (alap 6; 1–2–5 lépcső)
           fmt(v) → szöveg,          // osztásfelirat (alap: magyar szám, a lépésköznek megfelelő tizedessel)
+          exp: true | false,        // (v1.1) log-tengelyen a felirat 10ⁿ alakú: 10⁻⁶ … 10³ (valódi ⁻, felső index);
+                                    //   alap (nincs megadva): ha van 10⁻⁴-nél kisebb osztás (az egész tengelyen –
+                                    //   ott a tizedes alak „0,0000”-ra kerekedett); false: soha
           labels: true},            // false → nincs osztásfelirat
      ya: {…ugyanígy},
      bg: [{poly: [[x, y]…], col, name: {s, k}, at: [x, y]}]   // háttérmezők adatkoordinátában (Whittaker)
@@ -431,7 +452,9 @@ const BioPop = (() => {
    pl.line(pts, {col, w = 4, a, dash, from, upto (x-értékig, interpolálva), fill (szín a görbe alatt), base,
                  head (nyílhegy a végén), dots (r: kör az adatpontokon), clip = true}) → az utolsó pont [px, py] | null
    pl.bars(vals, {x0 = 0, dx = 1, bw = .8 (oszlopszélesség dx-ben), col | cols: [], a, base = 0,
-                  labels: [{s, k}] (az oszlop alatt), values: false (érték fölötte), fmt, s = 22}) → [{x, y, w, h}]
+                  labels: [{s, k}] (az oszlop alatt), values: false (érték fölötte), fmt, s = 22,
+                  vin: 'auto' | true | false (v1.1: az érték az oszlop tetején BELÜL – 'auto': csak ha fölötte
+                  az y-tengely nevébe ütközne; a betűszín az oszlop színéhez igazodik)}) → [{x, y, w, h}]
    pl.hist(vals, {min, max, n}, o) → [db…]  – hisztogram (a pl.bars-szal; o.norm: arány darab helyett)
    pl.point(x, y, {r = 8, col, fill, ring = true, a, label: {s, k}, side: 'right' | 'left' | 'above' | 'below',
                    s = 24, w = 700, lc (a felirat színe)}) → [px, py]
@@ -446,6 +469,13 @@ const BioPop = (() => {
         set(x, y)-t hívja adatkoordinátában (a dobozra vágva). Visszaad: true, amíg húzzák.
    BioPlot.ticks(min, max, n = 6) → 1–2–5 lépcsős osztások · BioPlot.logTicks(min, max) → tízhatványok
    BioPlot.fmt(v, step) → magyar szám a lépésközhöz illő tizedesjeggyel
+   BioPlot.sup(n) → '⁻³' (felső indexes egész, valódi ⁻) · BioPlot.pow10(v) → '10⁻³' (v kerekített tízes kitevője)
+   pl.nameBox('x' | 'y') → {x, y, w, h} | null   a tengelynév doboza (pl. saját oszlopfelirat ütközésvizsgálatához)
+   v1.1 (karbantartás 2026-12-06): xa/ya.exp (10ⁿ osztásfelirat log-tengelyen). A hiba valójában az volt, hogy a
+       log-tengely 10⁻⁴ alatti osztásai „0,0000”-ként jelentek meg; a JetBrains Mono a ⁻-t rajzolja (a fontkészlet
+       math-részhalmazában megvan, U+207B – a „nincs ⁻ glif” megjegyzés tévedés volt); BioPlot.sup /
+       pow10; pl.bars vin ('auto' alap: a tengelynévbe ütköző érték az oszlopba kerül – ütközés nélkül a kép
+       változatlan); pl.nameBox. A régi hívások képe változatlan.
    ──────────────────────────────────────────────────────────────────────────────────────────── */
 const BioPlot = (() => {
   'use strict';
@@ -461,6 +491,10 @@ const BioPlot = (() => {
   }
   function logTicks(min, max) { const out = []; for (let e = Math.ceil(Math.log10(min) - 1e-9); e <= Math.floor(Math.log10(max) + 1e-9); e++) out.push(Math.pow(10, e)); return out; }
   function fmt(v, step) { const d = step >= 1 || !step ? 0 : Math.min(4, Math.ceil(-Math.log10(step) - 1e-9)); return hfmt(v, d); }
+  const SUPD = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const sup = (n) => (n < 0 ? '⁻' : '') + String(Math.abs(Math.round(n))).split('').map((d) => SUPD[+d]).join('');
+  const pow10 = (v) => '10' + sup(Math.round(Math.log10(v)));
+  const lum = (h) => { if (typeof h !== 'string' || !/^#[0-9a-f]{6}$/i.test(h)) return 1; const n = parseInt(h.slice(1), 16); return (.299 * (n >> 16 & 255) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
 
   function create(L, o) {
     const pl = { L };
@@ -479,11 +513,17 @@ const BioPlot = (() => {
     pl.inv = (px, py) => [isc(XA, (px - B.x) / B.w), isc(YA, (B.y + B.h - py) / B.h)];
     pl.inside = (px, py) => px >= B.x && px <= B.x + B.w && py >= B.y && py <= B.y + B.h;
     const tk = (a) => Array.isArray(a.ticks) ? a.ticks : a.log ? logTicks(a.min, a.max) : ticks(a.min, a.max, a.ticks || 6);
-    const lab = (a, v, t) => a.fmt ? a.fmt(v) : a.log ? fmt(v, v) : fmt(v, t.step || (t.length > 1 ? Math.abs(t[1] - t[0]) : 1));
+    const lab = (a, v, t) => a.fmt ? a.fmt(v) : a.log ? (a.exp || (a.exp == null && t.some((u) => u > 0 && u < 1e-4)) ? pow10(v) : fmt(v, v)) : fmt(v, t.step || (t.length > 1 ? Math.abs(t[1] - t[0]) : 1));
+    let axS = 22, axNames = true;   // a legutóbbi axes() betűmérete és names-kapcsolója (a tengelynév dobozához)
+    pl.nameBox = (w) => {
+      const s = axS, A = w === 'x' ? XA : YA; if (!A.name) return null;
+      const m = L.measure(A.name.s, { s, w: 600 }), mw = A.name.max ? Math.min(m.w, A.name.max) : m.w;
+      return w === 'x' ? { x: B.x + B.w + 4 - mw, y: B.y + B.h + 14 + s * 1.25, w: mw, h: s * 1.2 } : { x: B.x + 14, y: B.y - 18 - s * .95, w: mw, h: s * 1.2 };
+    };
     function clip(c) { c.beginPath(); c.rect(B.x - 2, B.y - 2, B.w + 4, B.h + 4); c.clip(); }
 
     pl.axes = (q = {}) => {
-      const c = L.ctx, F = L.fonts, s = q.s || 22, col = q.col || COL.ink, a = q.a == null ? 1 : q.a;
+      const c = L.ctx, F = L.fonts, s = q.s || 22, col = q.col || COL.ink, a = q.a == null ? 1 : q.a; axS = s; axNames = q.names !== false;
       c.save(); c.globalAlpha *= a; c.lineCap = 'butt'; c.setLineDash([]);
       const tx = tk(XA), ty = tk(YA);
       if (q.grid !== false) {
@@ -566,8 +606,18 @@ const BioPlot = (() => {
         const xa = pl.X(x0 + i * dx + dx * (1 - bw) / 2), xb = pl.X(x0 + i * dx + dx * (1 + bw) / 2);
         const ya = pl.Y(clamp(v, YA.min, YA.max)), yb = pl.Y(clamp(base, YA.min, YA.max));
         const r = { x: xa, y: Math.min(ya, yb), w: xb - xa, h: Math.abs(yb - ya) }; out.push(r);
-        c.fillStyle = (q.cols && q.cols[i]) || q.col || COL.red; c.fillRect(r.x, r.y, r.w, r.h);
-        if (q.values && v != null) L.tx(q.fmt ? q.fmt(v) : hfmt(v, 0), (xa + xb) / 2, r.y - 8, { f: F.M, s, w: 600, a: 'center', c: COL.ink });
+        const bc = (q.cols && q.cols[i]) || q.col || COL.red;
+        c.fillStyle = bc; c.fillRect(r.x, r.y, r.w, r.h);
+        if (q.values && v != null) {
+          const t = q.fmt ? q.fmt(v) : hfmt(v, 0), cx = (xa + xb) / 2;
+          let inn = q.vin === true && r.h >= s + 14;
+          if (q.vin == null || q.vin === 'auto') {   // ütközne-e a fölötte álló érték az y-tengely nevével?
+            const nb = axNames && v >= base && r.h >= s + 14 ? pl.nameBox('y') : null;
+            if (nb) { const tw = L.measure(t, { f: F.M, s, w: 600 }).w, y1 = r.y - 8, y0 = y1 - s * .8; inn = cx - tw / 2 < nb.x + nb.w + 6 && cx + tw / 2 > nb.x - 6 && y0 < nb.y + nb.h && y1 > nb.y; }
+          }
+          if (inn) L.tx(t, cx, r.y + 8 + s * .8, { f: F.M, s, w: 600, a: 'center', c: lum(bc) < .5 ? '#fffaf1' : COL.ink });
+          else L.tx(t, cx, r.y - 8, { f: F.M, s, w: 600, a: 'center', c: COL.ink });
+        }
         if (q.labels && q.labels[i]) L.tx(q.labels[i].s, (xa + xb) / 2, B.y + B.h + 12, { s, w: 600, a: 'center', b: 'top', c: COL.ink, k: q.labels[i].k, max: (xb - xa) + dx * (1 - bw) * B.w / (XA.max - XA.min) - 6 });
       });
       c.restore(); return out;
@@ -633,7 +683,7 @@ const BioPlot = (() => {
     };
     return pl;
   }
-  return { create, ticks, logTicks, fmt };
+  return { create, ticks, logTicks, fmt, sup, pow10 };
 })();
 /* ── MODUL VÉGE ── */
 </script>
