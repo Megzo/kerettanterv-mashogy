@@ -84,6 +84,12 @@ Adattípusok (a spec "data" bejegyzésének "type" mezője; alap: "number"):
           Megfordítható: „⇌” vagy „<=>” → + "rev": true, a "s"-ben ⇌. Állapotjel tagonként: „2 H2O(f)” (vagy
           „2 H2O (f)”) → a tagban + "state": "f", az "f" a képlet állapotjel nélkül, a "s"-ben „2 H₂O(f)”.
           A "rev" és a "state" csak akkor kerül a kimenetbe, ha van (a régi leckék kimenete változatlan).
+          Törtes együttható (karbantartás 1): „H2 + ½ O2 → H2O”, „1/2 O2”, „C2H6 + 7/2 O2 → …” → a tagban "k": 0.5
+          (lebegőpontos) + "kq": [1, 2]; a "s"-ben Unicode-törtjellel, ha van (½ ⅓ ¾ …), a többi „7/2”; a mérleg pontos.
+          Nem egyszerűsített (2/4), egész értékű (4/2) és vegyes számú (1½) együttható hiba.
+          Gyök (karbantartás 1): gyökpont • (U+2022) a képletben bárhol – „Cl• + O3 → ClO• + O2”, „•OH”, „•O–O•”
+          (a – nagykötőjel kötésvonal két atom között) → a tagban + "rad": a gyökpontok száma; az atomszámot nem
+          érinti. A formula típusnál ugyanígy (+ "rad"). Ezek a mezők is csak akkor kerülnek a kimenetbe, ha vannak.
   utc     „UTC+5:30”, „UTC−5”, „UTC” → {"t": "utc", "min": 330, "s": "UTC+5:30"}
   dataset „ENSZ WPP 2024” + spec {"id": "korfa-wpp2024"} → a shared/foldrajz/<id>.js (vagy spec "path")
           léteznie kell, a fejléc "id"-je egyezzen, és a .md szövegének évszámai (2024) a fejléc
@@ -848,6 +854,10 @@ def chem_formula1(f):
         c = body[i]
         if c == "(":
             stack.append({}); uni += c; htm += c; i += 1; continue
+        if c == "•":                            # gyökpont (párosítatlan elektron): Cl•, •OH, •O–O• – az atomszámot nem érinti
+            uni += c; htm += c; i += 1; continue
+        if c == "–" and uni and uni[-1] not in "(–" and re.match(r"[A-Z(•]", body[i + 1:i + 2]):
+            uni += c; htm += c; i += 1; continue  # kötésvonal két atom(csoport) között: •O–O•, H–O• (csak nagykötőjel)
         mm = re.match(r"\)(\d*)|([A-Z][a-z]?)(\d*)", body[i:])
         if not mm:
             return f"„{f}”: váratlan jel „{c}” a képletben"
@@ -889,6 +899,8 @@ def parse_formula(s, line, P, k, want):
     if "charge" in want and charge != want["charge"]:
         P.err(line, f"„{k}” = {s}: a lecke {want['charge']} töltést vár, ez {charge}.")
     item = {"t": "formula", "atoms": atoms, "charge": charge, "_html": htm}
+    if "•" in uni:                              # gyök: a gyökpontok száma (csak ekkor – a régi kimenet változatlan)
+        item["rad"] = uni.count("•")
     if state:                                   # csak állapotjelnél (a régi kimenet változatlan)
         item.update(state=state, _html=htm + f"({state})")
         uni += f"({state})"
@@ -897,6 +909,46 @@ def parse_formula(s, line, P, k, want):
 
 def fmt_atoms(a):
     return ", ".join(f"{n} {e}" for e, n in a.items())
+
+
+# törtes együttható: „½ O2”, „1/2 O2”, „7/2 O2” (Unicode-törtjel vagy számláló/nevező; vegyes szám nem)
+VULGAR = "½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞"
+VULGAR_Q = {c: Fraction(*map(int, re.match(r"(\d+)/(\d+)", t).groups())) for c, t in zip(VULGAR, (
+    "1/2 1/3 2/3 1/4 3/4 1/5 2/5 3/5 4/5 1/6 5/6 1/8 3/8 5/8 7/8").split())}
+
+
+def coef_frac(t):
+    """'½' | '1/2' | '7/2' → Fraction, vagy hibaüzenet (str). Egész értékű vagy nem egyszerűsített tört: hiba."""
+    if t[-1] in VULGAR:
+        if t[:-1]:
+            q = int(t[:-1]) + VULGAR_Q[t[-1]]
+            return f"vegyes számú együttható („{t}”) helyett írj áltörtet: {q.numerator}/{q.denominator}."
+        return VULGAR_Q[t]
+    a, b = map(int, t.split("/"))
+    if a == 0 or b == 0:
+        return f"„{t}”: a törtes együttható számlálója és nevezője sem lehet 0."
+    q = Fraction(a, b)
+    if q.denominator == 1:
+        return f"„{t}” = {q.numerator}: egész együtthatót írj."
+    if q.numerator != a:
+        return f"„{t}”: egyszerűsítsd: {q.numerator}/{q.denominator}."
+    return q
+
+
+def coef_text(q):
+    """Fraction → a kimenet alakja: Unicode-törtjel, ha van (½ ⅓ ¾ …; mind a három font rajzolja, shared/fonts/README.md),
+    a többi „7/2”."""
+    for c in VULGAR:
+        if VULGAR_Q[c] == q:
+            return c
+    return f"{q.numerator}/{q.denominator}"
+
+
+def coef_num(x, sign=False):
+    """Atom-/töltésmérleg kiírása: egész → „4” („+4”), tört → „7/2” („+7/2”)."""
+    if isinstance(x, Fraction) and x.denominator != 1:
+        return ("+" if sign and x > 0 else "") + str(x)
+    return f"{int(x):+d}" if sign else str(int(x))
 
 
 def parse_equation(s, line, P, k, want):
@@ -914,11 +966,15 @@ def parse_equation(s, line, P, k, want):
     for si, side in enumerate(sides):
         terms = []
         for t in re.split(r"\s+\+\s+", side.strip()):
-            m = re.fullmatch(r"(\d+)?\s*(\S+?)(\s*\([a-z]+\))?", t.strip())
+            m = re.fullmatch(r"(\d+/\d+|\d*[" + VULGAR + r"]|\d+)?\s*(\S+?)(\s*\([a-z]+\))?", t.strip())
             if not m:
                 P.err(line, f"„{k}”: nem értelmezhető tag: „{t}”.")
                 return None
-            kf = int(m.group(1) or 1)
+            kq = coef_frac(m.group(1)) if m.group(1) and not m.group(1).isdigit() else None
+            if isinstance(kq, str):
+                P.err(line, f"„{k}”: {kq}")
+                return None
+            kf = kq if kq is not None else int(m.group(1) or 1)
             _, state, e = split_state(m.group(2) + (m.group(3) or ""))
             r = e or chem_formula(m.group(2))
             if isinstance(r, str):
@@ -926,14 +982,19 @@ def parse_equation(s, line, P, k, want):
                 return None
             atoms, charge, u, h = r
             terms.append({"k": kf, "f": u, "atoms": atoms, "charge": charge})
+            if kq is not None:                  # törtes együttható: k lebegőpontos, kq = [számláló, nevező] (csak ekkor)
+                terms[-1].update(k=float(kq), kq=[kq.numerator, kq.denominator])
+            if "•" in u:                        # gyök (csak ekkor – a régi kimenet változatlan)
+                terms[-1]["rad"] = u.count("•")
             if state:                           # csak állapotjelnél (a régi kimenet változatlan)
                 terms[-1]["state"] = state
                 u, h = u + f"({state})", h + f"({state})"
             for a, n in atoms.items():
                 tot[si][a] = tot[si].get(a, 0) + n * kf
             tot[si]["±"] = tot[si].get("±", 0) + charge * kf
-            uni.append((f"{kf} " if kf > 1 else "") + u)
-            htm.append((f"{kf} " if kf > 1 else "") + h)
+            ks = coef_text(kq) + " " if kq is not None else f"{kf} " if kf > 1 else ""
+            uni.append(ks + u)
+            htm.append(ks + h)
         out["lhs" if si == 0 else "rhs"] = terms
         uni.append("→"); htm.append("→")
     uni.pop(); htm.pop()
@@ -943,9 +1004,9 @@ def parse_equation(s, line, P, k, want):
     bad = []
     for a in list(dict.fromkeys(list(tot[0]) + list(tot[1]))):
         if a != "±" and tot[0].get(a, 0) != tot[1].get(a, 0):
-            bad.append(f"bal oldalon {tot[0].get(a, 0)} {a}, jobb oldalon {tot[1].get(a, 0)} {a}")
+            bad.append(f"bal oldalon {coef_num(tot[0].get(a, 0))} {a}, jobb oldalon {coef_num(tot[1].get(a, 0))} {a}")
     if tot[0].get("±", 0) != tot[1].get("±", 0):
-        bad.append(f"a töltés bal oldalon {tot[0].get('±', 0):+d}, jobb oldalon {tot[1].get('±', 0):+d}")
+        bad.append(f"a töltés bal oldalon {coef_num(tot[0].get('±', 0), True)}, jobb oldalon {coef_num(tot[1].get('±', 0), True)}")
     if bad:
         P.err(line, f"„{k}” = {s}: nincs kiegyenlítve: " + "; ".join(bad) + ".")
         return None
@@ -1756,8 +1817,9 @@ class Mx:
     """Jelölés-elemző. frac: a 3/4 számjegyes tört állóvá válik (matematikalecke);
     chem: H2O, Na^+, -> és a Unicode-indexek kémiai jelölése (kémialecke)."""
 
-    def __init__(self, frac=False, chem=False):
+    def __init__(self, frac=False, chem=False, paren_sub=True):
         self.frac, self.chem = frac, chem
+        self.paren_sub = paren_sub     # karbantartás 1: „)_” szövegben is index – (H_2O)_(m); False: a régi szabály
         self.errors, self.conv = [], []
 
     @staticmethod
@@ -1831,7 +1893,8 @@ class Mx:
                     if i == unit_end:
                         unit_end = m.end()
                     i = m.end(); continue
-            if c == "_" and i + 1 < n and (IS_LET.match(prev) or math and (prev.isdigit() or prev == ")")):
+            if c == "_" and i + 1 < n and (IS_LET.match(prev) or prev == ")" and (math or self.paren_sub)
+                                           or math and prev.isdigit()):
                 if s[i + 1] == "(":
                     j = match_close(s, i + 1)
                     if j > 0:
@@ -2212,6 +2275,10 @@ def read_spec(html_path, P):
     if isinstance(labels, list):
         labels = {k: None for k in labels}
     data = {k: (v if isinstance(v, dict) else {"unit": v}) for k, v in spec.get("data", {}).items()}
+    for k in [k for k in labels if k in data]:   # karbantartás 1: egy névtér (lásd a kétszer szereplő kulcs üzenetét)
+        P.err(0, f"{html_path.name}: „{k}” a lesson-spec \"labels\" és \"data\" listájában is szerepel – a feliratok és "
+                 f"az adatok kulcsai egy névtérben vannak (a review mód a kulcsból keresi meg a .md sorát: content.src); nevezd át "
+                 f"az egyiket, pl. „{k} felirat” / „{k} cím”.")
     for k, v in data.items():
         if v.get("type", "number") not in TYPES:
             P.err(0, f"{html_path.name}: „{k}”: ismeretlen adattípus „{v.get('type')}” (lehet: {', '.join(TYPES)}).")
@@ -2320,7 +2387,13 @@ def parse_md(path, P):
                 continue
             k, v = m.group(1).strip(), m.group(2).strip()
             if k in doc["items"]:
-                P.err(n, f"„{k}” kulcs kétszer szerepel (először: {doc['items'][k][2]}. sor).")
+                k0, n0 = doc["items"][k][0], doc["items"][k][2]
+                SECT = {"labels": "### Feliratok", "data": "### Adatok", "quotes": "### Idézet"}
+                P.err(n, f"„{k}” kulcs kétszer szerepel (először: {n0}. sor)" + (
+                    "." if k0 == sub else
+                    f" – egyszer a {SECT[k0]}, egyszer a {SECT[sub]} alatt. A feliratok, az adatok és az idézetek kulcsai "
+                    f"egy névtérben vannak (a review mód és a vezérlők k-ja a kulcsból keresi meg a .md sorát: content.src): nevezd át az "
+                    f"egyiket a .md-ben ÉS a lecke HTML-jében, pl. „{k} felirat” / „{k} cím”."))
                 continue
             doc["items"][k] = (sub, v, n)
             if sub == "quotes":
@@ -2443,6 +2516,10 @@ def build(md_path, check_only=False, out_dir=None):
             P.err(n, f"„{k}”: {e}")
         if spec["chem"] and (mp.conv or has_script(tree)):     # Na^+, SO4^2-, ₂ is (nem csak a H2O-szerű képlet)
             u = mx_unicode(tree)
+            if u is None and ")_" in text:
+                # (C_6H_(10)O_5)_n: a betűs index Unicode-dal nem írható – a régi szabály szerint (a „)_n” szöveg marad,
+                # azt a MatText szedi le) a többi index még átírható → (C₆H₁₀O₅)_n, mint eddig
+                u = mx_unicode(Mx(frac=spec["math"], chem=spec["chem"], paren_sub=False).text(text))
             if u is not None:
                 for f in dict.fromkeys(mp.conv):
                     if f not in ("->", "<=>"):
@@ -2569,7 +2646,8 @@ def selftest():
     uj-adatok.md / uj-hibak.md (az új adattípusok), jeloles-mat.md / jeloles-kem.md (jelölés), mx-cases.js,
     magyar-adatok.md / magyar-hibak.md (idézet, verssor, metrum, rím, szóelem, ejtés, kapcsolat, értelmezés),
     kor3-adatok.md / kor3-hibak.md (3. javítókör: szóelem írott alakkal, rímkivétel, terület ezer ha / ezer km²),
-    kem-adatok.md / kem-hibak.md (kémia 9–10.: ⇌, állapotjel, kristályvíz, egység-álnév, Na^+(aq), [H3O^+] a képletben)."""
+    kem-adatok.md / kem-hibak.md (kémia 9–10.: ⇌, állapotjel, kristályvíz, egység-álnév, Na^+(aq), [H3O^+] a képletben),
+    karb1-adatok.md / karb1-hibak.md (karbantartás 1: törtes együttható, gyökpont, „)_” szövegben, egy névtér)."""
     T = ROOT / "tools" / "tests"
     fails = []
 
@@ -2916,6 +2994,44 @@ def selftest():
                 fails.append(f"kor3-hibak: hiányzó figyelmeztetés: „{w}”")
         if any("két szó" in e for e in P.errors + P.warnings):
             fails.append("kor3-hibak: a több szavas kulcs („két szó”) nem a szó maga – nem kellene ellenőrizni")
+
+        # ── karbantartás 1: törtes együttható, gyökpont, kötésvonal, „)” utáni index szövegben, egy névtér ──
+        P = build(T / "karb1-adatok.md", out_dir=tmp)
+        for m in P.errors + P.warnings:
+            fails.append("karb1-adatok váratlan: " + m)
+        C = getattr(P, "content", {})
+        D, L = C.get("data", {}), C.get("labels", {})
+        g = lambda k, f=None: D.get(k, {}) if f is None else D.get(k, {}).get(f)
+        check("½ együttható", (g("hidrogén égése", "s"), g("hidrogén égése", "lhs")[1]),
+              ("H₂(g) + ½ O₂(g) → H₂O(f)", {"k": 0.5, "kq": [1, 2], "f": "O₂", "atoms": {"O": 2}, "charge": 0, "state": "g"}))
+        check("1/2 együttható → ½", g("hidrogén égése törttel", "s"), "H₂ + ½ O₂ → H₂O")
+        check("7/2 együttható", (g("etán égése", "s"), g("etán égése", "lhs")[1]["k"], g("etán égése", "lhs")[1]["kq"]),
+              ("C₂H₆ + 7/2 O₂ → 2 CO₂ + 3 H₂O", 3.5, [7, 2]))
+        check("egész együttható: nincs kq", ["kq" in t for t in g("etán égése", "lhs") + g("etán égése", "rhs")],
+              [False, True, False, False])
+        check("gyök az egyenletben", (g("klór gyök", "s"), [t.get("rad") for t in g("klór gyök", "lhs") + g("klór gyök", "rhs")]),
+              ("Cl• + O₃ → ClO• + O₂", [1, None, 1, None]))
+        check("gyök: ozonbontás", g("ózonbontás", "s"), "ClO• + O → Cl• + O₂")
+        check("gyök képlet", [(g(k, "s"), g(k, "rad"), g(k, "atoms"), g(k, "charge")) for k in ("hidroxilgyök", "oxigén biradikális", "szuperoxid")],
+              [("•OH", 1, {"O": 1, "H": 1}, 0), ("•O–O•", 2, {"O": 2}, 0), ("O₂•⁻", 1, {"O": 2}, -1)])
+        check(")_ a feliratban", [L.get(k) for k in ("általános képlet", "polimer egyenlet", "ammónium index")],
+              ["C_(n)(H_2O)_(m)", "(C₆H₁₀O₅)_n + n H₂O → n C₆H₁₂O₆", "(NH₄)₂"])
+        hs = "".join(s_["html"] for s_ in C.get("steps", []))
+        for e in ["H<sub>2</sub>(g) + ½ O<sub>2</sub>(g) → H<sub>2</sub>O(f)", "Cl• + O<sub>3</sub> → ClO• + O<sub>2</sub>",
+                  "(C<sub>6</sub>H<sub>10</sub>O<sub>5</sub>)<sub>n</sub>", "(H<sub>2</sub>O)<sub>m</sub>"]:
+            if e not in hs:
+                fails.append(f"karb1-adatok: hiányzik „{e}”\n      {hs}")
+        P = build(T / "karb1-hibak.md", check_only=True)
+        want = ["vegyes számú együttható („1½”) helyett írj áltörtet: 3/2", "„2/4”: egyszerűsítsd: 1/2", "„2/1” = 2: egész együtthatót írj",
+                "nincs kiegyenlítve: bal oldalon 2/3 O, jobb oldalon 1 O", "„–OH”: váratlan jel „–”",
+                "„ütköző” a lesson-spec \"labels\" és \"data\" listájában is szerepel",
+                "„ütköző” kulcs kétszer szerepel (először: 10. sor) – egyszer a ### Feliratok, egyszer a ### Adatok alatt",
+                "„tömeg” kulcs kétszer szerepel (először: 11. sor) – egyszer a ### Feliratok, egyszer a ### Adatok alatt"]
+        for w in want:
+            if not any(w in e for e in P.errors):
+                fails.append(f"karb1-hibak: hiányzó várt hiba: „{w}”")
+        if len(P.errors) != len(want):
+            fails.append(f"karb1-hibak: {len(P.errors)} hiba, várt: {len(want)}:\n    " + "\n    ".join(P.errors))
 
     # ── a # cím más tárgyban: Unicode, ahol lehet; a többi változatlan ──
     Pt = Problems(T / "cím")

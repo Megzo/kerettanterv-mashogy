@@ -23,6 +23,8 @@
        ],
        resetCtx: true,  // ÚJ (opcionális, új leckéknek ajánlott): minden képkocka előtt alapállapotba állítja a
                         //   vásznat (globalAlpha, lineCap/Join, dash, shadow, textAlign, font…); alap: ki (régi viselkedés)
+       pillB: true,     // ÚJ (v2.2, opcionális, új leckéknek ajánlott): az L.pill figyelembe veszi az o.b-t ('top',
+                        //   'bottom', 'alphabetic'); alap: ki – a doboz közepe áll y-on, mint eddig (lásd L.pill)
        idle(L) { return true; },  // ÚJ (v2, opcionális): false, amíg egy L.st-hez kötött, de a lépés settle-je után
                         //   is futó átmenet tart (pl. visszalépéskor a settle-től induló kamera-áttűnés). A QA
                         //   a settle-kép előtt képkockánként léptet, amíg true nem lesz (max. 5 mp). A lecke
@@ -73,9 +75,16 @@
      L.measure(s, o)    ugyanaz rajzolás nélkül → {w, h}
      L.pill(s, x, y, o) szöveghez méretezett lekerekített doboz + szöveg; o.bg, o.bd (keret), o.pad, o.r;
                         o.max: a szöveg max. szélessége – fölötte kicsinyít, és (v2) a doboz szélessége is a
-                        kicsinyített szöveghez igazodik (max + 2·pad); a magassága az eredeti méreté marad
+                        kicsinyített szöveghez igazodik (max + 2·pad); a magassága az eredeti méreté marad.
+                        y alapból a doboz KÖZEPE, az o.b-t a motor figyelmen kívül hagyja. ÚJ (v2.2, opt-in):
+                        Lesson.create({pillB: true}) mellett o.b a függőleges horgony: 'top' (y = a doboz teteje),
+                        'bottom' (alja), 'alphabetic' (a szöveg alapvonala, közelítőleg), 'middle' (közép, mint eddig).
+                        pillB nélkül a nem 'middle' b-re egyszer console.warn-t ír (a kép nem változik).
      L.fonts         {D: Fraunces, B: Bricolage Grotesque, M: JetBrains Mono} — o.f értékei
    ÚJ — U.fmt(v, d)  magyar számformátum: tizedesvessző, valódi mínuszjel (−), 10 000 fölött ezres tagolás
+   ÚJ (v2.2) — U.rngh(seed) = U.rng(seed, {mix: true}): seed-keveréssel (a közeli seedek – 1, 2, 3… – első értéke
+                     is független; a sima U.rng(seed) xorshiftje ezeknél korrelált, de a régi leckék képe ettől függ,
+                     ezért változatlan); U.hash(x) → 32 bites egész (szám vagy szöveg: U.rngh('ion-' + i) is jó)
    ÚJ (v2.1) — U.mix(a, b, t) a "#rrggbb" mellett "rgb()/rgba()" bemenetet is elfogad → egymásba ágyazható
                      (U.mix(U.mix(a, b, t), c, s)); a kimenet "rgb(r,g,b)" marad (átlátszó rgba() bemenetnél "rgba(…)")
    ÚJ — review mód:  ?review az URL-ben vagy a K billentyű → a feliratok és bekezdések fölé mutatva
@@ -106,8 +115,20 @@
     in: (t) => Math.pow(U.clamp(t), 3),
     outBack: (t) => { t = U.clamp(t); const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); },
     outElastic: (t) => { t = U.clamp(t); if (t === 0 || t === 1) return t; return Math.pow(2, -10 * t) * Math.sin((t * 10 - .75) * (2 * Math.PI) / 3) + 1; },
-    /* determinisztikus véletlen: const r = U.rng(42); r() → [0,1) */
-    rng: (seed) => { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; },
+    /* determinisztikus véletlen: const r = U.rng(42); r() → [0,1)
+       ÚJ (v2.2): U.rng(seed, {mix: true}) – a seedet előbb U.hash-sel összekeveri, így a közeli seedek (1, 2, 3…)
+       első értékei is függetlenek; o nélkül (vagy mix nélkül) a régi kód fut, bitre azonos sorozattal. */
+    rng: (seed, o) => { if (o && o.mix) seed = U.hash(seed); let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; },
+    /* ÚJ (v2.2): U.rngh(seed) = U.rng(seed, {mix: true}) – új kódban ezt használd */
+    rngh: (seed) => U.rng(seed, { mix: true }),
+    /* ÚJ (v2.2): 32 bites seed-hash → egész [0, 2³²): szám (splitmix32-véglegesítő) vagy szöveg (FNV-1a, utána ugyanaz) */
+    hash: (x) => {
+      let h;
+      if (typeof x === 'string') { h = 0x811c9dc5; for (let i = 0; i < x.length; i++) { h ^= x.charCodeAt(i); h = Math.imul(h, 0x01000193); } }
+      else h = Math.floor(+x) | 0;
+      h = (h + 0x9e3779b9) | 0; h ^= h >>> 16; h = Math.imul(h, 0x21f0aaad); h ^= h >>> 15; h = Math.imul(h, 0x735a2d97); h ^= h >>> 15;
+      return h >>> 0;
+    },
     /* "#rrggbb" + alfa → rgba() */
     rgba: (hex, a = 1) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; },
     /* két szín keverése: "#rrggbb", vagy (ÚJ, v2.1) "rgb(r,g,b)" / "rgba(r,g,b,a)" – így egymásba ágyazható:
@@ -311,7 +332,7 @@
     stage.addEventListener('pointerleave', () => { L.pointer.inside = false; });
 
     // ── vászon-szöveg mérése, feliratdobozok ──
-    let cur = [];
+    let cur = [], pillWarned = false;
     const font = (o) => `${o.i ? 'italic ' : ''}${o.w || 500} ${o.s || 24}px ${o.f || FONTS.B}`;
     L.measure = (s, o = {}) => {
       const c = L.ctx; c.font = font(o); c.letterSpacing = o.ls || '0px';
@@ -354,8 +375,11 @@
       let m = L.measure(s, o);
       // max: a szöveg kicsinyítése (mint az L.tx-nél) – a doboz a kicsinyített szöveghez igazodik
       if (o.max && m.w > o.max) { o = Object.assign({}, o, { s: sz * o.max / m.w, max: undefined }); m = L.measure(s, o); }
-      const w = m.w + pad * 2, h = sz * 1.3 + pad * .8;
-      const x0 = a === 'center' ? x - w / 2 : a === 'right' ? x - w : x, y0 = y - h / 2;
+      const w = m.w + pad * 2, h = sz * 1.3 + pad * .8, b = o.b || 'middle';
+      // ÚJ (v2.2): b (függőleges horgony) csak Lesson.create({pillB: true}) mellett hat; nélküle a doboz y-ra középre áll (régi)
+      if (b !== 'middle' && !cfg.pillB && !pillWarned) { pillWarned = true; console.warn(`L.pill: a b: '${b}' csak Lesson.create({pillB: true}) mellett hat – most a doboz közepe áll y-on.`); }
+      const dy = !cfg.pillB || b === 'middle' ? h / 2 : b === 'top' || b === 'hanging' ? 0 : b === 'bottom' || b === 'ideographic' ? h : h / 2 + (o.s || 24) * .27;
+      const x0 = a === 'center' ? x - w / 2 : a === 'right' ? x - w : x, y0 = y - dy;
       c.beginPath(); c.roundRect(x0, y0, w, h, o.r == null ? h / 2 : o.r);
       if (o.bg) { c.fillStyle = o.bg; c.fill(); }
       if (o.bd) { c.strokeStyle = o.bd; c.lineWidth = o.bw || 2; c.stroke(); }

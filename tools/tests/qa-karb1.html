@@ -1,0 +1,89 @@
+<!doctype html><html lang="hu"><head><meta charset="utf-8">
+<title>QA – próbaoldal (karbantartás 1)</title>
+<!-- Nem lecke: a shared/lesson.js, a shared/matek/mtext.js és a fontok karbantartás-1-es próbája. Futtatás:
+       python3 tools/qa_lesson.py tools/tests/qa-karb1.html
+     Várt eredmény: 0 hiba és nincs „GLIF” figyelmeztetés. Mit próbál?
+       · U.rng(seed) változatlan (a régi sorozat bitre), U.rngh(seed) = U.rng(seed, {mix: true}) seed-keveréssel:
+         a közeli seedek (1…40) első értékei nem korreláltak; U.hash szám és szöveg seedre;
+       · L.pill o.b-je: Lesson.create({pillB: true}) mellett top / bottom / middle / alphabetic horgony, pillB nélkül
+         a régi viselkedés (a doboz közepe y-on) + egyszeri console.warn;
+       · MatText szövegmódban a „)” utáni index: (H_2O)_(m), (C_6H_(10)O_5)_n;
+       · jelek a fontokban: ▽ ▼ (karbantartás 1), ½ ⅓ • – mindhárom családban (a QA glifpróbája: „GLIF”).
+     Eltérésnél piros hibasáv (QA: HIBASÁV), mint az mtext.html-en. -->
+<link rel="stylesheet" href="../../shared/lesson.css">
+</head><body>
+<script src="../../shared/lesson.js"></script>
+<script src="../../shared/matek/mtext.js"></script>
+<script>
+(function () { 'use strict';
+const U = Lesson.U, F = Lesson.FONTS;
+const fails = [];
+const ok = (name, cond, got) => { if (!cond) fails.push(name + (got !== undefined ? ' (kapott: ' + JSON.stringify(got) + ')' : '')); };
+// ── U.rng: a régi sorozat bitre (node-dal számolva a változtatás előtti kóddal) ──
+const r42 = U.rng(42); const old42 = [r42(), r42(), r42()];
+ok('U.rng(42) változatlan', JSON.stringify(old42) === JSON.stringify([0.002643892541527748, 0.6602433128282428, 0.9280905658379197]), old42);
+ok('U.rng(seed, 3): nem objektum második argumentum → régi út', U.rng(5, 3)() === U.rng(5)());
+const first = (f) => Array.from({ length: 40 }, (_, i) => f(i + 1)());
+const plain = first((s) => U.rng(s)), mixed = first((s) => U.rngh(s));
+ok('U.rng közeli seedek: az első érték ≈ 0 (ismert hiba, ezért van rngh)', plain.every((v) => v < .01), Math.max(...plain));
+const ups = mixed.filter((v, i) => i && v > mixed[i - 1]).length, mean = mixed.reduce((a, b) => a + b) / mixed.length;
+ok('U.rngh közeli seedek: nem monoton', ups > 10 && ups < 30, ups);
+ok('U.rngh közeli seedek: átlag ~0,5', mean > .35 && mean < .65, mean);
+ok('U.rngh = U.rng(seed, {mix: true})', U.rngh(7)() === U.rng(7, { mix: true })());
+ok('U.rngh determinisztikus', U.rngh(123)() === U.rngh(123)() && U.rngh('ion-3')() === U.rngh('ion-3')());
+ok('U.hash szám / szöveg', Number.isInteger(U.hash(1)) && U.hash(1) !== U.hash(2) && U.hash('a') !== U.hash('b') && U.hash(0) > 0);
+// ── MatText: „)” utáni index szövegmódban ──
+const T = (s) => JSON.stringify(MatText.parse(s, { chem: true }));
+ok('MatText (H_2O)_(m)', T('C_(n)(H_2O)_(m)') === JSON.stringify(['C', ['sub', ['n']], '(H', ['sub', ['2']], 'O)', ['sub', ['m']]]), T('C_(n)(H_2O)_(m)'));
+ok('MatText (…)_n', T('(C_6H_(10)O_5)_n') === JSON.stringify(['(C', ['sub', ['6']], 'H', ['sub', ['10']], 'O', ['sub', ['5']], ')', ['sub', ['n']]]));
+
+let warns = [];
+const L = Lesson.create({
+  subject: 'Próba', title: 'QA – próbaoldal (karbantartás 1)', home: false, pillB: true, resetCtx: true,
+  steps: [
+    { title: 'Pill-horgony, rngh, jelek', settle: 1, text: '<p>A vonalak a megadott y-t jelölik; a dobozok a b szerint állnak rajta.</p>' },
+  ],
+  init(L) {
+    // pill-horgony (a visszaadott doboz alapján)
+    const o = { s: 24, pad: 10, bg: '#fff', bd: '#1c2440' }, h = 24 * 1.3 + 10 * .8;
+    const P = (b) => L.pill('próba', 100, 500, Object.assign({}, o, b ? { b } : {}));
+    ok('pillB: top', Math.abs(P('top').y - 500) < 1e-9, P('top').y);
+    ok('pillB: bottom', Math.abs(P('bottom').y + h - 500) < 1e-9, P('bottom').y);
+    ok('pillB: middle', Math.abs(P('middle').y + h / 2 - 500) < 1e-9);
+    ok('pillB: alapértelmezés = middle', Math.abs(P().y + h / 2 - 500) < 1e-9);
+    ok('pillB: alphabetic', Math.abs(P('alphabetic').y - (500 - h / 2 - 24 * .27)) < 1e-9, P('alphabetic').y);
+    const cw = console.warn; console.warn = (m) => warns.push(m);
+    L.cfg.pillB = false;                                                    // a régi viselkedés (pillB nélkül)
+    ok('pillB nélkül: top → közép (régi)', Math.abs(P('top').y + h / 2 - 500) < 1e-9);
+    P('bottom');
+    L.cfg.pillB = true; console.warn = cw;
+    ok('pillB nélkül: egyszeri console.warn', warns.length === 1 && /pillB/.test(warns[0]), warns);
+    if (fails.length) {
+      const e = document.createElement('div'); e.id = 'lesson-error';
+      e.textContent = 'karbantartás 1 – eltérés: ' + fails.join(' | '); L.stage.append(e);
+    }
+  },
+  draw(L) {
+    const c = L.ctx;
+    c.fillStyle = '#f7f1e6'; c.fillRect(0, 0, L.W, L.H);
+    L.tx(`próbák: ${fails.length ? fails.length + ' eltérés' : 'mind rendben'}`, 80, 110, { s: 32, f: F.B, w: 600, k: 'próba' });
+    // pill-horgonyok egy vonalon
+    c.strokeStyle = '#b3261e'; c.lineWidth = 2; c.beginPath(); c.moveTo(60, 250); c.lineTo(1300, 250); c.stroke();
+    let x = 80;
+    for (const b of ['top', 'middle', 'bottom', 'alphabetic']) x += L.pill(b, x, 250, { s: 24, w: 600, b, bg: '#fffaf1', bd: '#1c2440', pad: 10 }).w + 40;
+    // rngh: 40 közeli seed első értéke (pontsor) – a sima rng-é egy egyenes
+    c.fillStyle = '#1c2440';
+    plain.forEach((v, i) => { c.beginPath(); c.arc(100 + i * 28, 640 - v * 180, 4, 0, U.TAU); c.fill(); });
+    c.fillStyle = '#b3261e';
+    mixed.forEach((v, i) => { c.beginPath(); c.arc(100 + i * 28, 640 - v * 180, 5, 0, U.TAU); c.fill(); });
+    L.tx('U.rng(1…40) első értéke (≈ 0, kék)', 100, 410, { s: 22, w: 600, c: '#1c2440' });
+    L.tx('U.rngh(1…40) első értéke (piros)', 100, 690, { s: 22, w: 600, c: '#b3261e' });
+    // jelek mindhárom családban
+    [[F.M, 'JetBrains Mono'], [F.B, 'Bricolage'], [F.D, 'Fraunces']].forEach(([f, n], i) => {
+      L.tx(`${n}: ▽ ▼ △ ½ ⅓ ¾ • Cl• ClO•`, 80, 780 + i * 56, { s: 34, f, w: 500 });
+    });
+    MatText.draw(L, 'C_(n)(H_2O)_(m)  és  (C_6H_(10)O_5)_n', 80, 1000, { s: 36, chem: true, f: F.B });
+  },
+});
+})();
+</script></body></html>

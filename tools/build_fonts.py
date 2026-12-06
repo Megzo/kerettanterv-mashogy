@@ -67,8 +67,8 @@ TARGET_RANGES = [
     (0x2190, 0x21FF),                                            # nyilak
     (0x2200, 0x22FF),                                            # matematikai műveleti jelek
     (0x2300, 0x2300), (0x2308, 0x230B),                          # ⌀ ⌈ ⌉ ⌊ ⌋
-    (0x25A0, 0x25A1), (0x25B2, 0x25B3), (0x25B6, 0x25B6), (0x25C0, 0x25C0), (0x25CB, 0x25CB),
-    (0x25CF, 0x25CF), (0x25E6, 0x25E6),                          # ■ □ ▲ △ ▶ ◀ ○ ● ◦
+    (0x25A0, 0x25A1), (0x25B2, 0x25B3), (0x25B6, 0x25B6), (0x25BC, 0x25BD), (0x25C0, 0x25C0), (0x25CB, 0x25CB),
+    (0x25CF, 0x25CF), (0x25E6, 0x25E6),                          # ■ □ ▲ △ ▶ ▼ ▽ ◀ ○ ● ◦
     (0x27C2, 0x27C2), (0x27F5, 0x27FF),                          # ⟂, hosszú nyilak
 ]
 TARGET = sorted({c for a, b in TARGET_RANGES for c in range(a, b + 1)})
@@ -190,6 +190,27 @@ def ranges(cps):
     return ", ".join(out)
 
 
+def same_font(path, data):
+    """A meglévő fájl ugyanaz-e, mint az új (data), a head.modified időbélyegtől és az ellenőrzőösszegtől eltekintve?
+    Így az újragenerálás csak azokat a fájlokat írja felül, amelyeknek a tartalma tényleg változott (karbantartás 1)."""
+    from fontTools.ttLib import TTFont
+    if not path.exists():
+        return False
+    a, b = TTFont(io.BytesIO(path.read_bytes())), TTFont(io.BytesIO(data))
+    if set(a.keys()) != set(b.keys()):
+        return False
+    for t in a.keys():
+        if t == "GlyphOrder":
+            continue
+        if t == "head":
+            ha, hb = vars(a["head"]), vars(b["head"])
+            if any(ha.get(k) != hb.get(k) for k in set(ha) | set(hb) if k not in ("modified", "checkSumAdjustment")):
+                return False
+        elif a.getTableData(t) != b.getTableData(t):
+            return False
+    return True
+
+
 def main(argv):
     from fontTools.ttLib import TTFont
     from fontTools import subset
@@ -259,9 +280,11 @@ def main(argv):
         buf = io.BytesIO()
         font.flavor = "woff2"
         font.save(buf)
-        (OUT / f"{name}.woff2").write_bytes(buf.getvalue())
+        keep = same_font(OUT / f"{name}.woff2", buf.getvalue())
+        if not keep:
+            (OUT / f"{name}.woff2").write_bytes(buf.getvalue())
         total += len(buf.getvalue())
-        print(f"  {name}.woff2  {len(cps):>4} jel  {len(buf.getvalue()):>7} B")
+        print(f"  {name}.woff2  {len(cps):>4} jel  {len(buf.getvalue()):>7} B" + ("  (változatlan, nem írtam felül)" if keep else ""))
     print(f"  összesen {total} B")
     for r in report:
         print("  " + r)

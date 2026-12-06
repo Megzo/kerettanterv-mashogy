@@ -20,6 +20,8 @@
          egyetlen nagybetű (`[A]`, `[C]` – általános jelölés) és a többi betű dőlt marad (`n = m/M`, `c(x)`).
        · chem szöveg: <=> → ⇌; mol/dm3, dm3/mol, g/dm3 → mol/dm³, dm³/mol, g/dm³.
        · minden módban: a töltés állapotjel előtt is felső index: Na^+(aq), SO4^2-(aq) (a v1.1-ben „^+(” nem volt az).
+       v1.3 (2026-12-06, karbantartás 1) – a „)” utáni index szövegmódban is index: (H_2O)_(m), (C_6H_(10)O_5)_n
+       (eddig csak képletben; szövegben „_(m)” maradt). A build Mx ugyanígy (a felirat Unicode-átírása változatlan).
        A fa: 'szöveg' · ['i', 'x'] · ['sup', fa] · ['sub', fa] · ['frac', számláló, nevező] ·
              ['sqrt', fa] · ['mx', fa]  (`…` képletszakasz)
    MatText.draw(L, s, x, y, o)  kiírja s-t (szöveg VAGY kész fa). o mint az L.tx-nél:
@@ -157,7 +159,7 @@
           out.push(['sup', inner]); if (i === unitEnd) unitEnd = i + m[0].length; i += m[0].length; continue;
         }
       }
-      if (c === '_' && i + 1 < n && (IS_LET.test(prev) || math && (isDigit(prev) || prev === ')'))) {
+      if (c === '_' && i + 1 < n && (IS_LET.test(prev) || prev === ')' || math && isDigit(prev))) {   // v1.3: „)_” szövegben is
         if (s[i + 1] === '(') { const j = matchClose(s, i + 1); if (j > 0) { out.push(['sub', this.seq(s.slice(i + 2, j), math, false)]); i = j + 1; continue; } }
         if ((m = at(SUBRUN, s, i + 1))) {
           const t = m[0];

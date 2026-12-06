@@ -2,7 +2,8 @@
    és a JS (shared/matek/mtext.js, MatText.parse; tools/tests/mtext.html) ugyanezt a fát adja.
    Mezők: src (forrás), math (képletszakasz belseje), big (képlet: sor), frac (matematikalecke),
    chem (kémialecke), tree (várt fa). Új jelölésnél ide is kerüljön eset. A „pH = -lg…” esettől kezdődő
-   próbák: kémia 9–10. (mtext.js v1.2, build B3/B4/B7) – állapotjel, ⇌, álló vegyjel és pH a képletben.
+   próbák: kémia 9–10. (mtext.js v1.2, build B3/B4/B7) – állapotjel, ⇌, álló vegyjel és pH a képletben. A „(H_2O)_(m)”
+   esettől: karbantartás 1 (mtext.js v1.3) – a „)” utáni index szövegben; ½ és • sima szöveg.
    (A tömbben ne legyen megjegyzés, és itt fent szögletes zárójel se: a build JSON-ként olvassa.) */
 window.MX_CASES = [
  {"src": "F_fel", "tree": ["F", ["sub", ["fel"]]]},
@@ -78,5 +79,11 @@ window.MX_CASES = [
  {"src": "Na^+(aq)", "tree": ["Na", ["sup", ["+"]], "(aq)"]},
  {"src": "x^+(y)", "tree": ["x^+(y)"]},
  {"src": "CO2(g) <=> CO2(aq)", "chem": true, "tree": ["CO", ["sub", ["2"]], "(g) ⇌ CO", ["sub", ["2"]], "(aq)"]},
- {"src": "0,1 mol/dm3, 24,5 dm3/mol, 5 g/dm3 és kg/dm3", "chem": true, "tree": ["0,1 mol/dm³, 24,5 dm³/mol, 5 g/dm³ és kg/dm3"]}
+ {"src": "0,1 mol/dm3, 24,5 dm3/mol, 5 g/dm3 és kg/dm3", "chem": true, "tree": ["0,1 mol/dm³, 24,5 dm³/mol, 5 g/dm³ és kg/dm3"]},
+ {"src": "(H_2O)_(m)", "tree": ["(H", ["sub", ["2"]], "O)", ["sub", ["m"]]]},
+ {"src": "(C_6H_(10)O_5)_n", "chem": true, "tree": ["(C", ["sub", ["6"]], "H", ["sub", ["10"]], "O", ["sub", ["5"]], ")", ["sub", ["n"]]]},
+ {"src": "C_(n)(H_2O)_(m)", "chem": true, "tree": ["C", ["sub", ["n"]], "(H", ["sub", ["2"]], "O)", ["sub", ["m"]]]},
+ {"src": "(NH4)_2", "chem": true, "tree": ["(NH", ["sub", ["4"]], ")", ["sub", ["2"]]]},
+ {"src": "H2 + ½ O2 → H2O", "chem": true, "tree": ["H", ["sub", ["2"]], " + ½ O", ["sub", ["2"]], " → H", ["sub", ["2"]], "O"]},
+ {"src": "Cl• + O3 → ClO• + O2", "chem": true, "tree": ["Cl• + O", ["sub", ["3"]], " → ClO• + O", ["sub", ["2"]]]}
 ];

@@ -20,11 +20,15 @@ szerint szétosztva – a böngésző mindig csak azt tölti le, amelyik jel a l
 
 Lefedett jelek mindhárom családban (normál és Fraunces dőlt):
 ≤ ≥ ≠ ≈ ≡ ≅ ∼ ∝ ± ∓ × · ⋅ ÷ − ∶ ∘ · √ ∛ ∜ π ∞ ∑ ∏ ∫ ∂ ∇ ∆ ‰ ‱ ° ′ ″ ‴ ℃ ℉ µ Ω Å ‖ ·
-∠ ∡ ∢ ⊥ ∥ △ □ ■ ○ ● ⌀ ⟂ · görög kis- és nagybetűk (α–ω, Α–Ω, ϑ ϕ ϵ) · ∈ ∉ ⊂ ⊆ ⊃ ⊇ ∪ ∩ ∅ ∖
+∠ ∡ ∢ ⊥ ∥ △ ▲ ▽ ▼ ▶ ◀ □ ■ ○ ● ◦ ⌀ ⟂ · görög kis- és nagybetűk (α–ω, Α–Ω, ϑ ϕ ϵ) · ∈ ∉ ⊂ ⊆ ⊃ ⊇ ∪ ∩ ∅ ∖
 ∀ ∃ ℕ ℤ ℚ ℝ ℂ · a teljes Arrows blokk (→ ← ↔ ⇌ ⇒ ⇔ ↦ ↑ ↓ ⇄ …) és a hosszú nyilak (⟶ ⟹ …) ·
 a teljes Mathematical Operators blokk (U+2200–22FF) · felső és alsó indexek (⁰–⁹ ⁺ ⁻ ⁼ ⁽ ⁾ ⁿ,
 ₀–₉ ₊ ₋ ₌ ₍ ₎, ₐ ₑ ₒ ₓ …) · törtek (½ ⅓ ⅔ ¼ ¾ ⅕ … ⅞ ⅐ ⅑ ⅒ ↉ és ⁄) · ⌈ ⌉ ⌊ ⌋.
 A pontos kódpontlista: `TARGET_RANGES` a szkriptben.
+
+A ▽ ▼ (U+25BC–25BD) a karbantartás 1-ben került be (biológia 9–10.: a JetBrains Monóban hiányzott): a JetBrains
+Mono a saját upstream rajzát kapja (`jetbrains-mono-math`), a Fraunces és a Bricolage Grotesque a Noto Sans Math-ét
+(`noto-sans-math`, mint a △-nél). Más fájl nem változott.
 
 Rétegek (egy jel az első rétegből jön, amelyikben megvan):
 
@@ -67,3 +71,6 @@ python3 -m venv /tmp/fontvenv && /tmp/fontvenv/bin/pip install fonttools brotli
 
 A szkript felülírja a `*-math*.woff2`, `stix-two-text-ext*.woff2`, `noto-sans-*.woff2` fájlokat és
 a `shared/lesson.css` „BEGIN generált … END generált” blokkját. Új jel: `TARGET_RANGES` bővítése.
+Egy fájlt csak akkor ír felül, ha a tartalma tényleg változott: a fontTools minden futáskor új `head.modified`
+időbélyeget ír, ezért a szkript a meglévő fájllal táblánként összeveti (az időbélyeg és az ellenőrzőösszeg nélkül), és
+egyezésnél meghagyja a régit („változatlan, nem írtam felül”) – így egy új jel nem változtat meg minden fontfájlt.

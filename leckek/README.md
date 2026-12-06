@@ -75,7 +75,10 @@ Szabályok:
 - `<!-- … -->` közé írt szöveg megjegyzés, nem jelenik meg.
 - Számok magyarosan: tizedes**vessző** (`0,92`), valódi mínuszjel (`−4 °C`), ezres tagolás
   szóközzel (`12 000 cm³`). A mértékegységet a lecke előírja – a build szól, ha más.
-- Egy kulcs csak egyszer szerepelhet a fájlban; mindegy, melyik `##` alatt áll.
+- Egy kulcs csak egyszer szerepelhet a fájlban; mindegy, melyik `##` alatt áll. A feliratok, az adatok és az idézetek
+  kulcsai **egy névtérben** vannak: ugyanaz a kulcs nem lehet felirat is és adat is (a review mód a kulcsból keresi
+  meg a sort). Ütközésnél a build megmondja, melyik két sorról van szó – nevezd át az egyiket (pl. „lápi póc” adat és
+  „lápi póc felirat”), a lecke HTML-jében is.
 - Lépésenként legfeljebb kb. 55 szó panelszöveg (a build figyelmeztet; a lecke ezt szigoríthatja,
   a történelem 5–6. leckéiben 45 szó).
 - Feliratban a `#` jel helyére a lecke számot ír (pl. `≈ # felnőtt tömege`).
@@ -106,7 +109,7 @@ alakított át, és szól, ha valami gyanús (pl. `3.14`, `5 - 3`).
 | mit | így írd | így jelenik meg |
 |---|---|---|
 | kitevő | `x^2` · `10^-3` · `2^(n+1)` | x², 10⁻³, 2ⁿ⁺¹ (felső index) |
-| alsó index | `F_fel` · `x_1` · `v_(max)` | F<sub>fel</sub>, x<sub>1</sub> |
+| alsó index | `F_fel` · `x_1` · `v_(max)` · `(H_2O)_(m)` | F<sub>fel</sub>, x<sub>1</sub>; zárójel után is: (H<sub>2</sub>O)<sub>m</sub>, `(C_6H_(10)O_5)_n` |
 | képlet | `` `x^2 - 4x + 3 = 0` `` (két fordított aposztróf közt) | *x*² − 4*x* + 3 = 0: dőlt betűk, valódi mínusz; 1 szónak számít; a panelen egyben marad (csak `=`, `<`, `≤` … után törhet sort) |
 | mértékegység a képletben | `` `9,81 m/s^2` `` · `` `5 cm` `` · `` `20 °C` `` · `` `"max"` `` | álló betű (m/s², cm, °C), a változó dőlt marad. Csak **szám után** egység: `` `F = m * a` `` – itt *m* tömeg (dőlt); `` `5 m` `` = 5 méter, `` `5m` `` = 5 · *m*. `"…"` közé írt szöveg mindig álló. A *t* (tonna) és az *a* (ár) nem egység. |
 | … a képletben | `*` · `<=` `>=` `!=` `~=` · `->` `\|->` `=>` `<=>` · `+-` · `pi` `inf` · `NN` `ZZ` `QQ` `RR` · `√(x + 1)` vagy `gyök(x + 1)` | · ≤ ≥ ≠ ≈ → ↦ ⇒ ⇔ ± π ∞ ℕ ℤ ℚ ℝ √ |
@@ -145,6 +148,8 @@ szerepel (`{összeg}`), és nem egyezik a lecke számolásával, a lecke piros s
 | kifejezés | `x^2 − 4x + 3` · `3x + 4 = 19` | a lecke kiszámolja és ábrázolja |
 | kémiai képlet | `H₂O` · `SO4^2-` · `H2(g)` · `CuSO4·5H2O` | állapotjel a végén: `(g)` `(f)` `(sz)` `(aq)` (más hiba); kristályvíz `·`-tal vagy `*`-gal |
 | reakcióegyenlet | `CH₄ + 2 O₂ → CO₂ + 2 H₂O` · `N2(g) + 3 H2(g) <=> 2 NH3(g)` | a build ellenőrzi, hogy ki van-e egyenlítve (atomok és töltés); egyensúlynál `⇌` vagy `<=>`; állapotjel tagonként |
+| … törtes együtthatóval | `H2 + ½ O2 → H2O` · `H2 + 1/2 O2 → H2O` · `C2H6 + 7/2 O2 → 2 CO2 + 3 H2O` | ½ ⅓ ¼ ¾ … vagy számláló/nevező; a leckében ½ (ahol van ilyen jel), különben 7/2. Egyszerűsítve írd (2/4 hiba); vegyes szám (1½) helyett áltört (3/2) |
+| … gyökkel | `Cl• + O3 → ClO• + O2` · `•OH` · `•O–O•` | a gyökpont `•` (nem `·`, az a kristályvíz jele); kötésvonal két atom közt: `–` (nagykötőjel). Az atomszámot nem befolyásolja |
 | mély idő | `3,8 milliárd éve` · `7–6 millió éve` | |
 | időzóna | `UTC+5:30` · `UTC−5` | |
 | az adat éve | `8,2 milliárd fő (2025, frissítendő)` · `(előrejelzés)` · `(modell)` | a lecke jelzi; `--stale` listázza az elavultakat |
@@ -205,6 +210,10 @@ python3 tools/qa_lesson.py tools/tests/qa-kor3.html --states --at 1.5,settle   #
 - `--at 1.5`: a köztes kép nem várja meg a lecke `idle()`-jét (az a mozgás közbeni pillanat fotója); csak a nyugalmi
   (`settle`) és a visszalépés-kép vár rá.
 - `--states`: egy állapotnak elég az `st`-je (`{name: 'korai', st: 1.5}`, `set` nélkül) – akkor csak az időt állítja.
+- Motor (karbantartás 1): `U.rngh(seed)` (= `U.rng(seed, {mix: true})`) – seed-keveréssel, a közeli seedek (1, 2, 3…)
+  első értéke is független (a sima `U.rng`-é ezeknél ≈ 0, de a régi leckék képe ettől függ, ezért nem változott);
+  `Lesson.create({pillB: true})` – az `L.pill` `b`-je (`'top'`, `'bottom'`, `'alphabetic'`) függőleges horgony (nélküle a
+  doboz közepe áll `y`-on, mint eddig). Próbaoldal: `python3 tools/qa_lesson.py tools/tests/qa-karb1.html` (0 hiba).
 - Motor: `U.mix(a, b, t)` a `#rrggbb` mellett `rgb()`/`rgba()` színt is elfogad, így egymásba ágyazható
   (`U.mix(U.mix(a, b, t), c, s)`); a kimenet `rgb(r,g,b)` marad (átlátszó `rgba()` bemenetnél `rgba(…)`).
 

@@ -91,11 +91,16 @@ a build hibát ad hiányzó, fölösleges, túl hosszú, rossz egységű vagy ta
   `F.M` JetBrains Mono), `i` dőlt, `a` igazítás, `b` alapvonal, `c` szín, `ls` betűköz,
   `max` (szélesség, fölötte kicsinyít), `k` md-kulcs vagy kulcslista, `qa: false` (szándékos
   átfedés, pl. képletjel a dobozban). `L.pill`: `bg`, `bd`, `pad`, `r` – a doboz a szöveghez méreteződik;
-  `max`-szal a kicsinyített szöveghez (a doboz szélessége legfeljebb `max` + 2·`pad`).
+  `max`-szal a kicsinyített szöveghez (a doboz szélessége legfeljebb `max` + 2·`pad`). Az `y` a doboz **közepe**;
+  a `b` (`'top'`: `y` a doboz teteje, `'bottom'`: az alja, `'alphabetic'`: a szöveg alapvonala) csak
+  `Lesson.create({ pillB: true, … })` mellett hat – új leckében kapcsold be (nélküle a motor figyelmen kívül
+  hagyja, és egyszer `console.warn`-t ír).
   A QA forgatott feliratnál (`c.rotate` után `L.tx`) a forgatott téglalappal számol (függőleges
   tengelycímhez nem kell `qa: false`), és a pill dobozát is: ha egy pill egy másik feliratot takar,
   az átfedés.
-- `U`: `clamp, lerp, smooth, inOut, out, outBack, rng(seed), rgba, mix, fmt(v, d)`
+- `U`: `clamp, lerp, smooth, inOut, out, outBack, rng(seed), rngh(seed), hash(x), rgba, mix, fmt(v, d)`
+  (`rngh` = seed-keveréses `rng`: új kódban ezt használd, a közeli seedek – `rngh(i)` – is függetlenek; a sima
+  `rng(1)`, `rng(2)`… első értéke ≈ 0, korrelált)
   (magyar szám: `fmt(-3.14159, 2)` → „−3,14”, `fmt(19300)` → „19 300”).
 
 ## 5. Tartalom (.md) – szabályok
@@ -327,7 +332,8 @@ A *(5–6)* / *(9–10)* jelű pont csak arra a sávra vonatkozik.
   egészre/rácsra ugrik, ahol a tananyag kéri; pályán marad; elfajuló helyzetben halványul, és
   `.md`-felirat jelzi. Billentyűvel/csúszkával is elérhető. Az `enter(L)` visszaállítja. A szélső
   helyzeteket a QA-val fotózd: `window.__qaStates` + `--states`.
-- **Véletlen:** csak `U.rng(seed)` (ill. a `MatRand`); az n-edik kísérlet a seedből és n-ből
+- **Véletlen:** csak `U.rngh(seed)` / `U.rng(seed)` (ill. a `MatRand`) – egymás utáni seedekhez (`seed + i`) az
+  `U.rngh`; az n-edik kísérlet a seedből és n-ből
   számolható; a kiírt gyakoriság a kirajzolt kísérletekből jön; 10 000 kísérletet ne
   képkockánként szimulálj. QA: `--det`.
 - **Kitalált és valós adat:** kitalált példa `<!-- kitalált példa -->` (*(9–10)* a vásznon
@@ -1026,6 +1032,9 @@ a saját briefed (3. fejezet), a modulok (4.), a szerkesztői elvek (5.) és a b
   dőlt (`` `n = m/M` ``); a vásznon ugyanez a `MatText` v1.2 (`{chem: true}`). **A ⇌-es és állapotjeles egyenlet
   `equation` adat** (build-ellenőrzéssel), nem Unicode-felirat; a `KemTx.check` az `L.checks()`-ben ettől még kell
   (a vásznon számolt egyenletre).
+- **Karbantartás 1 (2026-12-06):** törtes együttható az `equation` adatban (`H2 + ½ O2 → H2O`, `1/2 O2`,
+  `C2H6 + 7/2 O2 → …` → a tagban `"k": 0.5`, `"kq": [1, 2]`), gyökpont (`Cl• + O3 → ClO• + O2`, `•OH`, `•O–O•` →
+  `"rad"`), és a „)” utáni index szövegben is: `(H_2O)_(m)`, `(C_6H_(10)O_5)_n` (MatText v1.3 – `fixSub` nem kell).
 - **Általános képlet indexe:** a `C_nH_…` mohón olvasódik (`_nH` egy index lenne) – írd zárójelezve:
   `C_(n)H_(2n+2)` (tapasztalat a 08-izomeria gyártásából).
 - **Modulok – átvétel:** minden `Kem…` modult és a `BioPlot`-ot a terv 4.1 táblájában megadott **forrásleckéből**
