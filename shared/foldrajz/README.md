@@ -10,6 +10,7 @@ A rajzoló modulok (FoldChoro, FoldSection, FoldChart…) nincsenek itt: azokat 
 |---|---|---|---|---|---|
 | `orszagok.js` | `FOLD_ORSZAGOK` | 177 ország / terület 1:110m, ISO3, magyar név, címkepont, EU-tagság, vitatott jelölés | Natural Earth · közkincs | 11, 12, 13, 15 | ~92 KB |
 | `megyek.js` | `FOLD_MEGYEK` | 19 megye + Budapest 1:10m, megyeszékhely, címkepont, országhatár | Natural Earth admin-1 · közkincs | 13 | ~24 KB |
+| `tartomanyok-kina.js` | `FOLD_KINA` | Kína 31 tartományi szintű egysége + Hongkong, Makaó 1:10m (0,01°-kal egyszerűsítve), magyar név, székhely, típus, terület, országhatár | Natural Earth admin-1 · közkincs | foldrajz-7-8/14 | ~133 KB |
 | `idozonak.js` | `FOLD_IDOZONAK` | időzónák (normálidő, perc) + 103 javító sokszög a mai állapothoz | Natural Earth + IANA tz · közkincs | 01 | ~142 KB |
 | `lemezhatarok.js` | `FOLD_LEMEZHATAROK` | lemezhatárok 4 típusban, sebességminták, 52 lemez (a tanterv 9 nagy lemeze jelölve) | PB2002 (Bird 2003) · **ODC-BY 1.0** | 02, 03 | ~120 KB |
 | `rengesek.js` | `FOLD_RENGESEK` | 6992 földrengés, M ≥ 6,0, 1975–2024: dátum, hely, mélység, magnitúdó | USGS ComCat · közkincs | 02, 03 | ~135 KB |
@@ -19,7 +20,7 @@ A rajzoló modulok (FoldChoro, FoldSection, FoldChart…) nincsenek itt: azokat 
 | `korfa-wpp2024.js` | `FOLD_KORFA` | korfák 1950–2100 (5 évente), össznépesség 3 változatban, 10 népesedési mutató évente; világ + 5 ország | ENSZ WPP 2024 · **CC BY 3.0 IGO** | 10 | ~86 KB |
 | `fejlettseg-wdi.js` | `FOLD_WDI` | 9 mutató (GDP/fő PPP és USD, GNI/fő Atlas és PPP, várható élettartam, népesség, foglalkoztatás 3 szektorban), 217 ország + világ + EU, 1960–2025 | Világbank WDI · **CC BY 4.0** | 11, 13 | ~305 KB |
 
-Összesen kb. 1,3 MB. **Nem készült el:** `aramlasok.js` (tengeráramlások – saját „vázlatos” rajz, a 09-es
+Összesen kb. 1,4 MB. **Nem készült el:** `aramlasok.js` (tengeráramlások – saját „vázlatos” rajz, a 09-es
 lecke gyártásakor kerül a lecke `.md`-jébe koordinátákkal, hogy a tanár átnézhesse) és az opcionális
 `szel-jan-jul.js` (NCEP/NCAR szélmező – csak netCDF-ben érhető el, a stdlib-es feldolgozás nem éri meg
 egyetlen lépésért; a 05-ös lecke analitikus „vázlatos” áramlásmezőt rajzol).
@@ -77,6 +78,17 @@ A Natural Earth a 23 megyei jogú várost külön egységként adja; a szkript a
 elhagyásával), így 19 megye + Budapest marad, a KSH megyei adataival egyezően. **Pontosság:** 1:10m
 (a határpontok kb. 2–3 km-enként) – országos tematikus térképhez elég, településszintű nagyításhoz nem.
 Pest megyének két gyűrűje van (a Budapest-lyuk). Egyszerűsítés nincs, a szomszédos megyék pontosan illeszkednek.
+
+**`tartomanyok-kina.js`** (Földrajz 7–8.) – `provinces: [{iso (CN-xx; Hongkong CN-HK, Makaó CN-MO), n (rövid magyar
+név), en, seat (székhely), type ('tartomány' | 'autonóm terület' | 'központi alárendeltségű város' | 'különleges
+közigazgatási terület'), sar? (1 = Hongkong, Makaó), area (gömbi terület, km²), lp, p}]`, `border`, `q = 1000`,
+`tol = 0.01`. Hongkong a Natural Earth 18 kerületéből összeolvasztva. A „Paracel Islands” rekord kimarad; **Tajvan
+nincs a fájlban** – a leckékben az `orszagok.js` `TWN` sokszöge (vitatott, `dis: 1`). Topológiamegőrző egyszerűsítés
+(`topo_simplify`, 0,01°): a szomszédos tartományok közös határai azonosan egyszerűsödnek, rés és átfedés nincs.
+A területek összege kb. 9,37 millió km² (a hivatalos 9,6 millió km² vitatott területeket is tartalmaz). A magyar
+nevek és székhelyek akadémiai átírásban (a Natural Earth `name_hu` mezőjéből rövidítve, a székhelyek kézi táblából –
+lektorálandó). **Népesség nincs benne:** a 2020-as népszámlálás tartományi számai (újrafelhasználási feltétel nem
+ellenőrzött) a 14-es lecke `.md`-jébe kerülnek, forrásmegjelöléssel.
 
 **`idozonak.js`** – `zones: [{m (perc), n ('UTC+5:30'), places, p}]` és `fixes: [{k, nm, m, n, since, note,
 dis?, p}]`, `q = 100`. **A Natural Earth időzóna-rétege 2012-es állapotú** (Oroszország akkor egész évben
@@ -216,7 +228,7 @@ python3 -I tools/build_geodata.py --download            # minden forrás (kb. 15
 python3 -I tools/build_geodata.py --download usgs etopo  # csak ezek
 python3 -I tools/build_geodata.py                        # minden shared/foldrajz/*.js újragenerálása
 python3 -I tools/build_geodata.py korfa wdi              # csak ezek (orszagok megyek idozonak lemezhatarok
-                                                         #  rengesek vulkanok szelveny domborzat korfa wdi)
+                                                         #  rengesek vulkanok szelveny domborzat korfa wdi kina)
 ```
 
 Az ETOPO-letöltés az ERD ERDDAP-szerverét kérdezi (gyakori a 503 „temporary problem” – a szkript

@@ -601,6 +601,97 @@ def build_megyek():
              data)
 
 
+# ─────────────────────────────────────────────── kínai tartományok (Natural Earth 1:10m admin-1)
+# A 31 tartományi szintű egység (22 tartomány, 5 autonóm terület, 4 központi alárendeltségű város) + Hongkong és Makaó
+# (különleges közigazgatási terület). A „Paracel Islands” rekord kimarad (vitatott; a leckék nem jelölik). Tajvan nem
+# kerül a fájlba: a leckékben az orszagok.js TWN sokszöge látszik (dis: 1). Magyar nevek: a magyar földrajzinév-írás
+# (akadémiai átírás) – a Natural Earth name_hu mezőjét rövidítve; a székhelyek a táblában. Népességet a fájl nem tartalmaz
+# (a 2020-as népszámlálás számai a lecke .md-jébe kerülnek – felhasználói döntés, 2026-12-07).
+CN_HU = {  # ISO 3166-2 → (rövid magyar név, székhely)
+    "CN-AH": ("Anhuj", "Hofej"), "CN-BJ": ("Peking", "Peking"), "CN-CQ": ("Csungking", "Csungking"),
+    "CN-FJ": ("Fucsien", "Fucsou"), "CN-GD": ("Kuangtung", "Kuangcsou"), "CN-GS": ("Kanszu", "Lancsou"),
+    "CN-GX": ("Kuanghszi", "Nanning"), "CN-GZ": ("Kujcsou", "Kujjang"), "CN-HA": ("Honan", "Csengcsou"),
+    "CN-HB": ("Hupej", "Vuhan"), "CN-HE": ("Hopej", "Sicsiacsuang"), "CN-HI": ("Hajnan", "Haikou"),
+    "CN-HL": ("Hejlungcsiang", "Harbin"), "CN-HN": ("Hunan", "Csangsa"), "CN-JL": ("Csilin", "Csangcsun"),
+    "CN-JS": ("Csiangszu", "Nanking"), "CN-JX": ("Csianghszi", "Nancsang"), "CN-LN": ("Liaoning", "Senjang"),
+    "CN-NM": ("Belső-Mongólia", "Huhehot"), "CN-NX": ("Ninghszia", "Jincsuan"), "CN-QH": ("Csinghaj", "Hszining"),
+    "CN-SC": ("Szecsuan", "Csengtu"), "CN-SD": ("Santung", "Csinan"), "CN-SH": ("Sanghaj", "Sanghaj"),
+    "CN-SN": ("Senhszi", "Hszian"), "CN-SX": ("Sanhszi", "Tajjuan"), "CN-TJ": ("Tiencsin", "Tiencsin"),
+    "CN-XJ": ("Hszincsiang", "Ürümcsi"), "CN-XZ": ("Tibet", "Lhásza"), "CN-YN": ("Jünnan", "Kunming"),
+    "CN-ZJ": ("Csöcsiang", "Hangcsou"), "CN-HK": ("Hongkong", "Hongkong"), "CN-MO": ("Makaó", "Makaó"),
+}
+CN_TYPE = {"Province": "tartomány", "Autonomous Region": "autonóm terület",
+           "Municipality": "központi alárendeltségű város"}
+
+
+def sph_area_km2(rs):
+    """Gömbi terület (km²), R = 6371,0088 km; külső gyűrűk minus lyukak (a gyűrű irányától függetlenül: a legnagyobb
+    abszolút értékű gyűrű a külső, a vele ellentétes irányúak lyukak)."""
+    R = 6371.0088
+    def ring_a(r):
+        s = 0.0
+        for (l1, p1), (l2, p2) in zip(r, r[1:] + r[:1]):
+            s += math.radians(l2 - l1) * (2 + math.sin(math.radians(p1)) + math.sin(math.radians(p2)))
+        return s * R * R / 2
+    vals = [ring_a(r) for r in rs]
+    if not vals:
+        return 0.0
+    sign = 1 if max(vals, key=abs) > 0 else -1
+    return sum(v * sign for v in vals)
+
+
+def build_kina():
+    m = man("naturalearth")
+    q = 1000
+    feats = [f for f in ne("ne_10m_admin_1_states_provinces") if f["properties"].get("adm0_a3") in ("CHN", "HKG", "MAC")]
+    units = {}
+    for f in feats:
+        p = f["properties"]
+        rs = [[tuple(pt[:2]) for pt in r] for r in rings(f["geometry"])]
+        if p["adm0_a3"] == "CHN":
+            iso = p.get("iso_3166_2")
+            if iso not in CN_HU:          # Paracel-szigetek (CN-X01~) kimarad
+                continue
+            units[iso] = {"rs": [rs], "en": p["name"], "type": CN_TYPE[p["type_en"]]}
+        else:
+            iso = "CN-HK" if p["adm0_a3"] == "HKG" else "CN-MO"
+            u = units.setdefault(iso, {"rs": [], "en": "Hong Kong" if iso == "CN-HK" else "Macau",
+                                       "type": "különleges közigazgatási terület", "sar": 1})
+            u["rs"].append(rs)
+    if len(units) != 33 or len([1 for f in feats if f["properties"]["adm0_a3"] == "HKG"]) != 18:
+        sys.exit(f"kina: váratlan szerkezet: {len(units)} egység")
+    keys = sorted(units, key=lambda k: (units[k].get("sar", 0), CN_HU[k][0]))
+    merged = [edge_union(units[k]["rs"]) if len(units[k]["rs"]) > 1 else units[k]["rs"][0] for k in keys]
+    simp = topo_simplify(merged, 0.01)
+    items = []
+    for k, rs0, rs in zip(keys, merged, simp):
+        u = units[k]
+        outer = [r for r in rs0 if bm.area(r) > 1e-4] or rs0
+        it = {"iso": k, "n": CN_HU[k][0], "en": u["en"], "seat": CN_HU[k][1], "type": u["type"],
+              "area": round(sph_area_km2(rs0)), "lp": [round(v * q) for v in bm.label_point(outer)],
+              "p": pack_rings(rs, q, 1e-4 if not u.get("sar") else 0.0, 0)}
+        if u.get("sar"):
+            it["sar"] = 1
+        items.append(it)
+    tot = sum(it["area"] for it in items)
+    if not 9.2e6 < tot < 9.8e6:   # GIS-összeg kb. 9,37 millió; a hivatalos 9,6 millió vitatott területeket is tartalmaz
+        sys.exit(f"kina: a terület összege gyanús: {tot:,} km²")
+    border = edge_union(simp)
+    data = {"q": q, "scale": "10m", "tol": 0.01, "provinces": items, "border": pack_rings(border, q, 1e-3, 0)}
+    write_js("tartomanyok-kina.js", "FOLD_KINA",
+             meta("tartomanyok-kina", f"Natural Earth {ne_version()}, ne_10m_admin_1_states_provinces (CHN, HKG, MAC)",
+                  "Natural Earth – Admin 1 States, Provinces 1:10m, Kína (naturalearthdata.com)",
+                  "közkincs (public domain)", "https://www.naturalearthdata.com/", m["downloaded"]),
+             f"""Kína 31 tartományi szintű egysége + Hongkong és Makaó, 1:10m (window.FOLD_KINA)
+   type: tartomány / autonóm terület / központi alárendeltségű város / különleges közigazgatási terület (sar: 1).
+   Hongkong a Natural Earth 18 kerületéből összeolvasztva. A Paracel-szigetek rekordja kimarad; Tajvan nincs a fájlban
+   (a leckékben az orszagok.js TWN sokszöge, dis: 1). Topológiamegőrző egyszerűsítés 0,01°-kal (a közös határok
+   illeszkednek). area: gömbi terület km²-ben (összesen {f'{tot:,}'.replace(',', ' ')} km²; a hivatalos 9,6 millió km² vitatott
+   területeket is tartalmaz). Népesség nincs a fájlban. Magyar nevek és
+   székhelyek: akadémiai átírás (lektorálandó).""",
+             data)
+
+
 # ─────────────────────────────────────────────── időzónák (Natural Earth 1:10m + javítótábla)
 # A Natural Earth időzóna-rétege 2012-es állapotú (pl. Oroszország akkor egész évben „nyári” időt használt). A javítások
 # a mai (2026) NORMÁLIDŐT (téli időt) adják; nyári időszámítást a réteg nem modellez. Forrás: IANA tz database (tzdata,
@@ -1185,7 +1276,7 @@ def build_wdi(countries110):
 
 
 BUILDS = ["orszagok", "megyek", "idozonak", "lemezhatarok", "rengesek", "vulkanok", "szelveny", "domborzat",
-          "korfa", "wdi"]
+          "korfa", "wdi", "kina"]
 
 
 def main(argv):
@@ -1216,6 +1307,8 @@ def main(argv):
             build_domborzat()
         elif b == "korfa":
             build_korfa()
+        elif b == "kina":
+            build_kina()
         elif b == "wdi":
             build_wdi({iso3(f["properties"]) for f in ne("ne_110m_admin_0_countries")})
         else:
