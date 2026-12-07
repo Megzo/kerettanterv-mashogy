@@ -1405,6 +1405,13 @@ vászonra csak a forrássor rövid neve (15. fejezet).
     előtt a koordinátor számolja ki a letöltött sorból `-I`-vel futó szkripttel, és a `.md`-be írja. Ha a
     felhasználó a licenc miatt nem engedi, a görbe „vázlatos” (nedves – aszályos – részleges visszatérés,
     számok nélkül).
+  - **Kiszámolva (koordinátor, 2026-12-07; a felhasználó engedélyezte az évtizedes átlagokat DOI-val):** a NOAA PSL
+    tükör (`psl.noaa.gov/data/correlation/sahelrain.data`) csak **1948–2017** között adja a sort (havi eltérés
+    0,1 mm-ben az 1980–2009-es átlagtól, GPCC; a fájl végén egy „units=.01mm” sor ellentmond – a 0,1 mm-es
+    értelmezés a hihető: 1950 = +189 mm/év; az 1980–2009-es évek átlagos eltérése pontosan 0). Az eredeti
+    1901-es kezdetű JISAO-oldal nem érhető el. Éves összeg eltérése az 1980–2009-es átlagtól, évtizedes átlag:
+    1950-es évek **+155 mm/év**, 1960-as **+92**, 1970-es **+2**, 1980-as **−34**, 1990-es **+23**, 2000-es
+    **+11**, 2010–2017 **+72** (8 év). (Július–szeptember összege: +114, +64, +2, −21, +14, +7, +56 mm.)
   - Csád-tó *(részben – a források szórnak)*:
     - UNEP: 1963 kb. 26 000 km², ma 1500 km² alatt;
     - Coe & Foley 2001: 25 000 → 1350 km²;
