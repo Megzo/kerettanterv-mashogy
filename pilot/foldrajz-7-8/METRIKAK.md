@@ -10,6 +10,64 @@ A sorozat 2026-12-07-én indult, Team-előfizetéssel, a felhasználó egyéb mu
   forrásmegjelöléssel mehet (13); Száhel-csapadékindex – évtizedes átlagok DOI-val mehetnek (12); a kínai
   2020-as tartományi népesség a 14-es lecke `.md`-jébe kerül, nem az adatfájlba.
 
+## Összesítés
+
+- 17 al-ügynök (1 terv, 16 lecke), egyszerre legfeljebb 2. Javítókör egyik leckénél sem kellett; négy apró
+  review-javítást a koordináló munkamenet maga végzett (13: „becslés” bélyeg takarta a „%”-ot; 02: a
+  Lágymányos pont a pesti oldalra esett; 16: az EKB-egyeztetés 14:10, nem 14:15; 15: „nyár elején” →
+  „nyáron”). A 14-kina adatfájlját is a koordinátor készítette (`tools/build_geodata.py`, `build_kina()`).
+- Al-ügynök-tokenek összesen: **legalább 3 207 945** (ebből a terv 291 388) – öt lecke (07, 04, 05, 12, 06)
+  tokenszáma a kontextus-összefoglalás miatt hiányos, ezért a valódi összeg nagyobb. Al-ügynök-munkaidő:
+  **10,1 óra**. Falióra a terv commitjától az utolsó leckéig kb. 13 óra 50 perc (2026-12-07 10:17 –
+  2026-12-08 00:07), a felhasználó egyéb munkája és az 5 órás limit miatti 2-es párhuzamosság mellett.
+- Egy lecke átlagosan: **~36 perc**, **~182 ezer** token (a hiányos sorokkal együtt, tehát alulbecslés; a
+  teljes sorok átlaga ~231 ezer).
+- Új modulok: FoldRelief (07, domborzat és szintvonal), FoldBudget (09, készlet–áram mérleg). A többit
+  (FoldChart, FoldSection, FoldClimate, FoldChoro, TortMap, TortGlobe, TortTimeline, TortSource, TortCards,
+  TtTipp) bájtra azonosan vették át. Új adatfájl: `shared/foldrajz/tartomanyok-kina.js`.
+- **Lektori review ajánlott** (az egyes sorokban részletezve): 06-aram (energetikus), 10-vizi-ut (vízépítő,
+  történész), 11-ruhr (gazdaságtörténész – a vendégmunkás-lépés hangneme), 12-szahel (Afrika-kutató),
+  13-amazonas (trópusi ökológus), 15-ovek-vandorlasa (klimatológus – forgatókönyv, nem jóslat), 16-valuta
+  (pénzügyi oktató). **Frissítendő adatok:** Velencei-tó vízállása (01, 2026. okt.), a Ruhr-vidék
+  munkanélküliségi rátája (11, 2026. febr.), a napi euróárfolyam (16, 2026-12-07), PRODES 2026-os becslés (13).
+- **A tervben talált hibák**, amelyeket az ügynökök kijavítottak (a tanári review-nak érdemes elsőként látnia):
+  - a Velencei-tó 2022-es „abszolút rekordja” elavult (01); a Majna–Duna-csatorna csúcsa 406,00 m, nem 405 (10);
+  - a „fa árnyékában >15 °C-kal hűvösebb” a burkolatra vonatkozik, nem a levegőre (02);
+  - Kyrill (2007) délnyugati szél, a Balaton-120 kísérlet dátumai (04); Iborfia helyett Szárász (05);
+  - a Ruhrkohle AG 1969-es, a bányászlétszám-csúcs egy forrásból 495 847 fő (11);
+  - a Budapest–Szkopje „költözés” kb. 610 km, nem 500 (15); a forint 2026-os erősödése (16);
+  - a Csád-tó területe egy forrásból (12); a 2 × 2-es tolt kötelék nem fér a csatorna kamrájába (10).
+- **Ismert modul-, motor- és build-hiányok** (a leckékben megkerülve, egy karbantartási körben javítandók):
+  - **FoldBudget:** `balance` „−0”-t ír, NaN-ra szó nélkül „–”; a `check` tűrése nagy készletnél túl szigorú;
+    az `arrow` kis nem nulla értékre teljes nyíl (`eps` küszöb kellene); a `chain` részecskéi a modellidővel
+    megállnak; `at()` egész időpontban már a következő szakasz áramát adja; a `tank` 'vödör' felirata a fül
+    alatt, a 'pénztárca' fedélvonala skálával szintjelnek látszik, a skálafeliratok egysége nem kapcsolható;
+    nincs `overflow` cél.
+  - **FoldSection:** az `axisZ`-nek kb. 130 px margó kell; nem rajzol vízfelszínt; nincs zsilip-/vízszintsegéd;
+    a torzításbélyeg (`vexStamp`) csak metszettel használható.
+  - **FoldRelief:** a `drawContours` a vastag szintvonalat a sorszámból választja, nem a magasságból.
+  - **FoldChart:** `bars` negatív címke rossz helyen, rétegenként színez; a `cursor` ütközik a tengelycímmel;
+    a `stack` nem tud negatív réteget; nincs tartományoszlop (`rangeBar`); az `a` szorzó nem dokumentált.
+  - **FoldClimate:** nem tud hónapot kiemelni.
+  - **TortMap:** a `fit` lon/lat dobozt használ; a `labels` szó nélkül elhagyja a nem férő címkét; a `frame()`
+    és a `vb` a teljes színpadból számol (`frameIn`-kerülőút 10/11/13/15); az `edge`-es nyomvonal kihagyja a
+    varratkezelést; a hosszú egyenes sokszögél vetítés után nem követi a szélességi kört.
+  - **TortTimeline:** a `cards` csak 3 sor, sűrű eseményeknél egymásra csúszik (`callout` mód kellene).
+  - **TortSource:** a `card` nem töri a túl hosszú szót.
+  - **TortCards:** a kártyafelirat nem törik és nem kicsinyedik; a zónacím fix helyen (x+22, 40 px), az alap
+    `head: 52` mellett a kártya rálóg.
+  - **TtTipp:** a `veilIf` csak a 2. bekezdéstől homályosít; egy lépésben nem kezel két tippet; a
+    `tipFeedback` ütközik a válaszsorral; a `tipHide()` az egész gombsort elrejti.
+  - **Adatfájlok:** a `map-vilag.js`-ben nincs folyó és Csád-tó; a `map-europa`-ból hiányzik a Maas, a
+    Schelde, a Majna és a Majna–Duna-csatorna; a kínai adatfájlban nincs székhely-koordináta.
+  - **Build:** „kb. kb.” duplázódás és „..” ponttal végződő érték után (jelzés nélkül); téves
+    „tizedespont” riasztás DOI-ra, verziószámra, „CC BY 4.0”-ra, „RCP4.5”-re; nincs figyelmeztetés nem használt
+    kulcsra; a `> megjegyzés` is beleszámít az 55 szavas korlátba; nincs idő-adattípus; a forrás-megjegyzés
+    helye kötött (az adat után, vagy „forrás (az alábbiakra)”); a feliratok alap maximális hossza (32) nem
+    dokumentált.
+  - **QA:** az átfedés-ellenőrző nem látja a grafikus ikonokat; az automatikus animáció alatt a csúszkát a
+    leckének kell szinkronizálnia.
+
 ## Al-ügynökök
 
 | # | Feladat | Időtartam | Token (al-ügynök) | Eredmény |

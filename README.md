@@ -57,6 +57,13 @@ Letöltés után a repó [`index.html`](index.html)-je dupla kattintással is me
   bioindikáció, a Kárpát-medence élővilága; három új modullal (fehérje-alakok – BioProt, sejttípusok –
   BioCell, DNS és fehérjeszintézis – BioDNS); lektort kér az egészségügyi, genetikai és fogamzásgátlási
   állítások (04, 07, 09–14), a 12-ciklus megtartása és a 13-szinapszis segélyvonal-számai
+- **Földrajz 7–8.**, 16 lecke – [`leckek/foldrajz-7-8/`](leckek/foldrajz-7-8/),
+  [`pilot/foldrajz-7-8/`](pilot/foldrajz-7-8/) – a műholdképtől a valutaváltásig: hősziget, Homokhátság,
+  Balaton, településhálózat, hazai áramellátás, a Kárpát-medence vízgyűjtője, gleccserek, holland polderek,
+  a Duna–Majna–Rajna vízi út, a Ruhr-vidék szerkezetváltása, Száhel, Amazónia, Kína népességeloszlása, az
+  éghajlati övek eltolódása; két új modullal (domborzat és szintvonal – FoldRelief, készlet–áram mérleg –
+  FoldBudget) és kínai tartományi adatfájllal; szakmai lektort kér az energia (06), a vízi út (10), a
+  Ruhr-vidék (11), a Száhel (12), az Amazónia (13), a klímaanalóg (15) és a valuta (16) lecke
 
 Ezzel a nyitóoldal 5–6. évfolyamos oszlopának mind az öt tárgya (matematika, magyar, történelem,
 természettudomány, digitális kultúra) kapott egy-egy sorozatot.
