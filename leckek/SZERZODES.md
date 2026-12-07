@@ -1196,3 +1196,106 @@ build-helyzet (6.).
   tudjuk?” és élő számolás; [ ] minden modell, vázlat, hipotézis, becslés és kitalált adat bélyeges; [ ] az
   érzékeny tartalom a terv 5. fejezete szerint; [ ] az önellenőrzés nem jelez hibát; [ ] a lektort kérő leckében
   a `Szakmai ellenőrzés` blokk megvan.
+
+## 26. Földrajz-kiegészítés (7–8. évfolyam)
+
+Földrajzleckénél a 7–8. évfolyamon a fenti szabályok, a **15. fejezet** (Földrajz 9–10.: négyféle adat, forrássor, az adat
+éve, nagy adat, lépték és vetület, színek, érzékeny témák, licenc, QA) és a **16. fejezet** érvényesek – az alábbi
+eltérésekkel és kiegészítésekkel. **Kötelező olvasmány:** `pilot/foldrajz-7-8/terv.md` – a saját briefed (3. fejezet),
+az építőkockák (4.), a szerkesztői elvek (5. – **teljes egészében**) és a build-helyzet (6.). A föld 9–10 terv 7.
+fejezetének 7. („Határok, nevek”) és 8. („Érzékeny témák”) pontja is kötelező.
+
+- **Mappa, fejléc:** `leckek/foldrajz-7-8/NN-slug.{html,md,content.js}`; metaadat-sor:
+  `tantárgy: Földrajz · évfolyam: 7–8. · témakör: N. <a kerettanterv témakörének címe>`. Spec: `"sources": true`.
+  Lektort kérő leckében `"review": [...]` a terv 2. fejezetének listája szerint (05, 06, 07, 11, 12, 13, 14; ajánlott:
+  03, 16).
+- **Hangnem 13–14 éveseknek:** panel 40–50 szó (legfeljebb 55), egy gondolat lépésenként, 8–9 lépés, az utolsó
+  összefoglaló **ok-okozati lánccal** (`TortCards`). A kerettanterv „Fogalmak” szava első előfordulásakor
+  **félkövér**, egy mondattal megmagyarázva. Számolás legfeljebb négy alapművelet és százalék; log. tengely és
+  képlet szimbólumokkal nincs.
+- **Minden leckében:**
+  - „Tippelj előbb!” (`TtTipp`, a tipp rögzül, utána jön a válasz);
+  - **tévhit-lépés**, amelyet az adat vagy a modell cáfol;
+  - **„Honnan tudjuk?”** kártya (`TortSource`: mérőállomás, népszámlálás, műhold, vízmérce);
+  - legalább egy **élő modell** csúszkával, amelynek a kiírt száma a `### Adatok` konstansaiból jön;
+  - a végén egy **„Hol van még ilyen?”** mondat vagy kártya.
+- **Egy hely, egy rejtély:** a lecke egy megnevezett helyről indul. A helyszín neve a kerettanterv topográfiai
+  listájának írásmódjával szerepel (pl. „Burgenland (Őrvidék)”, „Száhel (öv)”, „Duna–Majna–Rajna vízi út”), egyéb
+  név a Földrajzinév-bizottság magyar alakjával, kínai név akadémiai átírással.
+- **Kitalált, de valószerű:** kitalált táj (01, 13), példaárfolyam (16), kitalált modellparaméter (02, 04, 09, 12)
+  csak bélyeggel („kitalált táj”, „példa”, „modell”), a `.md`-ben `<!-- kitalált példa -->`. A panel egy mondatban
+  megmondja, **mi valódi** benne (a görbe, a mintázat, a mért szám).
+- **Modulok – átvétel:** a terv 4.1 táblájában megadott **forrásleckéből**, `/* ── MODUL: … ── */`-tól
+  `/* ── MODUL VÉGE … ── */`-ig, **bájtra azonosan**, md5-tel ellenőrizve, a 4.1 függőségi sorrendjében (`TortMap` a
+  `TortGlobe` előtt, `TortTimeline` a `TortSource` előtt):
+  - `TortMap` v1.2 `4d4f8d20`;
+  - `TortGlobe` v1.1 `35472d60`;
+  - `FoldChart` `92a03151`;
+  - `FoldSection` `a8dc4937`;
+  - **`FoldChoro` v1.2 `cdb1ad79`** (a `tortenelem-7-8/17`-ből – nem a 9–10-es v1.1);
+  - `FoldClimate` `b4ee5f6c`;
+  - `TortTimeline` `9c5cebae`;
+  - `TortSource` `a59b1074`;
+  - `TortCards` `2c411077`;
+  - `TtTipp` `fa839199`.
+
+  **Nem veszel át:** `BioPlot` (grafikon: `FoldChart`), `Kem…`, `Mat…`, `TortFoils`, `DeepTime`; a `FoldFlow`-t
+  csak akkor, ha a briefed kéri.
+- **Új modul** csak a kijelölt gazdában, a terv 4.2 API-jával:
+  - **`FoldRelief`** (`07-medence`): domborzati rács, árnyékolás, szintvonal, tömbszelvény, D8-lefolyás
+    folyóbeégetéssel, szelvény a `FoldSection`-nek;
+  - **`FoldBudget`** (`09-polder`): készlet és áramok, rögzített lépésű előre számolás, `check`, tartály, nyíl,
+    mérlegoszlop, `fmt`.
+
+  A felhasználó lecke csak a gazda **commitja után** veheti át (terv 4.5). Harmadik új modult és bővítést ne
+  vezess be; javaslatot a jelentésbe írj. A `FOLD_DOMBORZAT`-ot új leckében csak a `FoldRelief`-en át olvasd (a
+  tt 5–6 és a magyar 5–6 saját kódját ne másold).
+- **Adat:** a 15. fejezet négyféle adata és forrássora. A briefben *(ellenőrizendő)* jelölt szám csak forrással
+  kerülhet a vászonra, különben tartomány, „kb.” vagy kihagyás. *(részben)* jelzésnél a brief által megadott alak.
+  Ahol a briefben két forrás eltér (Balaton-méretek, MAVIR ↔ Ember, Ruhr-bányászlétszám, Csád-tó, Hu-vonal 1935),
+  **egy** forrást használj, és a `.md` megjegyzése nevezze meg a másikat. Ugyanaz a tény ugyanazzal a számmal, mint
+  a korábbi sorozatokban (tt 5–6/16, föld 9–10/13); eltérésnél a panel kimondja, miért.
+- **Licenc:** a terv 5. fejezet 6. pontja. **PRODES** (CC BY-SA 4.0), a **Száhel-index** (licenc nincs megadva) és
+  a **kínai népszámlálás** felhasználása a felhasználó döntése: amíg nincs döntés, a 12, 13, 14 a brief
+  tartalék-megoldását használja. GLAMOS-, KSH-, HungaroMet-, OVF-, MAVIR-adatból csak tényszám, forrásmegjelöléssel;
+  adatsor nem. Kép, atlaszlap, műholdfelvétel, bankjegykép nem kerül be.
+- **Érzékeny tartalom** (terv 5. fejezet 3–4. pont – kötelező):
+  - *Kárpát-medencei tájnevek:* tájnévként, a mai állam nevével; mai határ halványan; történeti határ és minősítő
+    szó nincs; népességszám a nemzetiségekről nincs (tört 7–8/14).
+  - *Migráció, vendégmunkás:* ENSZ-fogalmak, mindkét oldal okai, metafora nélkül.
+  - *Afrika, éhínség, őslakosok:* országnév, szám forrással, tisztelet, kép emberekről nincs.
+  - *Kína:* Tajvan és vitatott terület szaggatottan, minősítés nélkül; belpolitika és emberi jogi kérdés nem tárgy.
+  - *Energia:* energiapolitikai értékelés nincs, tény dátummal.
+  - *Pénz:* bank, pénzváltó, kártyatársaság, alkalmazás neve nincs; példaárfolyam kitalált és bélyeges.
+  - *Éghajlatváltozás:* IPCC AR6 tényként, forgatókönyvvel, riogatás és bagatellizálás nélkül.
+  - *Katasztrófa:* szám forrással, tisztelettel, kép nélkül.
+- **Lektorálás:** a `"review"` listás leckében a `.md` végén
+  `<!-- Szakmai ellenőrzés: <szerep>, dátum: –, ajánlás verziója: – (még nincs lektorálva: <mit kell nézni>) -->` –
+  név és elérhetőség nélkül (a repó nyilvános).
+- **QA-kiegészítés:**
+  - [ ] `L.checks()`:
+    - a kiírt levezetett számok egyeznek a brief számpéldáival (pl. 301 / 82 ≈ 3,7; 100 € × 385 / 410 ≈ 93,90 €;
+      3,36 m / 76,5 km ≈ 1 : 22 800; 38,0 TWh hazai + 10,7 TWh import ≈ 48,7 TWh);
+    - FoldBudget-leckében `FoldBudget.check` minden futásra;
+    - FoldRelief-leckében a brief csepp- és folyóellenőrzései;
+
+    eltérésnél hibasáv;
+  - [ ] minden csúszka és kapcsoló szélső állapota `window.__qaStates`-ben (`--states`), a késői állapotok az
+    `__lesson.st` beállításával;
+  - [ ] a seedelt és előre számolt modellek visszaléptetve azonosak (`--det`, `--back`);
+  - [ ] a leghosszabb magyar nevek (pl. „Hszincsiang-Ujgur Autonóm Terület”, „Borsod-Abaúj-Zemplén”) nem lógnak
+    ki;
+  - [ ] a modulblokkok md5-je egyezik a 4.1 táblával.
+- **Minden `.md`** végén `<!-- Vitatott / bizonytalan pontok: … -->` és `<!-- Modell-egyszerűsítések és források: …
+  -->` (minden adat forrása és státusza; a levezetett számok – mivel és mikor számoltad; a modellek
+  elhanyagolásai); ha van, `<!-- kitalált példa -->` és `<!-- Szakmai ellenőrzés: … -->`. A tervben talált hibát a
+  jelentésben külön sorban jelezd.
+- **Kész, ha** (a 10. fejezeten felül):
+  - [ ] a brief „Ne ismételd” sora teljesül (a 9–10-es földrajz és a társtárgyak kulcsvizuálja nem ismétlődik, a
+    lecke hivatkozik rájuk);
+  - [ ] van „Tippelj előbb!”, tévhit-lépés, „Honnan tudjuk?”, élő modell, lánc-összefoglaló;
+  - [ ] minden modell, vázlat, becslés, előrejelzés, példa és kitalált táj bélyeges;
+  - [ ] minden diagram és tematikus térkép alatt forrássor;
+  - [ ] az érzékeny tartalom a terv 5. fejezete szerint;
+  - [ ] az önellenőrzés nem jelez hibát;
+  - [ ] a lektort kérő leckében a `Szakmai ellenőrzés` blokk megvan.

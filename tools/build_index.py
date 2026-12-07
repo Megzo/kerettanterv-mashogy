@@ -4,7 +4,8 @@
 Források:
   kerettanterv/temakorok.json        – a kerettanterv témakörei (tantárgy, sáv, óraszám)
   leckek/<mappa>/NN-slug.md          – kész leckék (1. sor: cím, 2. sor: tantárgy/évfolyam/témakör)
-  pilot/<mappa>/terv.md              – tervezett leckék („## 2. A leckék” táblázat)
+  pilot/<mappa>/terv.md              – tervezett leckék („## 2. A leckék” táblázat; tantárgy/évfolyam a mappa
+                                       kész leckéjéből, ha még nincs, a terv „tantárgy: … · évfolyam: …” sorából)
 
 Ami a tervben szerepel, de még nincs commitolt .html-je, az „hamarosan” (szürke).
 Ezért: előbb a leckét commitold, utána futtasd ezt (és commitold az index.html-t).
@@ -60,6 +61,7 @@ def topics():
 
 
 HEAD_RE = re.compile(r"tantárgy:\s*(.+?)\s*·\s*évfolyam:\s*([\d–-]+)\.?\s*·\s*témakör:\s*(\d+)")
+PLAN_RE = re.compile(r"^tantárgy:\s*(.+?)\s*·\s*évfolyam:\s*([\d–-]+?)\.?\s*$", re.M)   # terv.md, 3. sor
 
 
 def tracked():
@@ -108,14 +110,19 @@ def lessons():
         text = terv.read_text(encoding="utf-8")
         sect = text.split("## 2. A leckék", 1)[-1].split("\n## ", 1)[0]
         known = [v for (f, _), v in found.items() if f == folder]
-        if not known:
-            continue
+        if known:
+            subj, grade = known[0]["tantargy"], known[0]["evfolyam"]
+        else:   # még nincs kész lecke: a terv „tantárgy: … · évfolyam: …” sorából
+            mp = PLAN_RE.search(text)
+            if not mp:
+                continue
+            subj, grade = mp.group(1), mp.group(2).replace("-", "–")
         for row in re.finditer(r"^\|\s*\d+\s*\|\s*`([^`]+)`\s*\|\s*([^|]+?)\s*\|\s*(\d+)", sect, re.M):
             slug, cim, tk = row.groups()
             if (folder, slug) in found:
                 continue
             planned.append({
-                "tantargy": known[0]["tantargy"], "evfolyam": known[0]["evfolyam"],
+                "tantargy": subj, "evfolyam": grade,
                 "temakor": int(tk), "cim": cim, "lepes": 0, "url": None, "md": None,
                 "slug": slug, "committed": False,
             })
