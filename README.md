@@ -64,6 +64,14 @@ Letöltés után a repó [`index.html`](index.html)-je dupla kattintással is me
   éghajlati övek eltolódása; két új modullal (domborzat és szintvonal – FoldRelief, készlet–áram mérleg –
   FoldBudget) és kínai tartományi adatfájllal; szakmai lektort kér az energia (06), a vízi út (10), a
   Ruhr-vidék (11), a Száhel (12), az Amazónia (13), a klímaanalóg (15) és a valuta (16) lecke
+- **Magyar nyelv és irodalom 7–8.**, 17 lecke – [`leckek/magyar-7-8/`](leckek/magyar-7-8/),
+  [`pilot/magyar-7-8/`](pilot/magyar-7-8/) – nyelvtan (mondatrészek ágrajzon, összetett mondat, szóösszetétel,
+  szóalkotás, nyelvjárások, nyelvrokonság, a Halotti beszéd) és irodalom (Romeo és Júlia, Mikes, Kölcsey,
+  Petőfi, Mikszáth két műve, Ady, József Attila, Móricz, Orwell); két új modullal (ágrajz és tagmondat-lánc –
+  MagAgrajz, vázlatos nyelvjárási atlasz – MagAtlas). Csak közkincs szöveget idéz (szerző és fordító
+  † ≤ 1955): ezért a 20. század második felének témaköre lecke nélkül maradt, az *Állatfarm* pedig az angol
+  eredetiből, saját fordítással dolgozik. Lektort kér a nyelvtörténeti és nyelvjárási lecke (04–07), a Romeo és
+  Júlia időszámítása (08) és az *Állatfarm* allegória-megfeleltetése (17)
 
 Ezzel a nyitóoldal 5–6. évfolyamos oszlopának mind az öt tárgya (matematika, magyar, történelem,
 természettudomány, digitális kultúra) kapott egy-egy sorozatot.
