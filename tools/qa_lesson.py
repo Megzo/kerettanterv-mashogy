@@ -43,7 +43,12 @@ Mindig fut (visszafelé kompatibilisen; a „!” sorok figyelmeztetések, a kil
     így minden hang, ami a QA alatt indul, „magától” indult (betöltéskor vagy lépésbelépéskor);
   · enter() futásideje: figyelmeztetés 300 ms felett;
   · ha a lecke ad L.checks() függvényt (→ [{name, ok, got, want}]), minden képnél lefut; ok: false → ✗;
-  · matematikaleckében ("math": true) a vászonfeliratokon: tizedespont, kötőjel-mínusz, *, ' (figyelmeztetés);
+  · matematikaleckében ("math": true) a vászonfeliratokon: tizedespont, kötőjel-mínusz, *, ' (figyelmeztetés); a tizedespont
+    a build szűrőjével (build_lesson.DECIMAL_POINT): DOI, webcím, verziószám (TREMOD 6.61c), CC BY 4.0, RCP4.5 nem riaszt;
+  · 4. kör, minden leckében (vászon + panel, figyelmeztetés): kétszeres becslés („kb. kb.”, „mintegy kb.” – pl. a JS-ben
+    'kb. ' + L.val(k), ha az adat maga is becslés) és „..” (ponttal végződő érték után még egy pont; a „...” és a „…” nem);
+    „SZÓ”: a lépés panelszövege a lesson-spec maxWords-énél (alap: 55) hosszabb – a build számát használja
+    (content.steps[].words: a „> megjegyzés” is beleszámít), így a két eszköz ugyanazt jelzi;
   · ugrópróba (rögzített képkockaidővel): 1. → utolsó, utolsó → 1., 6 véletlen (seedelt) ugrás számbillentyű-
     szerűen (L.go, áttűnéssel – a köztes jelenetek is rajzolódnak, az enter()-jük nélkül!), és betöltés
     közvetlenül az utolsó lépésre (URL #N); bármely JS-hiba ✗. (Egy draw()-ban dobott hiba a motor
@@ -131,7 +136,9 @@ GLYPH_JS = r"""() => {
     const cs = getComputedStyle(n.parentElement);
     out.push([cs.fontFamily.split(',')[0].replace(/["']/g, '').trim(), t, cs.fontStyle !== 'normal']);
   }
-  return { marks: L.marks.filter((m) => m.a > .3).map((m) => [m.s, m.f || null]), panel: out };
+  const pt = P.querySelector('.lp-text'), ph = P.querySelector('h1, h2, .lp-title');
+  return { marks: L.marks.filter((m) => m.a > .3).map((m) => [m.s, m.f || null]), panel: out,
+           ptext: ((ph ? ph.textContent + ' ¶ ' : '') + (pt ? pt.textContent : '')).replace(/\s+/g, ' ') };
 }"""
 
 CHECKS_JS = r"""() => {
@@ -256,9 +263,26 @@ JUMP_JS = r"""([a, b]) => {        // a → b ugrás áttűnéssel; a draw()-ban
 }"""
 
 
-MATH_MARK = [(re.compile(r"\d\.\d"), "tizedespont (3,14 a magyar írásmód)"),
+def _build_module():
+    """A tools/build_lesson.py (a közös szabályokhoz: tizedespont-szűrő) – útvonal alapján, a sys.path-tól függetlenül."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_build_lesson", ROOT / "tools" / "build_lesson.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+# a „tizedespont” ugyanazzal a szűrővel, mint a buildben (DOI, verziószám, CC BY 4.0, RCP4.5 … nem tizedespont)
+MATH_MARK = [(_build_module().DECIMAL_POINT, "tizedespont (3,14 a magyar írásmód)"),
              (re.compile(r"(?:^|\s)-\d|\d\s-\s\d"), "kötőjel-mínusz (−)"),
              (re.compile(r"\d\s*\*\s*\d"), "* szorzásjel (·)"), (re.compile(r"\d'"), "aposztróf szögperc (′)")]
+
+
+# minden leckében (vászon + panel): a build ezeket a .md {hivatkozásaiban} megfogja, de a JS-ben összerakott szövegben
+# (pl. 'kb. ' + L.val(k), tpl('# .', L.val(k))) csak itt látszanak
+TEXT_MARK = [(re.compile(r"(?i)(?<![\w.])(?:kb\.?|cca\.?|ca\.|~|≈|mintegy|körülbelül|nagyjából|hozzávetőleg(?:esen)?|"
+                         r"megközelítőleg|durván)\s+kb\."), "kétszeres becslés („kb. kb.”, „mintegy kb.”) – az adat maga is becslés, „kb.”-vel jön"),
+             (re.compile(r"(?<![.…])\.\.(?![.…])"), "„..” – ponttal végződő érték (pl. dátum) után még egy pont")]
 
 
 def font_coverage():
@@ -409,6 +433,18 @@ def main(argv):
                     for rx, msg in MATH_MARK:
                         if rx.search(s_):
                             warns.append(f"ÍRÁSMÓD: {msg} – „{s_[:28]}”")
+                for rx, msg in TEXT_MARK:
+                    m_ = rx.search(s_)
+                    if m_ and ("txt", s_) not in seen_glyph:
+                        seen_glyph.add(("txt", s_))
+                        warns.append(f"ÍRÁSMÓD: {msg} – „{s_[max(0, m_.start() - 14):m_.end() + 14]}”")
+            for rx, msg in TEXT_MARK:
+                m_ = rx.search(g.get("ptext") or "")
+                if m_:
+                    frag = g["ptext"][max(0, m_.start() - 20):m_.end() + 20]
+                    if ("ptxt", frag) not in seen_glyph:
+                        seen_glyph.add(("ptxt", frag))
+                        warns.append(f"ÍRÁSMÓD (panel): {msg} – „…{frag}…”")
             for fam, t, it in g["panel"]:
                 miss = [c for c in missing_glyphs(t, cov.get(fam, allr)) if (fam, c) not in seen_glyph]
                 if miss:
@@ -465,7 +501,14 @@ def main(argv):
             return pg.evaluate(CHECK_JS)
 
         open_()
-        steps = pg.evaluate("window.__lesson.steps.map((s) => ({ title: s.title.replace(/<[^>]+>/g, ''), settle: s.settle || 8 }))")
+        steps = pg.evaluate("(() => { const L = window.__lesson, C = L.content; return L.steps.map((s, i) => ({ title: "
+                            "s.title.replace(/<[^>]+>/g, ''), settle: s.settle || 8, words: C && C.steps && C.steps[i] ? C.steps[i].words : null })); })()")
+        # a panelszöveg szószáma: a build számolja (content.steps[].words), a QA ugyanazt a számot és küszöböt használja
+        spec_m = re.search(r'<script[^>]*id="lesson-spec"[^>]*>(.*?)</script>', html.read_text(encoding="utf-8"), re.S)
+        try:
+            max_words = json.loads(spec_m.group(1)).get("maxWords", 55) if spec_m else 55
+        except ValueError:
+            max_words = 55
         n = len(steps)
         subject = pg.evaluate("(() => { const C = window.__lesson.content; return (C && C.meta && C.meta.subject) || ''; })()")
         if "--glyphs" in opts or subject.lower().startswith("magyar"):
@@ -527,6 +570,9 @@ def main(argv):
                 # alatt továbbfutna az idő, és a kép a nyugalmat mutatná)
                 r = shoot(i, t, name, idle=at == "settle")
                 warns, chk = extra(pg)
+                if k == 0 and isinstance(steps[i].get("words"), int) and steps[i]["words"] > max_words:
+                    warns.append(f"SZÓ: a panelszöveg {steps[i]['words']} szó (ajánlott ≤ {max_words}; a build számolása – a "
+                                 "„> megjegyzés” is beleszámít)")
                 if ms > 300:
                     warns.append(f"enter(): {ms:.0f} ms (> 300 ms – iskolai gépen lassú lehet; számolj előre kevesebbet, vagy init()-ben)")
                 a_probs, a_warns = audio_problems(pg.evaluate(AUDIO_JS))
@@ -601,7 +647,7 @@ def main(argv):
             ctx2.close()
         b.close()
     if nwarn:
-        print(f"! {nwarn} figyelmeztetés (glif / enter() / írásmód / hang) – nézd át, de nem hiba")
+        print(f"! {nwarn} figyelmeztetés (glif / enter() / írásmód / szószám / hang) – nézd át, de nem hiba")
     print(f"{'✓ nincs hiba' if not total else f'✗ {total} probléma'} · képek: {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}")
     return 1 if total else 0
 

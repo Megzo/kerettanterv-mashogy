@@ -80,8 +80,22 @@ Szabályok:
   meg a sort). Ütközésnél a build megmondja, melyik két sorról van szó – nevezd át az egyiket (pl. „lápi póc” adat és
   „lápi póc felirat”), a lecke HTML-jében is.
 - Lépésenként legfeljebb kb. 55 szó panelszöveg (a build figyelmeztet; a lecke ezt szigoríthatja,
-  a történelem 5–6. leckéiben 45 szó).
+  a történelem 5–6. leckéiben 45 szó). **Minden** panelblokk beleszámít: bekezdés, felsorolás, `képlet:`, a
+  `> megjegyzés:` és a `> értelmezés:` doboz is (egy `{kulcs}` és egy `` `képlet` `` 1 szó). A build figyelmeztetése
+  megmondja, hány szó van a dobozban; a QA ugyanezt a számot használja („SZÓ”).
 - Feliratban a `#` jel helyére a lecke számot ír (pl. `≈ # felnőtt tömege`).
+- Egy felirat legfeljebb **32 karakter**, ha a lecke (a HTML `lesson-spec` blokkjának `"labels"` listája) mást nem ír
+  (`"cím": 60` → 60; `null` → 32). Hosszabbnál a build hibát ad.
+- Becsült adat (`kb. 25 ezer fő`, `~ 3000 km`, `… (becslés)`) a `{kulcs}` helyén eleve „kb.”-vel jelenik meg – elé
+  ne írj „kb.”-t, „mintegy”-et, „≈”-t, mögé „körül”-t: a build ezt **hibának** jelzi (különben „kb. kb. 25 ezer fő”
+  lenne). Ha az adat nem becslés, az `### Adatok` sorából töröld a „kb.”-t.
+- Ponttal végződő adat (dátum: `1992. szeptember 25.`) után a mondatzáró pontot nyugodtan kiírhatod (`{megnyitás}.`):
+  a build elhagyja, így nem lesz „25..” (a `...` és a `…` marad). Toldalékot kötőjellel ne tegyél utána
+  (`{megnyitás}-án` → „25.-án” lenne – a build figyelmeztet): fogalmazd át, pl. „{megnyitás} napján”.
+- Ha egy felirat- vagy adatkulcs a lecke kódjában sehol nem szerepel (és `{kulcs}`-ként a szövegben sem), a build
+  figyelmeztet: a lecke nem mutatja, hiába javítod. A lecke készítője ilyenkor törli (a `.md`-ből és a `lesson-spec`-ből),
+  vagy – ha a kód generált névvel hivatkozik rá – a `lesson-spec`-ben `"unusedKeys": false`-szal (vagy a kulcsok
+  listájával) kikapcsolja.
 
 ### Évszám, dátum, koordináta, tartomány, becslés
 
@@ -156,8 +170,23 @@ szerepel (`{összeg}`), és nem egyezik a lecke számolásával, a lecke piros s
 | adatkészlet | `ENSZ WPP 2024` | a nagy táblázat a `shared/foldrajz/` alatt van; az évszám egyezzen a táblázat verziójával |
 
 Ha a lecke kéri (földrajz, történelem 7–10.), minden adat mellé forrás kell: `<!-- forrás: …, lekérdezve: ÉÉÉÉ-HH-NN -->`
-ugyanabban vagy a következő sorban, vagy a szakasz elején egyszer
-`<!-- forrás (az alábbiakra): … -->`. Ha a lecke szakmai lektort kér (elsősegély, online biztonság, a
+ugyanabban vagy a **következő** sorban (az adatsor **után**), vagy a szakasz elején egyszer
+`<!-- forrás (az alábbiakra): … -->` – ez az egyetlen alak, amely az alatta álló adatokra vonatkozik:
+
+```markdown
+- vízgyűjtő: 801 463 km² <!-- forrás: ICPDR, lekérdezve: 2026-12-07 -->    ← jó: ugyanabban a sorban
+- csatorna hossza: 171 km
+<!-- forrás: RMD Wasserstraßen, lekérdezve: 2026-12-07 -->                  ← jó: az adat UTÁN
+
+<!-- forrás: Mannerfelt és mtsai (2022) -->                                   ← ROSSZ: az adat ELŐTT
+- térfogatvesztés: kb. 51,5 %
+```
+
+Az adat elé tett sima `forrás:` megjegyzés a build szerint az *előző* adatsorhoz tartozna; ha nincs előző adat, egyikhez
+sem. A build ezt a megjegyzés sorszámával jelzi („a forrás-megjegyzés … adatsor ELŐTT áll”). Ha a megjegyzés az adat
+előtt *és* után is áll (megjegyzés, adat, megjegyzés, adat…), minden forrás egy adattal feljebb csúszik, és csak az
+utolsó adatnál hiányzik – ezt a hiányzó-forrás figyelmeztetés is megmondja („a fölötte álló forrás-megjegyzés … az előző
+adatsorhoz számít”). Ha a lecke szakmai lektort kér (elsősegély, online biztonság, a
 történelemleckék egy része – a 9–10. évfolyamon egy leckében három lektor is), a lektor egy
 `<!-- Szakmai ellenőrzés: <szerep>, <dátum>, <ajánlás verziója> -->` blokkot ír a végére (név nélkül);
 amíg ez „még nincs lektorálva”, a lecke nem használható.
@@ -205,7 +234,18 @@ python3 tools/qa_lesson.py … --det --data                 # determinizmus-pró
 python3 tools/qa_lesson.py … --jump-only                  # csak az ugrópróba (alapból is fut; --no-jump kihagyja)
 python3 tools/qa_lesson.py … --states --at 1.5,settle      # + a lecke __qaStates-állapotai, köztes és nyugalmi kép
 python3 tools/qa_lesson.py tools/tests/qa-kor3.html --states --at 1.5,settle   # a QA és a motor próbaoldala (0 hiba)
+python3 tools/qa_lesson.py tools/tests/qa-kor4.html       # 4. kör: írásmód- és szószám-figyelmeztetések (0 hiba, 6 „!”)
+python3 tools/build_lesson.py --all --no-unused           # a „nem használt kulcs” figyelmeztetés nélkül
 ```
+
+- Build, 4. kör: tizedespont-figyelmeztetés minden leckében a panelen is (eddig csak matematikában), de nem DOI-ra,
+  webcímre, verziószámra (`v1.2`, `TREMOD 6.61c`), licencre (`CC BY 4.0`, `CC BY-SA 4.0`), forgatókönyvre (`RCP4.5`,
+  `SSP2-4.5`) és több pontos számra (`3.2.2`). „Nem használt kulcs”: leckénként egy összesítő sor; a heurisztika az
+  idézőjeles kulcsot (`lab('kulcs')`), az idézőjel nélküli objektumkulcsot (`{ Duisburg: … }`), a lecke helyi
+  `<script src>` fájljait (térkép- és adatfájlok) és a generált neveket is látja (`'hely ' + i`, `` `sor ${i}` ``,
+  `'n' + e`, `x + ' gomb'`, `p + ' mondat ' + r`, `/^kapcsolat \d+$/`). A `"dataset"` adat kimarad.
+- QA, 4. kör: kétszeres becslés („kb. kb.”, „mintegy kb.”) és „..” a vásznon és a panelen (a JS-ben összerakott szöveget
+  – `'kb. ' + L.val(k)` – csak ez látja); „SZÓ”, ha a lépés a `maxWords`-nél hosszabb (a build száma).
 
 - `--at 1.5`: a köztes kép nem várja meg a lecke `idle()`-jét (az a mozgás közbeni pillanat fotója); csak a nyugalmi
   (`settle`) és a visszalépés-kép vár rá.

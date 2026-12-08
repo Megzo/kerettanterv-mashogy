@@ -12,9 +12,9 @@ window.LESSON_CONTENT = {
  "steps": [
   {
    "title": "A Föld egy nap alatt",
-   "html": "<p data-src=\"27\">A Föld 4,54 milliárd éve keletkezett. Sűrítsük ezt az időt <span class=\"key\">egyetlen napba</span>: éjfélkor születik a Föld, a következő éjfél pedig a mai nap. Így 1 óra ≈ 189 millió év, 1 másodperc ≈ kb. 52 500 év. Húzd a mutatót vagy a csúszkát! Mi történt délben? És mikor jelenik meg az ember?</p>",
+   "html": "<p data-src=\"27\">A Föld 4,54 milliárd éve keletkezett. Sűrítsük ezt az időt <span class=\"key\">egyetlen napba</span>: éjfélkor születik a Föld, a következő éjfél pedig a mai nap. Így 1 óra ≈ 189 millió év, 1 másodperc pedig kb. 52 500 év. Húzd a mutatót vagy a csúszkát! Mi történt délben? És mikor jelenik meg az ember?</p>",
    "line": 26,
-   "words": 43
+   "words": 44
   },
   {
    "title": "Hova tennéd?",

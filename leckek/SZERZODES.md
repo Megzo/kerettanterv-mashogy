@@ -115,7 +115,11 @@ Formátum: `leckek/README.md` „A .md formátuma”. Röviden: `# Cím`, metaad
 - Minden **tényadat**, amitől az animáció függ (sűrűség, évszám, hőmérséklet), `### Adatok`
   alatt van, és a kód onnan olvassa. Panelszövegben `{kulcs}`-csal hivatkozz rá.
 - Kulcs: olvasható magyar kifejezés (`jég sűrűsége`), nem változik. Felirat ≤ 32 karakter,
-  kivéve, ha a spec mást ír.
+  kivéve, ha a spec mást ír (`"labels": {"cím": 60}`; `null` = 32).
+- Minden `.md`-kulcsot használjon a kód (vagy `{kulcs}`-ként a szöveg): a build figyelmeztet a nem használt kulcsra
+  (4. kör). Generált kulcsnévnél (`'hely ' + i`) a heurisztika általában felismeri; ha mégsem, `"unusedKeys": false`
+  vagy a kulcsok listája a spec-ben. Becsült adat `{kulcs}`-a elé ne írj „kb.”-t (build-hiba: „kb. kb.”); ponttal
+  végződő adat után a mondatzáró pont elmarad (a build intézi); `{dátum}-án` helyett fogalmazz át.
 - Panel: lépésenként **≤ 55 szó** (a `> megjegyzés:` is beleszámít), rövid mondatok, tegező, kérdező hang. Legyen benne egy
   `==kiemelés==` a lényegre. `> megjegyzés:` = tanári tipp / feladat / érdekesség.
 - Magyar írásmód: tizedesvessző (3,14), valódi mínusz (−), „magyar idézőjel”, nagygondolatjel (–),
@@ -430,8 +434,9 @@ határok” réteg.
   rajzolja a bélyeget és a forrássor évét. `python3 tools/build_lesson.py --stale` listázza a
   2 évnél régebbi „frissítendő” adatokat.
 - **Forrás a `.md`-ben:** minden adat mellé `<!-- forrás: <hivatkozás>, lekérdezve: ÉÉÉÉ-HH-NN,
-  licenc -->` ugyanabban vagy a következő sorban, vagy a szakasz elején egyszer `<!-- forrás
-  (az alábbiakra): … -->`; a build szól, ha hiányzik. A vásznon minden diagram és tematikus
+  licenc -->` ugyanabban vagy a következő sorban (az adatsor **után**, nem előtte), vagy a szakasz elején
+  egyszer `<!-- forrás (az alábbiakra): … -->` (csak ez vonatkozik az alatta álló adatokra); a build szól, ha
+  hiányzik, és ha egy forrás-megjegyzés az adatsor elé került (`leckek/README.md`). A vásznon minden diagram és tematikus
   térkép alatt forrássor („Forrás: <intézmény, adatkészlet>, <év>”, Bricolage 22 px, egy
   `forrás …` felirat-kulcsból).
 - **Nagy adat** a `shared/foldrajz/<id>.js` alatt (`tools/build_geodata.py`, fejlécben forrás,

@@ -237,7 +237,7 @@ A szilárd anyagok részecskéi rácsba rendeződnek. A rács fajtája attól f�
      a közönséges jég hexagonális, de a szomszédok elrendezése ugyanilyen tetraéderes. -->
 
 ## 7. Melegítsd meg, és kapcsold áramkörbe!
-A jég {jég olvadáspontja}-on, a só {só olvadáspontja}-on, a réz {réz olvadáspontja}-on olvad. A grafit nem olvad meg: {grafit szublimál} körül gázzá válik.
+A jég {jég olvadáspontja}-on, a só {só olvadáspontja}-on, a réz {réz olvadáspontja}-on olvad. A grafit nem olvad meg: {grafit szublimál}-on gázzá válik.
 
 ==Az vezeti az áramot, amiben töltött részecskék mozoghatnak==: a fémben és a grafitban elektronok, az olvadt sóban és a sóoldatban ionok.
 

@@ -30,7 +30,7 @@ window.LESSON_CONTENT = {
   },
   {
    "title": "Koronázás: 1000 vagy 1001?",
-   "html": "<p data-src=\"208\">István a pápától kért koronát, a német-római császár támogatásával. <span class=\"key\">Két dátum él</span>: 1000. december 25. és 1001. január 1.. Miért? Akkor sokan <b>karácsonytól</b> számolták az új évet: a karácsonyi koronázás így egy új év első napjára esett.</p><p data-src=\"210\">Kattints a forrásokra!</p>",
+   "html": "<p data-src=\"208\">István a pápától kért koronát, a német-római császár támogatásával. <span class=\"key\">Két dátum él</span>: 1000. december 25. és 1001. január 1. Miért? Akkor sokan <b>karácsonytól</b> számolták az új évet: a karácsonyi koronázás így egy új év első napjára esett.</p><p data-src=\"210\">Kattints a forrásokra!</p>",
    "line": 207,
    "words": 36
   },
@@ -60,7 +60,7 @@ window.LESSON_CONTENT = {
   },
   {
    "title": "Összefoglaló: fejedelemségből királyság",
-   "html": "<p data-src=\"431\">Géza és István alatt a törzsekből <span class=\"key\">keresztény királyság</span> lett: egyház, vármegyék, törvények, pénz. István halála: 1038. augusztus 15.. Fia, Imre korábban meghalt, ezért István nővére fiát, <b>Pétert</b> jelölte utódnak.</p><p data-src=\"433\">Kattints a tévhitekre!</p>",
+   "html": "<p data-src=\"431\">Géza és István alatt a törzsekből <span class=\"key\">keresztény királyság</span> lett: egyház, vármegyék, törvények, pénz. István halála: 1038. augusztus 15. Fia, Imre korábban meghalt, ezért István nővére fiát, <b>Pétert</b> jelölte utódnak.</p><p data-src=\"433\">Kattints a tévhitekre!</p>",
    "line": 430,
    "words": 30
   }

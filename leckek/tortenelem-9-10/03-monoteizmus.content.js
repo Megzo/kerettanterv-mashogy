@@ -42,7 +42,7 @@ window.LESSON_CONTENT = {
   },
   {
    "title": "Üldözés és türelem",
-   "html": "<p data-src=\"244\">A római vallás közügy volt: aki nem áldozott az isteneknek, gyanússá vált. Az üldözés <span class=\"key\">többnyire helyi volt; birodalmi szintű csak néhány hullámban</span> – 250, 257, 303. február 23.. Fordulatot Galerius türelmi rendelete (311. április 30.) és a milánói megállapodás (313) hozott.</p><p class=\"note\" data-src=\"248\">Kattints a kártyákra: ki rendelte el, és mit mondott?</p>",
+   "html": "<p data-src=\"244\">A római vallás közügy volt: aki nem áldozott az isteneknek, gyanússá vált. Az üldözés <span class=\"key\">többnyire helyi volt; birodalmi szintű csak néhány hullámban</span> – 250, 257, 303. február 23. Fordulatot Galerius türelmi rendelete (311. április 30.) és a milánói megállapodás (313) hozott.</p><p class=\"note\" data-src=\"248\">Kattints a kártyákra: ki rendelte el, és mit mondott?</p>",
    "line": 243,
    "words": 45
   },

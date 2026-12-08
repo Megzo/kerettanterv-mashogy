@@ -48,9 +48,9 @@ window.LESSON_CONTENT = {
   },
   {
    "title": "Melegítsd meg, és kapcsold áramkörbe!",
-   "html": "<p data-src=\"240\">A jég 0 °C-on, a só 801 °C-on, a réz 1085 °C-on olvad. A grafit nem olvad meg: kb. 3640 °C körül gázzá válik.</p><p data-src=\"242\"><span class=\"key\">Az vezeti az áramot, amiben töltött részecskék mozoghatnak</span>: a fémben és a grafitban elektronok, az olvadt sóban és a sóoldatban ionok.</p><p class=\"note\" data-src=\"244\">Kapcsold ki-be az áramkört!</p>",
+   "html": "<p data-src=\"240\">A jég 0 °C-on, a só 801 °C-on, a réz 1085 °C-on olvad. A grafit nem olvad meg: kb. 3640 °C-on gázzá válik.</p><p data-src=\"242\"><span class=\"key\">Az vezeti az áramot, amiben töltött részecskék mozoghatnak</span>: a fémben és a grafitban elektronok, az olvadt sóban és a sóoldatban ionok.</p><p class=\"note\" data-src=\"244\">Kapcsold ki-be az áramkört!</p>",
    "line": 239,
-   "words": 44
+   "words": 43
   },
   {
    "title": "Összefoglalás",

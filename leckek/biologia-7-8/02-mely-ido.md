@@ -24,7 +24,7 @@ tantárgy: Biológia · évfolyam: 7–8. · témakör: 3. Az élővilág fejlő
 <!-- A Föld kora: 4,54 ± 0,05 milliárd év (Dalrymple 2001, meteoritok és holdkőzetek radiometrikus kora; USGS „Age of the Earth”). A korszakok magyar neve és határa a hazai tankönyvek szerint: ősidő (archaikum, itt a hadeikummal együtt) 4,54–2,5 milliárd év, előidő (proterozoikum) 2,5 milliárd – 538,8 millió év, óidő (paleozoikum) 538,8–251,9 millió év, középidő (mezozoikum) 251,9–66 millió év, újidő (kainozoikum) 66 millió év – ma. A határok: ICS International Chronostratigraphic Chart, v2024/12 (stratigraphy.org). -->
 
 ## 1. A Föld egy nap alatt
-A Föld {Föld születése} keletkezett. Sűrítsük ezt az időt ==egyetlen napba==: éjfélkor születik a Föld, a következő éjfél pedig a mai nap. Így 1 óra ≈ {egy óra}, 1 másodperc ≈ {egy másodperc}. Húzd a mutatót vagy a csúszkát! Mi történt délben? És mikor jelenik meg az ember?
+A Föld {Föld születése} keletkezett. Sűrítsük ezt az időt ==egyetlen napba==: éjfélkor születik a Föld, a következő éjfél pedig a mai nap. Így 1 óra ≈ {egy óra}, 1 másodperc pedig {egy másodperc}. Húzd a mutatót vagy a csúszkát! Mi történt délben? És mikor jelenik meg az ember?
 
 ### Feliratok
 - kérdés 1: Ha a Föld története egy nap lenne…

@@ -4,6 +4,7 @@
     python3 tools/build_lesson.py leckek/fizika-7-8/01-suruseg.md
     python3 tools/build_lesson.py --all          # minden leckek/**/NN-*.md, amelynek van .html párja
     python3 tools/build_lesson.py --check …      # csak ellenőriz, nem ír
+    python3 tools/build_lesson.py --no-unused …  # a „nem használt kulcs” figyelmeztetés nélkül
     python3 tools/build_lesson.py --selftest     # a tools/tests/ próbafájljain teszteli a buildet
     python3 tools/build_lesson.py --stale [ÉV]   # a „frissítendő” adatok, amelyek éve < ÉV − 2 (alap: idei év)
 
@@ -20,10 +21,23 @@ A .md formátumát a leckek/README.md írja le. A lecke HTML-je egy
      "quotes": {"jv 1/1": {"syll": 12, "cut": 6}},  "quoteSets": {"jv": {"syll": 12, "cut": 6, "lines": 24}},
      "yVowel": ["Teleky"],                        # ezekben a szavakban az y magánhangzó (alap: nem)
      "rel": {"people": ["Gergely", "Éva"], "units": ["I", "II", "III", "IV", "V"]},   # a rel adattípushoz
-     "interpretive": true}                        # figyelmeztet, ha nincs „> értelmezés:” doboz és nyitott kérdés
+     "interpretive": true,                        # figyelmeztet, ha nincs „> értelmezés:” doboz és nyitott kérdés
+     "unusedKeys": false}                         # opcionális (4. kör): nincs „nem használt kulcs” figyelmeztetés
+                                                  # (vagy a kivételek listája: ["kulcs", …])
 A build hibával (1-es kilépési kód, sorszámmal) áll le, ha hiányzó vagy fölösleges kulcs van,
 egy felirat túl hosszú, egy szám nem értelmezhető / rossz a mértékegysége / tartományon kívül esik.
-Figyelmeztet, ha egy lépés panelszövege a korlátnál (alap: 55 szó) hosszabb.
+Figyelmeztet, ha egy lépés panelszövege a korlátnál (alap: 55 szó) hosszabb – minden blokk beleszámít, a „> megjegyzés”
+és a „> értelmezés” doboz is (a {kulcs} 1 szó, a `képlet` 1 szó; a QA a content.steps[].words-öt használja, ugyanezt).
+4. kör:
+  · „kb. {x}”, „mintegy {x}”, „≈ {x}”, „{x} körül” (körülbelül, nagyjából, hozzávetőleg, megközelítőleg, durván, cca., ~),
+    ha az x becslés (a lecke „kb. …”-ként írja ki) → HIBA („kb. kb.”) – a panelen, a lépéscímben és a feliratban is.
+  · „{x}.”, ha az x értéke ponttal végződik („1992. szeptember 25.”) → a mondatzáró pont elmarad (nem lesz „25..”;
+    a „...” és a „…” érintetlen; „info:” sor). „{x}-án” ilyen értéknél → figyelmeztetés („25.-én” lenne).
+  · tizedespont-figyelmeztetés (felirat; matematikában a panel is): nem jelez DOI-ra, webcímre, verziószámra (v1.2,
+    TREMOD 6.61c), licencre (CC BY 4.0, CC BY-SA 4.0), forgatókönyvre (RCP4.5, SSP2-4.5), több pontos számra (3.2.2).
+  · nem használt kulcs: a .md felirat-/adatkulcsa nem szerepel a lecke kódjában (lásd key_in_code) és {hivatkozásként}
+    sem → egy összesítő figyelmeztetés leckénként (kikapcsolás: "unusedKeys": false, ill. --no-unused).
+  · "sources": az adatsor ELÉ tett forrás-megjegyzés sorát nevezi meg (eddig csak a szakasz utolsó adatánál jelzett).
 
 Adattípusok (a spec "data" bejegyzésének "type" mezője; alap: "number"):
   number  „0,92 g/cm³” → {"v": 0.92, "u": "g/cm³", "d": 2}
@@ -2161,15 +2175,90 @@ def plain_title(title, line, P, ctx):
     return t
 
 
+# 4. kör: a „tizedespont?” figyelmeztetés nem vonatkozik az alábbiakra (ezekben a pont nem tizedesjel)
+DEC_SAFE = re.compile("|".join([
+    r"(?:https?://|www\.)\S+",                                          # webcím
+    r"(?:\bdoi:\s*|\bdoi\.org/)?\b10\.\d{4,9}/\S+",                      # DOI: 10.1016/j.biocon.2014.07.004
+    r"\bCC0\s+\d+(?:\.\d+)+",                                           # CC0 1.0
+    r"\bCC[ -]BY(?:-(?:SA|NC|ND))*(?:\s+|-)\d+(?:\.\d+)+",              # CC BY 4.0, CC BY-SA 4.0, CC-BY-4.0
+    r"\b(?:ODbL|ODC-By|OGL(?:-[A-Z]+)?|L?GPL|Apache|MPL|EUPL)[ -]?v?\d+(?:\.\d+)+",   # egyéb licencek
+    r"\b[A-Z]{2,}[A-Z0-9]*(?:-\d+)?\.\d+",                              # forgatókönyv, modellnév: RCP4.5, SSP2-4.5
+    r"\b[A-Z][A-Za-z]*[A-Z][A-Za-z]*\s+v?\d+(?:\.\d+)+[a-z]?\b",        # NAGYBETŰS név + verzió: TREMOD 6.61c
+    r"\bv(?:er(?:zió)?\.?\s?)?\d+(?:\.\d+)+[a-z]?\b",                   # verzió: v1.2, verzió 2.0
+    r"\b\d+(?:\.\d+){2,}\b",                                            # több pont: 3.2.2 (fejezet), 2026.12.07, IP-cím
+]))
+DEC_RX = re.compile(r"\d\.\d")
+
+
+class DecimalPoint:
+    """re-szerű kereső: tizedespont (3.14), de nem DOI-ban, webcímben, verziószámban, licencnévben (CC BY 4.0),
+    forgatókönyvnévben (RCP4.5, SSP2-4.5). A qa_lesson.py is ezt használja (a vászonfeliratokra)."""
+
+    @staticmethod
+    def search(s):
+        safe = [m.span() for m in DEC_SAFE.finditer(s)]
+        for m in DEC_RX.finditer(s):
+            if not any(a <= m.start() and m.end() <= b for a, b in safe):
+                return m
+        return None
+
+
+DECIMAL_POINT = DecimalPoint()
+
 MATH_WARN = [
     (re.compile(r"\d\s*[*×]\s*\d|\d\s+x\s+\d"), "szorzásjelnek ·-ot írj (3 · 4), vagy tedd a képletet ` ` közé."),
     (re.compile(r"÷"), "osztásjelnek :-ot írj (12 : 3)."),
     (re.compile(r"(?:^|[\s(])-(?=\s*\d)|\s-\s"), "kötőjel helyett valódi mínuszjelet (−) írj, vagy tedd a képletet ` ` közé."),
-    (re.compile(r"\d\.\d"), "tizedespont? A magyar írásmód tizedesvessző (3,14)."),
+    (DECIMAL_POINT, "tizedespont? A magyar írásmód tizedesvessző (3,14)."),
     (re.compile(r"\d'"), "szögpercnek ′ jelet írj (30′), ne aposztrófot."),
     (re.compile(r"\(\s*[−\-]?\d+(?:,\d+)?\s*,\s+[−\-]?\d"), "pont koordinátáit pontosvesszővel válaszd el: P(3; −2)."),
     (re.compile(r"(?<![\w^])(?:mm|cm|dm|m|km)\^?[23]\b"), "mértékegység kitevővel: m², cm³ (nem m2, cm^2)."),
 ]
+
+
+# 4. kör: „kb. {x}”, ha az x maga is becslés (s = „kb. …”) → a panelen „kb. kb. …” lenne
+EST_WORD = re.compile(r"(?:^|(?<=[\s(„»\"'–—]))(kb\.?|cca\.?|ca\.|~|≈|mintegy|körülbelül|nagyjából|hozzávetőleg(?:esen)?|"
+                      r"megközelítőleg|durván|nagyságrendileg)$", re.I)
+MARK_END = re.compile(r"(?:\*\*|\*|==|\s)+$")
+MARK_START = re.compile(r"^(?:\*\*|\*|==|\s)+")
+REF_RE = re.compile(r"(?<!\\)\{([^{};]*)\}")
+
+
+def check_est_refs(text, line, P, data, where=""):
+    """„kb. {x}” / „mintegy {x}” / „{x} körül”, ha az x adat becslés („kb. …”, „~ …”, „… (becslés)”): a build „kb.”-vel
+    írja ki, így a szövegben „kb. kb. …” / „mintegy kb. …” / „kb. … körül” lenne → HIBA (a szót töröld a {x} mellől)."""
+    for m in REF_RE.finditer(text):
+        k = m.group(1).strip()
+        d = data.get(k)
+        if not isinstance(d, dict) or not d.get("est"):
+            continue
+        w = EST_WORD.search(MARK_END.sub("", text[:m.start()]))
+        after = MARK_START.sub("", text[m.end():])
+        if w:
+            P.err(line, f"{where}„{w.group(1)} {{{k}}}”: a(z) „{k}” adat becslés, a lecke eleve „kb.”-vel írja ki "
+                        f"(„{d.get('s', '')}”) – a szövegben „{w.group(1)} kb. …” lenne. Töröld a „{w.group(1)}” szót a {{{k}}} elől "
+                        "(az adat „kb.” / „(becslés)” jelzője elég; ha nem becslés, azt az ### Adatok sorában javítsd).")
+        elif re.match(r"körül\b", after):
+            P.err(line, f"{where}„{{{k}}} körül”: a(z) „{k}” adat becslés, a lecke eleve „kb.”-vel írja ki "
+                        f"(„{d.get('s', '')}”) – a szövegben „kb. … körül” lenne. Töröld a „körül” szót.")
+
+
+def swallow_dots(s, vals, line, P):
+    """„{dátum}.” – ha az érték ponttal végződik („1992. szeptember 25.”), a mondatzáró pont elmarad (nem lesz „25..”):
+    a magyar helyesírás szerint a mondat végén a sorszám/rövidítés pontja egyben a mondat pontja is. A „...” (három pont)
+    és a „…” érintetlen. Ha a toldalék kötőjellel jön („{dátum}-án” → „25.-án”), figyelmeztet."""
+    def f(m):
+        k = m.group(1).strip()
+        v = vals.get(k)
+        if not (isinstance(v, str) and v.endswith(".") and not v.endswith("..")):
+            return m.group(0)
+        if m.group(3) == "-":
+            P.warn(line, f"„{{{k}}}-…”: az érték ponttal végződik („…{v[-12:]}”), utána a toldalék kötőjellel „.-” lenne "
+                         f"(helyesen: 25-én, 1848-ban – a pont elmarad). Fogalmazd át, pl. „{{{k}}} napján”, vagy írd ki a dátumot.")
+            return m.group(0)
+        P.info(line, f"„{{{k}}}.”: az érték ponttal végződik („…{v[-12:]}”) – a mondatzáró pontot elhagytam (nem lesz „..”).")
+        return m.group(1).join(("{", "}")) + m.group(2)
+    return re.sub(r"(?<!\\)\{([^{};]*)\}((?:\*\*|\*|==)*)(\.(?!\.)|-)", f, s)
 
 
 def inline(text, line, P, data_fmt, ctx=None, fx=False):
@@ -2180,6 +2269,7 @@ def inline(text, line, P, data_fmt, ctx=None, fx=False):
     data_html = ctx.get("html", {})
     keys = list(data_fmt)
     s = text.replace("\\{", "\x01").replace("\\}", "\x02")
+    s = swallow_dots(s, data_fmt, line, P)
 
     def sub_ph(m):
         k = m.group(1).strip()
@@ -2210,6 +2300,8 @@ def inline(text, line, P, data_fmt, ctx=None, fx=False):
             for rx, msg in MATH_WARN:
                 if rx.search(re.sub(r"(?<!\\)`(?:\\`|[^`])*`", " ", s)):
                     P.warn(line, msg)
+        elif DECIMAL_POINT.search(re.sub(r"(?<!\\)`(?:\\`|[^`])*`", " ", s)):     # 4. kör: minden leckében (a szűrővel)
+            P.warn(line, "tizedespont? A magyar írásmód tizedesvessző (3,14).")
         s = re.sub(r"(?<!\\)`((?:\\`|[^`])*)`", lambda m: sub_mx(m.group(1)), s)
         if chem:
             s = s.replace("<=>", "⇌").replace("->", "→")
@@ -2290,6 +2382,9 @@ def read_spec(html_path, P):
     rv = spec.get("review", [])
     if not isinstance(rv, list):
         P.err(0, f"{html_path.name}: a \"review\" lista legyen, pl. [\"elsősegély\"]."); rv = []
+    uk = spec.get("unusedKeys", True)          # 4. kör: false → nincs „nem használt kulcs” figyelmeztetés; lista → ezekre nincs
+    if not (isinstance(uk, bool) or isinstance(uk, list) and all(isinstance(x, str) for x in uk)):
+        P.err(0, f"{html_path.name}: az \"unusedKeys\" true/false vagy kulcsok listája legyen."); uk = True
     hu = {}
     for key, kind in (("quotes", dict), ("quoteSets", dict), ("yVowel", list), ("rel", dict)):
         v = spec.get(key, kind())
@@ -2300,7 +2395,8 @@ def read_spec(html_path, P):
         hu[key] = v
     return {"steps": spec.get("steps"), "labels": labels, "data": data, "maxWords": mw,
             "math": bool(spec.get("math")), "chem": bool(spec.get("chem")),
-            "sources": bool(spec.get("sources")), "review": rv, "interpretive": bool(spec.get("interpretive")), **hu}
+            "sources": bool(spec.get("sources")), "review": rv, "interpretive": bool(spec.get("interpretive")),
+            "unusedKeys": uk, **hu}
 
 
 def parse_md(path, P):
@@ -2427,11 +2523,55 @@ def md_comments(path):
 
 def check_sources(md_path, doc, P):
     """"sources": true – minden adat mellett <!-- forrás: … --> (utána, ugyanabban a sorban, vagy blokkszinten
-    <!-- forrás (az alábbiakra): … --> a szakasz elején)."""
-    raw = md_path.read_text(encoding="utf-8").split("\n")
-    com = md_comments(md_path)
-    src_at = {ln for ln, t in com if re.match(r"\s*forrás\b", t, re.I)}
-    block_at = {ln for ln, t in com if re.match(r"\s*forrás\s*\(az alábbiakra\)", t, re.I)}
+    <!-- forrás (az alábbiakra): … --> a szakasz elején).
+    4. kör: az adatsor ELÉ tett (nem „az alábbiakra”) forrás-megjegyzést a build nem az alatta álló adathoz számítja: a
+    „kitalált” sorrendben (megjegyzés, adat, megjegyzés, adat …) minden megjegyzés az előző adathoz kerülne, és csak a
+    szakasz utolsó adatánál jelezne. Most a rossz helyen álló megjegyzés sorát nevezi meg."""
+    text = md_path.read_text(encoding="utf-8")
+    raw = text.split("\n")
+    com = [(text.count("\n", 0, m.start()) + 1, text.count("\n", 0, m.end()) + 1, m.group(1))
+           for m in re.finditer(r"<!--(.*?)-->", text, re.S)]
+    src_at = {a for a, _, t in com if re.match(r"\s*forrás\b", t, re.I)}     # (a blokk-megjegyzés is: az előző adathoz is számít)
+    src = [(a, b) for a, b, t in com if a in src_at and not re.match(r"\s*forrás\s*\(az alábbiakra\)", t, re.I)]
+    block_at = {a for a, _, t in com if re.match(r"\s*forrás\s*\(az alábbiakra\)", t, re.I)}
+    data_at = {n: k for k, (kind, v, n) in doc["items"].items() if kind == "data"}
+    in_com = {}
+    for a, b, _ in com:
+        for x in range(a, b + 1):
+            in_com.setdefault(x, a)
+
+    def prev_nb(n):          # az n. sor előtti utolsó nem üres sor száma (0, ha nincs)
+        n -= 1
+        while n >= 1 and not raw[n - 1].strip():
+            n -= 1
+        return n
+
+    def next_nb(n):
+        n += 1
+        while n <= len(raw) and not raw[n - 1].strip():
+            n += 1
+        return n if n <= len(raw) else 0
+
+    def block_above(n):                          # blokkszintű megjegyzés a szakasz elején (az n. sor fölött, a ### alatt)
+        j = n - 1
+        while j >= 1 and not raw[j - 1].lstrip().startswith("#"):
+            if j in block_at:
+                return True
+            j -= 1
+        return False
+
+    for a, b in src:
+        if a in data_at or b in data_at:         # az adatsorban áll (ugyanabban a sorban)
+            continue
+        p = prev_nb(a)
+        if p in data_at:                         # az előző adat UTÁN – rendben
+            continue
+        nx = next_nb(b)
+        if nx in data_at and nx not in src_at and not block_above(nx):   # (ha az adatnak saját forrása van, ez csak jegyzet)
+            P.warn(a, f"a forrás-megjegyzés a(z) „{data_at[nx]}” adatsor ({nx}. sor) ELŐTT áll – a build az adatsor UTÁN "
+                      "(vagy vele egy sorban) álló megjegyzést számítja az adathoz, így ez egyik adathoz sem tartozik, és a szakasz "
+                      "további megjegyzései egy adattal feljebb csúsznak. Tedd az adatsor mögé, vagy a szakasz elejére "
+                      "„<!-- forrás (az alábbiakra): … -->” alakban.")
     for k, (kind, v, n) in doc["items"].items():
         if kind != "data":
             continue
@@ -2441,17 +2581,111 @@ def check_sources(md_path, doc, P):
             j += 1
         if not ok and j < len(raw) and (j + 1) in src_at and raw[j].lstrip().startswith("<!--"):
             ok = True
-        j = n - 1                                 # blokkszintű megjegyzés a szakasz elején
-        while not ok and j >= 1 and not raw[j - 1].lstrip().startswith("#"):
-            if j in block_at:
-                ok = True
-            j -= 1
+        if not ok and block_above(n):
+            ok = True
         if not ok:
+            hint = ""
+            p = prev_nb(n)
+            if p in in_com and in_com[p] in src_at:
+                hint = (f" (A fölötte álló forrás-megjegyzés – {in_com[p]}. sor – az előző adatsorhoz számít: ha ehhez az adathoz "
+                        "írtad, tedd az adatsor mögé.)")
             P.warn(n, f"„{k}”: hiányzik a forrás – írd utána: <!-- forrás: <hivatkozás>, lekérdezve: ÉÉÉÉ-HH-NN -->"
-                      " (közismert adatnál: <!-- forrás: közismert -->).")
+                      " (közismert adatnál: <!-- forrás: közismert -->)." + hint)
 
 
-def build(md_path, check_only=False, out_dir=None):
+UNUSED_SHOW = 12
+
+
+class CodeIndex:
+    """A lecke kódjának idézőjeles stringjei (halmazként – gyors kereséshez). Az idézőjelek párosítása nem kell: a kód
+    minden két azonos idézőjel közti darabja jelölt (a „kívül” eső darabok is – azok ártalmatlan szemetek)."""
+
+    def __init__(self, h):
+        self.lits, self.plus_after, self.plus_before, self.tpl_pre, self.tpl_suf = set(), set(), set(), set(), set()
+        for q in ("'", '"', "`"):
+            segs = h.split(q)
+            self.lits.update(segs)
+            for a in range(1, len(segs) - 1):
+                if re.match(r"\s*\+", segs[a + 1]):
+                    self.plus_after.add(segs[a])            # 'n' + i
+                if re.search(r"\+\s*$", segs[a - 1]):
+                    self.plus_before.add(segs[a])           # x + '3 gomb'
+            if q == "`":
+                for g in segs:
+                    if "${" in g:
+                        fr = re.split(r"\$\{[^{}]*\}", g)
+                        self.tpl_pre.add(fr[0]); self.tpl_suf.add(fr[-1]); self.lits.update(fr[1:-1])
+        self.rx_pre = set(re.findall(r"/\^([^/$\\(\[]+)", h))                      # /^kapcsolat \d+$/
+        self.obj = set(re.findall(r"(?<![\w'\"`.$])([^\W\d][\w$]*)\s*:(?!:)", h))  # { Duisburg: [...] }
+
+    def merge(self, other):
+        for f in ("lits", "plus_after", "plus_before", "tpl_pre", "tpl_suf", "rx_pre", "obj"):
+            getattr(self, f).update(getattr(other, f))
+        return self
+
+
+_SCRIPT_INDEX = {}       # a helyi <script src> fájlok indexe (a térkép- és adatfájlokat sok lecke tölti be)
+
+
+SEPS = " -_."
+
+
+def key_in_code(k, C):
+    r"""Szerepel-e a k kulcs a lecke kódjában (C: CodeIndex a HTML-ből a lesson-spec nélkül + a helyi <script src> fájlokból)?
+    Heurisztika: idézőjeles string ('k', "k", `k`); idézőjel nélküli objektumkulcs (k: …); generált név – 'hely ' + i,
+    `hely ${i}`, 'n' + i (ha a maradék szám), x + ' gomb', x + '3 gomb', p + ' mondat ' + r, /^kapcsolat \d+$/: ha a kulcs egy
+    szeparátornál (szóköz, -, _, .) kettévágva valamelyik fele idézőjeles string a kódban, használtnak számít (inkább hallgat,
+    mint hogy tévesen riasszon)."""
+    L = C.lits
+    if k in L or k in C.obj:
+        return True
+    for i in range(1, len(k)):
+        a, b = k[:i], k[i:]
+        if a[-1] in SEPS and (a in L or a.rstrip(SEPS) in L or a in C.tpl_pre or a in C.rx_pre) or \
+                b.isdigit() and (a in C.plus_after or a in C.tpl_pre or a in C.rx_pre):
+            return True
+        if b[0] in SEPS and (b in L or b.lstrip(SEPS) in L or b in C.tpl_suf) or b in C.plus_before or \
+                a.isdigit() and (b in L or b in C.tpl_suf):
+            return True
+    return any(m.group(0) in L for m in re.finditer(r"(?<=\S) \S+ (?=\S)", k))      # középső darab: p + ' mondat ' + r
+
+
+def unused_keys(md_path, doc, spec, P):
+    """4. kör: a .md felirat- és adatkulcsai közül melyik nem szerepel a lecke HTML-jében (és a panelszöveg {kulcs}
+    hivatkozásai közt sem)? Egy összesítő figyelmeztetés leckénként. Kikapcsolás: "unusedKeys": false a lesson-spec-ben (vagy
+    a kivételek listája: "unusedKeys": ["kulcs", …]), ill. a parancssorban --no-unused. Csak lecke-kódnál fut (Lesson.create);
+    a "dataset" típusú adat (a forrássor neve) kimarad."""
+    if spec["unusedKeys"] is False:
+        return
+    html_path = md_path.with_suffix(".html")
+    h = html_path.read_text(encoding="utf-8")
+    if "Lesson.create" not in h:
+        return
+    h = re.sub(r'<script[^>]*id="lesson-spec"[^>]*>.*?</script>', "", h, flags=re.S)
+    C = CodeIndex(h)
+    for src in re.findall(r'<script[^>]*\bsrc="([^"]+)"', h):       # a lecke helyi szkriptjei (térkép-, adatfájlok, modulok)
+        f = (html_path.parent / src).resolve()
+        if f.suffix == ".js" and not f.name.endswith(".content.js") and f.name != "lesson.js" and f.is_relative_to(ROOT) and f.exists():
+            if f not in _SCRIPT_INDEX:
+                _SCRIPT_INDEX[f] = CodeIndex(f.read_text(encoding="utf-8"))
+            C.merge(_SCRIPT_INDEX[f])
+    texts = [doc["title"] or ""] + [s_["title"] for s_ in doc["steps"]] + [t for s_ in doc["steps"] for _, _, t in s_["blocks"]]
+    texts += [v for kind, v, _ in doc["items"].values() if kind == "labels"]
+    refs = {m.group(1).strip() for t in texts for m in REF_RE.finditer(t)}
+    skip = set(spec["unusedKeys"]) if isinstance(spec["unusedKeys"], list) else set()
+    out = []
+    for k, (kind, v, n) in doc["items"].items():
+        if kind == "labels" and k in spec["labels"] or kind == "data" and k in spec["data"] and spec["data"][k].get("type") != "dataset":
+            if k not in refs and k not in skip and not key_in_code(k, C):
+                out.append((n, k))
+    if out:
+        lst = ", ".join(f"„{k}” ({n}. sor)" for n, k in out[:UNUSED_SHOW]) + (f" … és még {len(out) - UNUSED_SHOW}" if len(out) > UNUSED_SHOW else "")
+        P.warn(0, f"{len(out)} kulcs nem szerepel a lecke kódjában (és {{hivatkozásként}} a szövegben sem): {lst} – ha a lecke "
+                  "nem használja, a tanár hiába javítja: töröld a .md-ből és a lesson-spec-ből. Ha a kód generált névvel hivatkozik rá "
+                  "(pl. 'sor ' + i), ez téves riasztás: \"unusedKeys\": false (vagy a kulcsok listája) a lesson-spec-ben, ill. --no-unused.")
+
+
+def build(md_path, check_only=False, out_dir=None, unused=True):
     md_path = md_path.resolve()
     P = Problems(md_path)
     spec = read_spec(md_path.with_suffix(".html"), P)
@@ -2508,7 +2742,8 @@ def build(md_path, check_only=False, out_dir=None):
                 return m.group(0)
             P.err(n, f"{{{m.group(1)}}}: nincs ilyen adat.")
             return m.group(0)
-        text = re.sub(r"\{([^{}]*)\}", lab_ref, v.replace("\\{", "\x01").replace("\\}", "\x02"))
+        check_est_refs(v, n, P, data, f"„{k}”: ")
+        text = re.sub(r"\{([^{}]*)\}", lab_ref, swallow_dots(v.replace("\\{", "\x01").replace("\\}", "\x02"), data_fmt, n, P))
         text = text.replace("\x01", "{").replace("\x02", "}")
         mp = Mx(frac=spec["math"], chem=spec["chem"])
         tree = mp.text(text)
@@ -2533,7 +2768,7 @@ def build(md_path, check_only=False, out_dir=None):
         ln = vis_len(tree) if not (spec["chem"] and text != v) else len(text)
         if ln > mx:
             P.err(n, f"„{k}”: a felirat {ln} karakter, legfeljebb {mx} lehet (a vásznon nem férne el).")
-        if re.search(r"\d\.\d", text):
+        if DECIMAL_POINT.search(text):
             P.warn(n, f"„{k}”: tizedespont? A magyar írásmód tizedesvessző (3,14).")
         labels[k] = text
     for k in quotes:
@@ -2555,6 +2790,8 @@ def build(md_path, check_only=False, out_dir=None):
             P.err(0, f"hiányzó adat: „- {k}: {hint.strip()}” (### Adatok alá)")
     if spec["sources"]:
         check_sources(md_path, doc, P)
+    if unused:
+        unused_keys(md_path, doc, spec, P)
     if spec["review"] and not any(re.match(r"\s*Szakmai ellenőrzés\s*:", t) for _, t in md_comments(md_path)):
         P.warn(0, f"a lecke szakmai lektorálást kér ({', '.join(spec['review'])}): hiányzik a "
                   "<!-- Szakmai ellenőrzés: <szerep>, <dátum>, <ajánlás verziója> --> blokk (név nélkül).")
@@ -2569,7 +2806,9 @@ def build(md_path, check_only=False, out_dir=None):
     steps = []
     for s in doc["steps"]:
         parts, words, ul = [], 0, []
+        check_est_refs(s["title"], s["line"], P, data)
         for kind, n, t in s["blocks"]:
+            check_est_refs(t, n, P, data)
             words += count_words(t, ctx, kind == "fx")
             h = inline(t, n, P, data_fmt, ctx, fx=kind == "fx")
             if kind == "li":
@@ -2586,8 +2825,10 @@ def build(md_path, check_only=False, out_dir=None):
             parts.append("<ul>" + "".join(ul) + "</ul>")
         if not parts:
             P.warn(s["line"], f"a(z) „{s['title']}” lépésnek nincs panelszövege.")
-        if words > spec["maxWords"]:
-            P.warn(s["line"], f"a(z) „{s['title']}” lépés panelszövege {words} szó (ajánlott ≤ {spec['maxWords']}).")
+        if words > spec["maxWords"]:          # minden blokk számít: bekezdés, felsorolás, képlet, > megjegyzés, > értelmezés
+            box = sum(count_words(t, ctx) for kind, _, t in s["blocks"] if kind in ("note", "interp"))
+            P.warn(s["line"], f"a(z) „{s['title']}” lépés panelszövege {words} szó (ajánlott ≤ {spec['maxWords']})" +
+                   (f"; ebből {box} szó a „> megjegyzés” / „> értelmezés” dobozban – az is beleszámít" if box else "") + ".")
         steps.append({"title": inline(s["title"], s["line"], P, data_fmt, ctx), "html": "".join(parts), "line": s["line"], "words": words})
 
     if spec["interpretive"] and not any(kind == "interp" for s in doc["steps"] for kind, _, _ in s["blocks"]) and not any(
@@ -2647,7 +2888,8 @@ def selftest():
     magyar-adatok.md / magyar-hibak.md (idézet, verssor, metrum, rím, szóelem, ejtés, kapcsolat, értelmezés),
     kor3-adatok.md / kor3-hibak.md (3. javítókör: szóelem írott alakkal, rímkivétel, terület ezer ha / ezer km²),
     kem-adatok.md / kem-hibak.md (kémia 9–10.: ⇌, állapotjel, kristályvíz, egység-álnév, Na^+(aq), [H3O^+] a képletben),
-    karb1-adatok.md / karb1-hibak.md (karbantartás 1: törtes együttható, gyökpont, „)_” szövegben, egy névtér)."""
+    karb1-adatok.md / karb1-hibak.md (karbantartás 1: törtes együttható, gyökpont, „)_” szövegben, egy névtér),
+    kor4-adatok.md / kor4-hibak.md (4. kör: „kb. kb.”, „{dátum}.”, tizedespont-szűrő, nem használt kulcs, forrás helye, szókorlát)."""
     T = ROOT / "tools" / "tests"
     fails = []
 
@@ -3033,6 +3275,60 @@ def selftest():
         if len(P.errors) != len(want):
             fails.append(f"karb1-hibak: {len(P.errors)} hiba, várt: {len(want)}:\n    " + "\n    ".join(P.errors))
 
+        # ── 4. kör: „kb. kb.”, „..”, tizedespont-szűrő, nem használt kulcs, forrás-megjegyzés helye, szókorlát ──
+        P = build(T / "kor4-adatok.md", out_dir=tmp)
+        for m in P.errors + P.warnings:
+            fails.append("kor4-adatok váratlan: " + m)
+        C = getattr(P, "content", {})
+        hs = H.unescape("".join(s_["html"] for s_ in C.get("steps", [])))
+        d25 = "1992. szeptember 25."
+        check("„{dátum}.” → egy pont", (hs.count(d25 + " adták"), hs.count(d25 + ".."), "Megnyitás: " + d25 + " Kiemelve" in hs,
+                                         "<b>" + d25 + "</b> Csak" in hs), (1, 1, True, True))      # a „..” a „...” része (2. bekezdés)
+        check("„{hónap}.” (nem ponttal végződik) → marad a pont", "Csak a hónap: 1992. szeptember.</p>" in hs, True)
+        check("„{dátum}...” és „{dátum}…” érintetlen", (d25 + "... és" in hs, d25 + "…</p>" in hs), (True, True))
+        check("„{dátum}.” a feliratban", C.get("labels", {}).get("dátum felirat"), "Megnyitás: " + d25)
+        check("becslés {hivatkozás} jelző nélkül: rendben", "Itt kb." + NB + "25" + NB + "ezer" + NB + "fő él" in hs, True)
+        for src, want in [("10.1016/j.biocon.2014.07.004", None), ("doi:10.6069/H5MW2F2Q", None), ("TREMOD 6.61c", None),
+                          ("CC BY 4.0", None), ("CC BY-SA 4.0", None), ("RCP4.5", None), ("SSP2-4.5", None), ("v1.2", None),
+                          ("https://example.org/v1.2/a", None), ("3.2.2. pont", None), ("3.14 m", "3.1"), ("pH 7.4", "7.4"),
+                          ("CO2 3.5 t", "3.5"), ("RCP4.5 és 2.5 m", "2.5")]:
+            m_ = DECIMAL_POINT.search(src)
+            check(f"tizedespont „{src}”", m_ and m_.group(0), want)
+        Pd = Problems(T / "panel")
+        inline("A hossz 3.14 m.", 1, Pd, {}, {})
+        inline("Forrás: doi:10.1016/j.biocon.2014.07.004, CC BY-SA 4.0, RCP4.5, TREMOD 6.61c, `x = 3.5`.", 2, Pd, {}, {})
+        check("tizedespont a panelen (nem matematikalecke)", Pd.warnings, ["panel:1: figyelem: tizedespont? A magyar írásmód tizedesvessző (3,14)."])
+        P = build(T / "kor4-hibak.md", check_only=True)
+        want = ["„becslés felirat”: „≈ {lakosság}”: a(z) „lakosság” adat becslés", "„kb. {lakosság}”: a(z) „lakosság” adat becslés",
+                "„mintegy {lakosság}”:", "„{piramis} körül”: a(z) „piramis” adat becslés"]
+        for w in want:
+            if not any(w in e for e in P.errors):
+                fails.append(f"kor4-hibak: hiányzó várt hiba: „{w}”")
+        if len(P.errors) != len(want):
+            fails.append(f"kor4-hibak: {len(P.errors)} hiba, várt: {len(want)}:\n    " + "\n    ".join(P.errors))
+        wantw = ["kor4-hibak.md:9: figyelem: „tizedes felirat”: tizedespont?", "kor4-hibak.md:29: figyelem: tizedespont?",
+                 "kor4-hibak.md:27: figyelem: „{átadás}-…”: az érték ponttal végződik",
+                 "kor4-hibak.md:20: figyelem: a forrás-megjegyzés a(z) „sziget kenyér” adatsor (21. sor) ELŐTT áll",
+                 "kor4-hibak.md:23: figyelem: „sziget pénz”: hiányzik a forrás", "a fölötte álló forrás-megjegyzés – 22. sor",
+                 "figyelem: 2 kulcs nem szerepel a lecke kódjában (és {hivatkozásként} a szövegben sem): „halott felirat” (11. sor), "
+                 "„halott adat” (24. sor)", "panelszövege 62 szó (ajánlott ≤ 55); ebből 12 szó a „> megjegyzés”"]
+        for w in wantw:
+            if not any(w.lower() in x.lower() for x in P.warnings):
+                fails.append(f"kor4-hibak: hiányzó figyelmeztetés: „{w}”")
+        if len(P.warnings) != len(wantw) - 1:            # a „sziget pénz” két részlete egy üzenet
+            fails.append(f"kor4-hibak: {len(P.warnings)} figyelmeztetés, várt: {len(wantw) - 1}:\n    " + "\n    ".join(P.warnings))
+        if any(":10:" in x or ":31:" in x and "tizedes" in x for x in P.warnings):
+            fails.append("kor4-hibak: téves tizedespont-riasztás (RCP4.5, CC BY 4.0, DOI, TREMOD 6.61c)")
+        P = build(T / "kor4-hibak.md", check_only=True, unused=False)
+        check("--no-unused", [x for x in P.warnings if "nem szerepel a lecke kódjában" in x], [])
+        check("generált kulcsnevek: használtnak számítanak", [
+            key_in_code(k, CodeIndex(h_)) for k, h_ in [
+                ("hely 3", "lab('hely ' + i)"), ("n12", "lab('n' + e)"), ("Bécs", "const C = { Bécs: [1, 2] }"),
+                ("á3 gomb", "lab(v + '3 gomb')"), ("ég mondat 2", "lab(p + ' mondat ' + r)"), ("sor 5", "lab(`sor ${i}`)"),
+                ("kapcsolat 7", "/^kapcsolat \\d+$/.test(k)"), ("modell bélyeg", "lab(x + ' bélyeg')"),
+                ("légzsák", "lab('öv'); // légzsák"), ("n12", "lab('n')"), ("hely 3", "lab('helyek')")]],
+              [True] * 8 + [False] * 3)
+
     # ── a # cím más tárgyban: Unicode, ahol lehet; a többi változatlan ──
     Pt = Problems(T / "cím")
     for src, want in [("Miért úszik a jég? – a sűrűség", "Miért úszik a jég? – a sűrűség"),
@@ -3073,7 +3369,7 @@ def main(argv):
     for f in files:
         if not f.exists():
             print(f"{f}: nincs ilyen fájl"); bad += 1; continue
-        P = build(f, check)
+        P = build(f, check, unused="--no-unused" not in argv)
         for m in P.infos + P.warnings + P.errors:
             print(m)
         if P.errors:
