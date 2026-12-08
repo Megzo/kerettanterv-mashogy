@@ -1,0 +1,1453 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hogyan rajzol a gép tökéletes ívet négy pontból? — Digitális kultúra</title>
+<link rel="stylesheet" href="../../shared/lesson.css">
+<style>
+  .lp-text b { color: var(--ink); }
+  .lp-text p { transition: filter .6s, opacity .6s; }
+  canvas { touch-action: none; }
+</style>
+<!-- A lecke által várt tartalomkulcsok. A tools/build_lesson.py ez alapján ellenőrzi a .md-t. -->
+<script type="application/json" id="lesson-spec">
+{
+ "steps": 9,
+ "maxWords": 50,
+ "sources": true,
+ "labels": {
+  "tippelj felirat": null,
+  "kísérlet felirat": null,
+  "magyarázat felirat": null,
+  "a te tipped felirat": null,
+  "jó tipp felirat": null,
+  "rossz tipp felirat": 39,
+  "sematikus bélyeg": null,
+  "lassítva bélyeg": null,
+  "kitalált bélyeg": null,
+  "csomópont felirat": null,
+  "fogantyú felirat": null,
+  "húzd felirat": null,
+  "tipp kérdés 1": 45,
+  "néhány tipp": null,
+  "ezer tipp": null,
+  "millió tipp": null,
+  "vektor kártya cím": null,
+  "nyolc szám felirat": null,
+  "raszter kártya cím": null,
+  "raszter szám felirat": null,
+  "raszter összeg felirat": null,
+  "csomópont cím": null,
+  "indul felirat": null,
+  "tévhit kérdés 2": null,
+  "tévhit válasz 2": null,
+  "hossz felirat": 40,
+  "számol cím": null,
+  "t felirat": null,
+  "arány felirat": 40,
+  "súly cím": 44,
+  "képlet felirat": 57,
+  "súly felirat": null,
+  "összeg felirat": null,
+  "t csúszka": null,
+  "lejátszás gomb": null,
+  "sima cím": null,
+  "sima felirat": null,
+  "sarok felirat": null,
+  "szög felirat": null,
+  "egyenes felirat": null,
+  "törés felirat": null,
+  "típus gomb": null,
+  "tipp kérdés 5": 55,
+  "változik tipp": null,
+  "marad tipp": null,
+  "egyenes tipp": null,
+  "eltérés felirat": 43,
+  "régi felirat": null,
+  "új csomópont felirat": null,
+  "törölve felirat": null,
+  "változott felirat": null,
+  "hely csúszka": null,
+  "beszúrás gomb": null,
+  "törlés gomb": null,
+  "rajz cím": null,
+  "levél gomb": null,
+  "szív gomb": null,
+  "kör gomb": null,
+  "darab felirat": null,
+  "számok felirat": null,
+  "kör eltérés felirat": 45,
+  "valódi kör felirat": null,
+  "fájl felirat": null,
+  "transz cím": null,
+  "pont felirat": null,
+  "csak pontok felirat": null,
+  "eredeti felirat": null,
+  "klón felirat": null,
+  "tükrözés gomb": null,
+  "forgatás gomb": null,
+  "klón gomb": null,
+  "vissza gomb": null,
+  "nagyít cím": 47,
+  "vektor képernyő felirat": null,
+  "raszter képernyő felirat": null,
+  "nagyítás felirat": null,
+  "tévhit kérdés 8": 40,
+  "tévhit válasz 8": 43,
+  "nagyítás csúszka": null,
+  "összefoglaló cím": null,
+  "össz 1 cím": null,
+  "össz 1 szöveg": null,
+  "össz 2 cím": null,
+  "össz 2 szöveg": null,
+  "össz 3 cím": null,
+  "össz 3 szöveg": null,
+  "össz 4 cím": null,
+  "össz 4 szöveg": null
+ },
+ "data": {
+  "raszter oldala": {
+   "unit": "pixel",
+   "int": true,
+   "min": 100,
+   "max": 4000
+  },
+  "pixel bitjei": {
+   "unit": "bit",
+   "int": true,
+   "min": 8,
+   "max": 48
+  },
+  "kezdő t": {
+   "min": 0,
+   "max": 1
+  },
+  "forgatás szöge": {
+   "unit": "°",
+   "min": 5,
+   "max": 180
+  },
+  "klónok száma": {
+   "int": true,
+   "min": 1,
+   "max": 11
+  },
+  "képernyő mérete": {
+   "int": true,
+   "min": 10,
+   "max": 32
+  },
+  "legnagyobb nagyítás": {
+   "int": true,
+   "min": 4,
+   "max": 32
+  }
+ }
+}
+</script>
+</head>
+<body>
+<script src="10-bezier.content.js"></script>
+<script src="../../shared/lesson.js"></script>
+<script>
+(function () {
+'use strict';
+/* ── MODUL: „Tippelj!” és bélyegek (TtTipp) · forrás: termeszettudomany-5-6/01-tocsa + 03-meres, egységesítve 2026-11-24 ── */
+/* A természettudomány 5–6. sorozat közös mintái (szerződés 17.): kísérlet-/modellbélyeg és a „Tippelj! → kísérlet →
+   magyarázat” jóslat. Csak a Lesson motorra épül (L.ctx, L.tx, L.pill, L.lab, L.button, L.controlsEl, L.panel, L.st,
+   Lesson.U, Lesson.FONTS); a lecke kódjára nem hivatkozik. A panel elmosásához szükséges CSS-t (.tt-rejtett) és a
+   letiltott csúszka halványítását a modul maga teszi a <head>-be – a leckében nem kell <style>-sor.
+
+   BEKÖTÉS (a lecke kódjában, egyszer, legfelső szinten – a getterek miatt a sorrend mindegy):
+     TtTipp.bind({ L: () => L, ga: () => GA });    // ga: a lecke alap-alfája (jelenet-áttűnés); alap: () => 1
+     const { stamp, Tip, tipReset, panelVeil, veilIf, tipGuess, tipHide, tipControls, tipU, rhythm, tipHead, tipRow,
+       tipFeedback } = TtTipp;
+   ALFA: minden rajzoló a globalAlpha-t ga() · a (· belső áttűnés) értékre ÁLLÍTJA (nem szoroz a pillanatnyival, így
+   egy korábbi halvány felirat nem tünteti el), a vonalstílust (lineCap/lineJoin/setLineDash) visszaállítja.
+
+   stamp(kind, x, y, a, o) → doboz | null       kísérlet-/modellbélyeg a KemGHS.stamp stílusával (Bricolage 22 px,
+        600, betűköz 0,08 em, −3°, papír alap, 2 px keret; 'tilos': 700, 3 px). (x, y): a bal szél közepe.
+        Szöveg: az o.k || '<kind> bélyeg' .md-kulcs. Szín (STAMP): otthon kékeszöld, felnőtt okker, tilos #b3261e;
+        tanári, modell, kitalált, nem méretarányos, sematikus, vázlatos, képzeletbeli (és minden más) halvány tinta.
+        o = {k, col (szín felülírása), rot: −3 (fok), al: 'left' (igazítás)}. a ≤ 0,005 → nem rajzol.
+   Tip(keys, ok) → P      jóslat-állapot. keys: a válaszok .md-kulcsai (egyben gombfeliratok), ok: a helyes kulcs (az
+        init-ben is beállítható: P.ok = …). P = {keys, ok, guess: null | kulcs, gt: a választás L.st-je, btns, on}.
+        P.on(k): választáskor hívódik (a lecke állítja, pl. a kísérlet vezérlőinek feloldására).
+   tipReset(P)            alaphelyzet (az enter()-ben; utána veilIf(P)).
+   panelVeil(on)          a panelszöveg 2. bekezdésétől (.lp-text > *, i > 0) elmos (on) / felold.
+   veilIf(P)              panelVeil(!P.guess) – az enter()-ben a tipReset után.
+   tipControls(P)         a tippgombok (L.button, P.keys sorrendben). A választás után csak ezek tűnnek el: a
+        sorukba utána tett más gombok maradnak (ha a sorban nem marad látható gomb, a sor is eltűnik).
+   tipGuess(P, k, gt)     választás (csak az első számít): P.guess = k, P.gt = gt ?? L.st, tipHide, panelVeil(false),
+        P.on(k). A QA-állapotok is ezt hívhatják (pl. gt = L.st − 30: a kísérlet már lefutott).
+   tipHide(P)             a tippgombok elrejtése (a tipGuess hívja; QA-állapotban kézzel is).
+   tipU(P, st) → mp       a választás óta eltelt idő (st − P.gt), −1, ha még nincs tipp.
+   rhythm(ph, a)          a „Tippelj! → kísérlet → magyarázat” sáv a vászon bal felső sarkában (x 40, y 46);
+        ph: 0 / 1 / 2 az aktív szakasz.
+   tipHead(P, st, a, qk, o) → y     fejléc: sáv + kérdés (qk, (40, 116), Fraunces 38, max 1280) + válaszsor (40, y).
+        o = {tExp: 4,5 (a kísérlet hossza mp-ben: ennyi után vált a sáv „magyarázat”-ra, és mutatja a helyes
+        választ), q2 (2. kérdéssor kulcsa, (40, 162); a válaszsor 46 px-szel lejjebb kerül), qv (a kérdés #-jeleinek
+        értékei, sorban), y: 178 (a válaszsor közepe), noRhythm (a sáv nélkül – pl. olvasási kérdésnél)}.
+        Visszaad: a válaszsor y-ja.
+   tipRow(P, st, a, x, y, o) → [dobozok]    csak a válaszsor (a tipHead is ezt rajzolja), bárhová: a választásig
+        semleges; a választott cinóber keretet és alatta „a te tipped” feliratot kap; o.tExp (0) mp múlva a helyes
+        zöld keretet + pipát kap, a többi elhalványul. Dobozköz 54 px (a pipának).
+   tipFeedback(P, st, a, x, y, o) → doboz | null    „Jó tipp!” (zöld) / „Sokan gondolják így – nézzük meg!”
+        (kékeszöld) pill (x: bal szél, y: közép), a választás után 0,15 mp-cel beúszva. o = {s: 24, al: 'left', max}.
+   .md-kulcsok (### Feliratok): tippelj felirat, kísérlet felirat, magyarázat felirat, a te tipped felirat, jó tipp
+        felirat, rossz tipp felirat; a bélyegeké '<kind> bélyeg'.
+   ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
+const TtTipp = (() => {
+  'use strict';
+  const U = Lesson.U, F = Lesson.FONTS, { clamp, lerp, smooth } = U;
+  const INK = '#1c2440', MUT = '#565d72', RED = '#c8401c', TEAL = '#0a6f86', GOOD = '#1d7a45', BAD = '#b3261e', OKR = '#8f5a0c', CARD = '#fffaf1';
+  const STAMP = { otthon: TEAL, felnőtt: OKR, tilos: BAD, tanári: MUT, modell: MUT, kitalált: MUT, 'nem méretarányos': MUT, sematikus: MUT, vázlatos: MUT, képzeletbeli: MUT };
+  const KEYS = { ph: ['tippelj felirat', 'kísérlet felirat', 'magyarázat felirat'], mine: 'a te tipped felirat', ok: 'jó tipp felirat', bad: 'rossz tipp felirat' };
+  let getL = () => null, ga = () => 1;
+  if (typeof document !== 'undefined' && !document.getElementById('tt-tipp-css')) {
+    const st = document.createElement('style'); st.id = 'tt-tipp-css';
+    st.textContent = '.lp-text > .tt-rejtett { filter: blur(7px); opacity: .5; user-select: none; transition: filter .6s, opacity .6s; }\n'
+      + '.lp-slider:has(input:disabled) { opacity: .45; }\n.lp-slider input:disabled { cursor: not-allowed; }';
+    document.head.appendChild(st);
+  }
+  const Lx = () => getL(), cx = () => getL().ctx, lab = (k) => getL().lab(k);
+  const al = (a) => { cx().globalAlpha = ga() * clamp(a); };
+  const fillIn = (s, v) => { let i = 0; return s.replace(/#/g, () => (i < v.length ? v[i++] : '#')); };
+  const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
+  function check(x, y, a) {                 // pipa (rajz, nem betűjel)
+    const c = cx(); al(a); c.lineWidth = 4.5; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = GOOD; c.beginPath();
+    c.moveTo(x - 10, y); c.lineTo(x - 3, y + 8); c.lineTo(x + 11, y - 9); c.stroke(); c.lineCap = 'butt'; c.lineJoin = 'miter';
+  }
+  function arrow(x1, y1, x2, y2, col, w, hs) {
+    const c = cx(), an = Math.atan2(y2 - y1, x2 - x1), bx = x2 - Math.cos(an) * hs * .8, by = y2 - Math.sin(an) * hs * .8;
+    c.setLineDash([]); c.lineCap = 'round'; c.beginPath(); c.moveTo(x1, y1); c.lineTo(bx, by); c.strokeStyle = col; c.lineWidth = w; c.stroke(); c.lineCap = 'butt';
+    c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - hs * Math.cos(an - .45), y2 - hs * Math.sin(an - .45)); c.lineTo(x2 - hs * Math.cos(an + .45), y2 - hs * Math.sin(an + .45)); c.closePath();
+    c.fillStyle = col; c.fill();
+  }
+
+  function bind(o = {}) { if (o.L) getL = o.L; if (o.ga) ga = o.ga; }
+  function stamp(kind, x, y, a, o = {}) {
+    if (a <= .005) return null;
+    const L = Lx(), c = L.ctx, k = o.k || (kind + ' bélyeg'), col = o.col || STAMP[kind] || MUT, tilos = kind === 'tilos';
+    c.save(); al(a); c.translate(x, y); c.rotate((o.rot == null ? -3 : o.rot) * Math.PI / 180);
+    const b = L.pill(lab(k), 0, 0, { s: 22, w: tilos ? 700 : 600, ls: '0.08em', f: F.B, bg: CARD, bd: col, bw: tilos ? 3 : 2, c: col, r: 6, pad: 10, k, qa: false, a: o.al || 'left' });
+    c.restore(); return b;
+  }
+  const Tip = (keys, ok) => ({ keys, ok, guess: null, gt: -99, btns: [], on: null });
+  function tipReset(P) { P.guess = null; P.gt = -99; }
+  function panelVeil(on) {
+    const L = Lx(); if (!L || !L.panel) return;
+    L.panel.querySelectorAll('.lp-text > *').forEach((p, i) => { if (i > 0) p.classList.toggle('tt-rejtett', !!on); });
+  }
+  const veilIf = (P) => panelVeil(!P.guess);
+  function tipHide(P) {
+    const rows = new Set();
+    (P.btns || []).forEach((b) => { b.style.display = 'none'; if (b.parentNode) rows.add(b.parentNode); });
+    rows.forEach((r) => { if (![...r.children].some((e) => e.style.display !== 'none')) r.style.display = 'none'; });
+  }
+  function tipGuess(P, k, gt) {
+    if (P.guess) return;
+    P.guess = k; P.gt = gt == null ? Lx().st : gt;
+    tipHide(P); panelVeil(false);
+    if (P.on) P.on(k);
+  }
+  function tipControls(P) { const L = Lx(); P.btns = P.keys.map((k) => L.button(lab(k), () => tipGuess(P, k), k)); }
+  const tipU = (P, st) => (P.guess ? st - P.gt : -1);
+  function rhythm(ph, a) {
+    const L = Lx(), cols = [RED, TEAL, OKR];
+    let x = 40;
+    KEYS.ph.forEach((k, j) => {
+      const on = ph === j, done = ph > j;
+      al(a * (on ? 1 : done ? .7 : .4));
+      const b = L.pill(lab(k), x, 46, { k, s: 22, w: 700, f: F.B, c: on ? '#ffffff' : cols[j], bg: on ? cols[j] : CARD, bd: cols[j], bw: 2, pad: 10 });
+      x = b.x + b.w;
+      if (j < 2) { al(a * .55); arrow(x + 8, 46, x + 34, 46, MUT, 3, 11); x += 44; }
+    });
+  }
+  function tipRow(P, st, a, x, y, o = {}) {
+    const L = Lx(), c = L.ctx, u = tipU(P, st), tx = o.tExp || 0, out = [];
+    const rev = P.guess ? smooth((u - tx) / .5) : 0;
+    P.keys.forEach((k) => {
+      const mine = P.guess === k, ok = k === P.ok, g = rev * (ok ? 1 : 0);
+      al(a * (P.guess && !mine && !ok ? lerp(1, .55, rev) : 1));
+      const b = L.pill(lab(k), x, y, { k, s: 26, w: 600, f: F.B, c: INK, bg: g > .5 ? '#eef6ee' : CARD, bd: g > .5 ? GOOD : 'rgba(28,36,64,.35)', bw: g > .5 ? 3 : 2, pad: 14 });
+      if (mine) {
+        al(a * smooth(u / .3)); rr(c, b.x - 6, b.y - 6, b.w + 12, b.h + 12, (b.h + 12) / 2); c.strokeStyle = RED; c.lineWidth = 3.5; c.stroke();
+        L.tx(lab(KEYS.mine), b.x + b.w / 2, b.y + b.h + 30, { k: KEYS.mine, s: 22, w: 700, f: F.B, c: RED, a: 'center' });
+      }
+      if (g > 0) check(b.x + b.w + 24, y, a * g);
+      out.push(b); x = b.x + b.w + 54;
+    });
+    return out;
+  }
+  function tipHead(P, st, a, qk, o = {}) {
+    const L = Lx(), u = tipU(P, st), tx = o.tExp || 4.5;
+    if (!o.noRhythm) rhythm(!P.guess ? 0 : u < tx ? 1 : 2, a);
+    const q = { f: F.D, s: 38, w: 600, c: INK, max: 1280 };
+    al(a); L.tx(o.qv ? fillIn(lab(qk), o.qv) : lab(qk), 40, 116, Object.assign({ k: qk }, q));
+    let y = o.y || 178;
+    if (o.q2) { al(a); L.tx(lab(o.q2), 40, 162, Object.assign({ k: o.q2 }, q)); y += 46; }
+    tipRow(P, st, a, 40, y, { tExp: tx });
+    return y;
+  }
+  function tipFeedback(P, st, a, x, y, o = {}) {
+    if (!P.guess) return null;
+    const u = tipU(P, st), ok = P.guess === P.ok, k = ok ? KEYS.ok : KEYS.bad;
+    al(a * smooth((u - .15) / .4));
+    return Lx().pill(lab(k), x, y, { k, s: o.s || 24, w: 700, f: F.B, c: ok ? GOOD : TEAL, bg: CARD, bd: ok ? GOOD : TEAL, bw: 2.5, pad: 12, a: o.al || 'left', max: o.max });
+  }
+  return { bind, STAMP, stamp, Tip, tipReset, panelVeil, veilIf, tipGuess, tipHide, tipControls, tipU, rhythm, tipHead, tipRow, tipFeedback };
+})();
+/* ── MODUL VÉGE: TtTipp ── */
+
+/* ── MODUL: Raszter, vektor, RGB (DigPixel) · forrás: digitalis-kultura-5-6/13-pixel, 2026-11-24 ── */
+/* Terv: pilot/digitalis-kultura-5-6/terv.md 4.2 („DigPixel”), szerződés 16. és 19. Átvevők: 14-hang-video (képkockák:
+   grid kicsiben, fromRows / fromDraw), 16-alhir (fotó: fromDraw, view, ops.crop – a kivágott részlet), (17). Csak a Lesson
+   motorra épül (L.ctx, L.tx, L.measure, L.pointer, Lesson.U, Lesson.FONTS); a lecke kódjára nem hivatkozik. A modul
+   feliratot nem ír, csak számokat (a cellák R, G, B értékét) – ezek kódban rögzítettek, L.tx-szel, ≥ 22 px.
+   ALFA: o.a ABSZOLÚT, a modul a globalAlpha-t ga() · o.a értékre ÁLLÍTJA (nem szoroz a pillanatnyival – a TtTipp és a
+   DigBit mintája), ga a bind()-ból (alap: () => 1). Minden rajzoló save/restore-ral dolgozik (vágás, kompozíció,
+   simítás, vonalstílus nem szivárog ki).
+
+   BEKÖTÉS (opcionális, egyszer): DigPixel.bind({ ga: () => GA });   // a lecke jelenet-áttűnési alap-alfája
+
+   ── A kép (img) ──
+   img = {w, h, d: Uint8ClampedArray(w · h · 3)} – r, g, b soronként (a (i, j) pixel: d[(j · w + i) · 3 + 0..2]).
+   i = oszlop (x, balról), j = sor (y, felülről). Szín (col) bárhol: [r, g, b] | '#rrggbb' | '#rgb' | 'rgb(…)'.
+   MINDEN művelet új img-et ad (tiszta függvény; ha nincs változás, ugyanazt az objektumot) – a lecke tárolja az
+   állapotot (pl. előző kép + művelet ideje az áttűnéshez). A rajzolók img-enként egy vásznat gyorsítótáraznak (WeakMap),
+   ezért egy img-et ne módosíts helyben (d[…] = …): írj set / setMany / ops-szal, vagy copy után, még rajzolás előtt.
+
+   ── Tiszta függvények (rajz nélkül) ──
+   DigPixel.make(w, h, col) → img                 egyszínű kép (col nélkül fekete)
+   DigPixel.copy(img) → img                       · DigPixel.same(a, b) → true, ha méret és minden szám egyezik
+   DigPixel.get(img, i, j) → [r, g, b] | null    (a képen kívül null)
+   DigPixel.set(img, i, j, col) → img             · DigPixel.setMany(img, [[i, j]…], col) → img
+   DigPixel.fromRows(rows, pal) → img             pixelrajz szövegből: rows = ['..rr..', …] (egyforma hosszú sorok),
+        pal = {'.': '#ffffff', r: [200, 40, 40], …} (a palettában nem szereplő jel fekete)
+   DigPixel.fromDraw(w, h, fn(c, w, h), o) → img  raszterizálja a lecke saját rajzát egy w × h-s rejtett vásznon (a
+        rajz élsimított – mint egy fénykép). o = {bg: '#ffffff' (alap), noise: 0 (fényképszerű „szemcse”: ±noise a
+        számokhoz), seed: 1 (a zaj U.rng-magja – determinisztikus)}. Csak init()-ből vagy később hívd (document kell).
+   DigPixel.rasterize(shapes, w, h, o) → img      a vector() alakzatait rajzolja w × h pixelre (o.box: [x0, y0, x1, y1]
+        – a rajz egységeiben, alap [0, 0, 100, 100]; o.bg, o.noise, o.seed, mint fent) – ugyanaz a rajz raszterben.
+   DigPixel.noise(img, amp, seed = 1, chroma = .3) → img   seedelt zaj (fényerő ± amp, színben ± chroma · amp)
+   DigPixel.resample(img, w2, h2, mode = 'kockás') → img    új felbontás. 'kockás': legközelebbi szomszéd (a nagyítás
+        csak ismétli a pixeleket – új részlet nem keletkezik); 'simított': kicsinyítésnél a terület átlaga (doboz),
+        nagyításnál bilineáris (elmosódott).
+   DigPixel.size(w, h, bpp = 24) → bájt           tömörítetlen méret: w · h · bpp / 8 (a fájlméret-kiírások forrása;
+        olvasható alakhoz: DigBit.size(…).s)
+   DigPixel.ops – képműveletek (mind új img):
+        flipH(img) (vízszintes tükrözés: minden sor fordítva) · flipV(img) · rot90(img) (90°, az óra járásával: a
+        w × h-s képből h × w-s) · crop(img, {x, y, w, h}) (kivágás, a képre szorítva) · bright(img, d) (minden
+        számhoz + d, 0 és 255 közé vágva) · gray(img) (szürkeárnyalat: 0,299 R + 0,587 G + 0,114 B) · fill(img, i, j,
+        col) (kitöltés: az (i, j)-vel azonos színű, 4-szomszédosan összefüggő pixelek – iteratív, verem, nincs
+        rekurzió) · retouch(img, rect, from) (retusálás, „bélyegző”: a from = [x, y] | {x, y} bal felső sarkú,
+        rect-méretű folt másolata a rect helyére) · map(img, fn(r, g, b, i, j) → col) (általános, pixelenként).
+   DigPixel.rgb3(col) → [r, g, b] · DigPixel.css(col) → 'rgb(r,g,b)' · DigPixel.lum(col) → 0..1 (relatív fényesség,
+        egyszerű súlyozás – feliratszín választásához) · DigPixel.CH – a csatornák színe a szerződés 19. szerint
+        ['#c62828', '#2e7d32', '#1e5bc6'] (vörös, zöld, kék: felirat, csúszka, lámpa) · DigPixel.NUMPX = 88 (lásd nums).
+
+   ── Rajzolók (a draw-ból, minden képkockán) ──
+   DigPixel.view(L, img, o) → V        a kép (vagy egy része) egy képernyő-téglalapba.
+        o = {x, y, w, h (cél-téglalap; w/h nélkül src · px), px (pixelméret, ha nincs w/h), src: {x, y, w, h} (a
+        kép része pixelben – tört is lehet; alap: az egész kép; a képen kívüli rész o.bg vagy átlátszó), mode:
+        'kockás' (legközelebbi szomszéd, alap) | 'simított' (a böngésző bilineáris simítása), lines: 0..1 (rácsvonal;
+        alap: a pixelmérettől – 8 px alatt 0, 24 px fölött 1), lineCol, nums: 0..1 (a cellában a három szám R, G, B
+        sorrendben, csatornaszínnel, kártyán; CSAK a teljesen látható cellákba és csak ha a cella ≥ NUMPX = 88 px – a
+        22 px-es szabály és a három sor miatt; kisebb cellánál nem ír), hi: [[i, j]…] (cinóber keret), hiCol, frame:
+        true (tinta keret a cél-téglalap körül), bg, a}.
+        V = {x, y, w, h, px (képernyő-px / képpixel, a kisebbik), kx, ky, src, cell(i, j) → {x, y, w, h} (képernyőn),
+        at(X, Y) → [i, j] | null (melyik pixel van a képernyő (X, Y) pontján – pl. L.pointer alapján)}.
+   DigPixel.grid(L, img, o) → V        pixelrács: view a o.from részlettel (alap: az egész kép), o.px cellamérettel a
+        (o.x, o.y) bal felső sarokba; o.lines alapja 1. (A többi kulcs, mint a view-nál.)
+   DigPixel.zoom(L, img, o) → V + {z, u}   folyamatos nagyítás az egész képtől a o.from részletig, a o.to cél-téglalapba
+        (a nézet a o.to arányához igazodik). o.u: 0..1 (a nagyítás mértékének logaritmusa: 0 = egész kép, 1 = o.from)
+        VAGY o.z: nagyítás (1 = egész kép; a from-hoz tartozó érték: V.z u = 1-nél). A nézet a from felé „ráközelít”:
+        a kép rögzített pontja úgy van választva, hogy u = 1-nél a from közepe legyen középen. A többi kulcs (mode,
+        lines, nums, hi, frame, bg, a) a view-é. V.z: a pillanatnyi nagyítás.
+   DigPixel.vector(L, shapes, o) → {n, toScreen(u, v) → [X, Y]}   vektoros rajz: a képernyőn (X, Y) = (o.x + (u − o.ox) ·
+        o.s, o.y + (v − o.oy) · o.s) – bármekkora o.s-nél éles (a gép újrarajzolja). o = {x, y, s: 1, ox: 0, oy: 0,
+        nodes: 0..1 (a csomópontok kis körökként, a görbék vezérlőpontjai kis négyzetként, „fogantyú”-vonallal),
+        clip: {x, y, w, h}, a}. n: a csomópontok száma.
+        shapes: [{t: 'kör', c: [x, y], r} | {t: 'ellipszis', c, rx, ry, rot (fok)} | {t: 'sokszög', pts: [[x, y]…],
+        open: false} | {t: 'görbe', pts: [P0, C1, C2, P1, C1, C2, P2, …] (köbös Bézier-lánc; zárt, ha nincs open),
+        open}] + közös kulcsok: fill (szín | {g: 'lin', p: [x1, y1, x2, y2], stops: [[0, szín], …]} | {g: 'rad', p:
+        [x1, y1, r1, x2, y2, r2], stops}), stroke (szín), w (vonalvastagság a rajz egységében – nagyítással nő, mint a
+        valódi vektorgrafikában), nodes: false (ennek az alakzatnak ne mutassa a csomópontjait).
+        DigPixel.nodesOf(sh) → [{x, y, ctrl, of: [x, y] | null}] – a csomópontok (a lecke megszámolhatja, kiírhatja).
+   DigPixel.rgb(L, o) → {pos: [[x, y] × 3], R}   additív (fény-) keverés: három fénykör sötét kijelzőn, 'lighter'
+        kompozícióval (az átfedésben a számok összeadódnak: vörös + zöld = sárga). o = {x, y (a három kör közös
+        középpontja), R: 130 (sugár), r, g, b: 0..255 (a fények erőssége), sep: 1 (0 = egymáson, 1 = a szokásos
+        háromkörös átfedés, 2 = szinte külön), pos: [[x, y] × 3] (a körök középpontja – felülírja a sep-et), win:
+        {x, y, w, h} (a sötét kijelző-ablak; a fények erre vágva), a}. A kijelző sötét (#151a2b), a lap papír marad.
+   DigPixel.subpix(L, x, y, s, col, o) → [{x, y, w, h} × 3]   egy képernyő-pixel nagyítva: s × s-es sötét négyzet, benne
+        három függőleges fénycsík (vörös, zöld, kék), mindegyik a saját számával arányos fényerővel. o = {gap: .1 (a
+        csíkok közti rés s arányában), a}. Visszaadja a csíkok téglalapját (feliratozáshoz).
+   DigPixel.paint(L, img, o) → {img, changed, hover: [i, j] | null, v: V}   pixelrajzoló pad: kirajzolja a rácsot (grid,
+        lines 1, a mutató alatti cella cinóber kerettel), és ha o.active (alap: true), a L.pointer szerint rajzol:
+        lenyomás (L.pointer.pressed, a gyors kattintás is) a lenyomás helyén; húzás közben (L.pointer.down) a
+        cellákat összeköti (nincs kihagyott cella). o = {x, y, px: 32, tool: 'ceruza' | 'kitöltés' (csak lenyomásra) |
+        'radír', col (ceruzaszín), bg: '#ffffff' (a radír színe), active: true (CSAK az aktív jelenetben – áttűnéskor
+        két jelenet is rajzol), a}. A visszakapott img-et a hívó tárolja (changed: változott-e).
+   ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
+const DigPixel = (() => {
+  'use strict';
+  const U = Lesson.U, F = Lesson.FONTS, clamp = U.clamp, lerp = U.lerp, TAU = Math.PI * 2;
+  const INK = '#1c2440', RED = '#c8401c', CARD = '#fffaf1', DARK = '#151a2b';
+  const CH = ['#c62828', '#2e7d32', '#1e5bc6'], NUMPX = 88;
+  let ga = () => 1;
+  const bind = (o = {}) => { if (o.ga) ga = o.ga; };
+  const al = (c, a) => { c.globalAlpha = ga() * clamp(a == null ? 1 : a); };
+
+  /* ── színek ── */
+  function rgb3(col) {
+    if (col == null) return [0, 0, 0];
+    if (Array.isArray(col) || ArrayBuffer.isView(col)) return [Math.round(col[0]) || 0, Math.round(col[1]) || 0, Math.round(col[2]) || 0];
+    const s = String(col).trim();
+    if (s[0] === '#') { let h = s.slice(1); if (h.length === 3) h = h.split('').map((q) => q + q).join(''); const n = parseInt(h.slice(0, 6), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+    const m = /rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/i.exec(s);
+    return m ? [Math.round(+m[1]), Math.round(+m[2]), Math.round(+m[3])] : [0, 0, 0];
+  }
+  const css = (col) => 'rgb(' + rgb3(col).join(',') + ')';
+  const lum = (col) => { const p = rgb3(col); return (.2126 * p[0] + .7152 * p[1] + .0722 * p[2]) / 255; };
+
+  /* ── a kép ── */
+  function make(w, h, col) {
+    const d = new Uint8ClampedArray(w * h * 3);
+    if (col != null) { const p = rgb3(col); for (let k = 0; k < w * h; k++) { d[k * 3] = p[0]; d[k * 3 + 1] = p[1]; d[k * 3 + 2] = p[2]; } }
+    return { w, h, d };
+  }
+  const copy = (img) => ({ w: img.w, h: img.h, d: new Uint8ClampedArray(img.d) });
+  const inside = (img, i, j) => i >= 0 && j >= 0 && i < img.w && j < img.h;
+  function same(a, b) { if (a === b) return true; if (!a || !b || a.w !== b.w || a.h !== b.h) return false; for (let k = 0; k < a.d.length; k++) if (a.d[k] !== b.d[k]) return false; return true; }
+  function get(img, i, j) { if (!inside(img, i, j)) return null; const k = (j * img.w + i) * 3; return [img.d[k], img.d[k + 1], img.d[k + 2]]; }
+  function setMany(img, cells, col) {
+    const p = rgb3(col); let out = null;
+    for (const [i, j] of cells) {
+      if (!inside(img, i, j)) continue;
+      const k = (j * img.w + i) * 3, src = out || img;
+      if (src.d[k] === p[0] && src.d[k + 1] === p[1] && src.d[k + 2] === p[2]) continue;
+      if (!out) out = copy(img);
+      out.d[k] = p[0]; out.d[k + 1] = p[1]; out.d[k + 2] = p[2];
+    }
+    return out || img;
+  }
+  const set = (img, i, j, col) => setMany(img, [[i, j]], col);
+  function fromRows(rows, pal) {
+    const h = rows.length, w = h ? rows[0].length : 0, img = make(w, h), P = {};
+    for (const key in pal) P[key] = rgb3(pal[key]);
+    rows.forEach((row, j) => { for (let i = 0; i < w; i++) { const p = P[row[i]] || [0, 0, 0], k = (j * w + i) * 3; img.d[k] = p[0]; img.d[k + 1] = p[1]; img.d[k + 2] = p[2]; } });
+    return img;
+  }
+  function noise(img, amp, seed = 1, chroma = .3) {
+    if (!amp) return img;
+    const r = U.rng(seed), o = copy(img);
+    for (let k = 0; k < img.w * img.h; k++) {
+      const n = (r() - .5) * 2 * amp;
+      for (let ch = 0; ch < 3; ch++) o.d[k * 3 + ch] = img.d[k * 3 + ch] + n + (r() - .5) * 2 * amp * chroma;
+    }
+    return o;
+  }
+  function fromDraw(w, h, fn, o = {}) {
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const c = cv.getContext('2d', { willReadFrequently: true });
+    c.fillStyle = o.bg ? css(o.bg) : '#ffffff'; c.fillRect(0, 0, w, h);
+    c.save(); fn(c, w, h); c.restore();
+    const src = c.getImageData(0, 0, w, h).data, img = make(w, h);
+    for (let k = 0; k < w * h; k++) { img.d[k * 3] = src[k * 4]; img.d[k * 3 + 1] = src[k * 4 + 1]; img.d[k * 3 + 2] = src[k * 4 + 2]; }
+    return o.noise ? noise(img, o.noise, o.seed || 1) : img;
+  }
+  function resample(img, w2, h2, mode = 'kockás') {
+    const out = make(w2, h2), sx = img.w / w2, sy = img.h / h2;
+    for (let j = 0; j < h2; j++) for (let i = 0; i < w2; i++) {
+      const k2 = (j * w2 + i) * 3;
+      if (mode !== 'simított') {
+        const si = Math.min(img.w - 1, Math.floor((i + .5) * sx)), sj = Math.min(img.h - 1, Math.floor((j + .5) * sy)), k = (sj * img.w + si) * 3;
+        out.d[k2] = img.d[k]; out.d[k2 + 1] = img.d[k + 1]; out.d[k2 + 2] = img.d[k + 2];
+      } else if (sx >= 1 && sy >= 1) {           // kicsinyítés: a doboz átlaga
+        const i0 = Math.floor(i * sx), i1 = Math.max(i0 + 1, Math.floor((i + 1) * sx)), j0 = Math.floor(j * sy), j1 = Math.max(j0 + 1, Math.floor((j + 1) * sy));
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let y = j0; y < Math.min(j1, img.h); y++) for (let x = i0; x < Math.min(i1, img.w); x++) { const k = (y * img.w + x) * 3; r += img.d[k]; g += img.d[k + 1]; b += img.d[k + 2]; n++; }
+        out.d[k2] = r / n; out.d[k2 + 1] = g / n; out.d[k2 + 2] = b / n;
+      } else {                                    // nagyítás: bilineáris (a pixelközéppontok között)
+        const fx = clamp((i + .5) * sx - .5, 0, img.w - 1), fy = clamp((j + .5) * sy - .5, 0, img.h - 1);
+        const x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(img.w - 1, x0 + 1), y1 = Math.min(img.h - 1, y0 + 1), tx = fx - x0, ty = fy - y0;
+        for (let ch = 0; ch < 3; ch++) {
+          const p = (x, y) => img.d[(y * img.w + x) * 3 + ch];
+          out.d[k2 + ch] = lerp(lerp(p(x0, y0), p(x1, y0), tx), lerp(p(x0, y1), p(x1, y1), tx), ty);
+        }
+      }
+    }
+    return out;
+  }
+  const size = (w, h, bpp = 24) => w * h * bpp / 8;
+
+  /* ── képműveletek ── */
+  function map(img, fn) {
+    const o = make(img.w, img.h);
+    for (let j = 0; j < img.h; j++) for (let i = 0; i < img.w; i++) {
+      const k = (j * img.w + i) * 3, p = rgb3(fn(img.d[k], img.d[k + 1], img.d[k + 2], i, j));
+      o.d[k] = p[0]; o.d[k + 1] = p[1]; o.d[k + 2] = p[2];
+    }
+    return o;
+  }
+  function remap(img, w2, h2, f) {             // f(i2, j2) → [i, j] a forrásban
+    const o = make(w2, h2);
+    for (let j = 0; j < h2; j++) for (let i = 0; i < w2; i++) {
+      const [si, sj] = f(i, j), k = (sj * img.w + si) * 3, k2 = (j * w2 + i) * 3;
+      o.d[k2] = img.d[k]; o.d[k2 + 1] = img.d[k + 1]; o.d[k2 + 2] = img.d[k + 2];
+    }
+    return o;
+  }
+  const flipH = (img) => remap(img, img.w, img.h, (i, j) => [img.w - 1 - i, j]);
+  const flipV = (img) => remap(img, img.w, img.h, (i, j) => [i, img.h - 1 - j]);
+  const rot90 = (img) => remap(img, img.h, img.w, (i, j) => [j, img.h - 1 - i]);
+  function crop(img, r) {
+    const x = clamp(Math.round(r.x), 0, img.w - 1), y = clamp(Math.round(r.y), 0, img.h - 1);
+    const w = clamp(Math.round(r.w), 1, img.w - x), h = clamp(Math.round(r.h), 1, img.h - y);
+    return remap(img, w, h, (i, j) => [x + i, y + j]);
+  }
+  const bright = (img, d) => map(img, (r, g, b) => [r + d, g + d, b + d]);
+  const gray = (img) => map(img, (r, g, b) => { const v = Math.round(.299 * r + .587 * g + .114 * b); return [v, v, v]; });
+  function fill(img, i, j, col) {
+    if (!inside(img, i, j)) return img;
+    const p = rgb3(col), t = get(img, i, j);
+    if (t[0] === p[0] && t[1] === p[1] && t[2] === p[2]) return img;
+    const o = copy(img), stack = [[i, j]], eq = (x, y) => { const k = (y * o.w + x) * 3; return o.d[k] === t[0] && o.d[k + 1] === t[1] && o.d[k + 2] === t[2]; };
+    while (stack.length) {
+      const [x, y] = stack.pop();
+      if (!inside(o, x, y) || !eq(x, y)) continue;
+      const k = (y * o.w + x) * 3; o.d[k] = p[0]; o.d[k + 1] = p[1]; o.d[k + 2] = p[2];
+      stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+    }
+    return o;
+  }
+  function retouch(img, rect, from) {
+    const fx = Array.isArray(from) ? from[0] : from.x, fy = Array.isArray(from) ? from[1] : from.y, o = copy(img);
+    for (let y = 0; y < rect.h; y++) for (let x = 0; x < rect.w; x++) {
+      const s = get(img, fx + x, fy + y), ti = rect.x + x, tj = rect.y + y;
+      if (!s || !inside(o, ti, tj)) continue;
+      const k = (tj * o.w + ti) * 3; o.d[k] = s[0]; o.d[k + 1] = s[1]; o.d[k + 2] = s[2];
+    }
+    return same(o, img) ? img : o;
+  }
+  const ops = { flipH, flipV, rot90, crop, bright, gray, fill, retouch, map };
+
+  /* ── gyorsítótár: img → vászon ── */
+  const CACHE = new WeakMap();
+  function canvasOf(img) {
+    let cv = CACHE.get(img);
+    if (cv) return cv;
+    cv = document.createElement('canvas'); cv.width = img.w; cv.height = img.h;
+    const c = cv.getContext('2d'), id = c.createImageData(img.w, img.h);
+    for (let k = 0; k < img.w * img.h; k++) { id.data[k * 4] = img.d[k * 3]; id.data[k * 4 + 1] = img.d[k * 3 + 1]; id.data[k * 4 + 2] = img.d[k * 3 + 2]; id.data[k * 4 + 3] = 255; }
+    c.putImageData(id, 0, 0); CACHE.set(img, cv);
+    return cv;
+  }
+
+  /* ── rajzolók ── */
+  const NUMW = {};
+  function view(L, img, o = {}) {
+    const c = L.ctx, a = o.a == null ? 1 : o.a, src = o.src || { x: 0, y: 0, w: img.w, h: img.h };
+    const x0 = o.x || 0, y0 = o.y || 0, p0 = o.px || 1;
+    const W = o.w == null ? src.w * p0 : o.w, H = o.h == null ? src.h * p0 : o.h, kx = W / src.w, ky = H / src.h, px = Math.min(kx, ky);
+    const sx = (i) => x0 + (i - src.x) * kx, sy = (j) => y0 + (j - src.y) * ky;
+    const cell = (i, j) => ({ x: sx(i), y: sy(j), w: kx, h: ky });
+    const at = (X, Y) => {
+      if (X < x0 || Y < y0 || X >= x0 + W || Y >= y0 + H) return null;
+      const i = Math.floor(src.x + (X - x0) / kx), j = Math.floor(src.y + (Y - y0) / ky);
+      return inside(img, i, j) ? [i, j] : null;
+    };
+    const V = { x: x0, y: y0, w: W, h: H, px, kx, ky, src, cell, at };
+    if (a <= .005) return V;
+    const i0 = Math.max(0, Math.floor(src.x)), j0 = Math.max(0, Math.floor(src.y));
+    const i1 = Math.min(img.w, Math.ceil(src.x + src.w - 1e-9)), j1 = Math.min(img.h, Math.ceil(src.y + src.h - 1e-9));
+    c.save(); al(c, a);
+    c.beginPath(); c.rect(x0, y0, W, H); c.clip();
+    if (o.bg) { c.fillStyle = css(o.bg); c.fillRect(x0, y0, W, H); }
+    if (i1 > i0 && j1 > j0) {
+      c.imageSmoothingEnabled = o.mode === 'simított';
+      if (c.imageSmoothingEnabled) c.imageSmoothingQuality = 'medium';
+      c.drawImage(canvasOf(img), i0, j0, i1 - i0, j1 - j0, sx(i0), sy(j0), (i1 - i0) * kx, (j1 - j0) * ky);
+      const lw = o.lines == null ? clamp((px - 8) / 16) : clamp(o.lines);
+      if (lw > .005 && px >= 3) {
+        al(c, a * lw); c.strokeStyle = o.lineCol || 'rgba(28,36,64,.42)'; c.lineWidth = px >= 40 ? 2 : 1; c.beginPath();
+        const ya = sy(j0), yb = sy(j1), xa = sx(i0), xb = sx(i1);
+        for (let i = i0; i <= i1; i++) { const X = Math.round(sx(i)) + .5; c.moveTo(X, ya); c.lineTo(X, yb); }
+        for (let j = j0; j <= j1; j++) { const Y = Math.round(sy(j)) + .5; c.moveTo(xa, Y); c.lineTo(xb, Y); }
+        c.stroke();
+      }
+      if (o.hi) {
+        al(c, a); c.strokeStyle = o.hiCol || RED; c.lineWidth = 3.5;
+        for (const [i, j] of o.hi) { if (!inside(img, i, j)) continue; const b = cell(i, j); c.strokeRect(b.x + 1.75, b.y + 1.75, b.w - 3.5, b.h - 3.5); }
+      }
+    }
+    c.restore();
+    if (o.frame) { c.save(); al(c, a); c.strokeStyle = INK; c.lineWidth = 2.5; c.strokeRect(x0, y0, W, H); c.restore(); }
+    const nq = o.nums == null ? 0 : clamp(o.nums);
+    if (nq > .005 && px >= NUMPX) {
+      const fs = Math.max(22, Math.min(32, Math.round(px * .24))), lh = Math.round(fs * 1.06), FT = { s: fs, w: 700, f: F.M, a: 'right', b: 'middle' };
+      const nw = NUMW[fs] || (NUMW[fs] = L.measure('255', FT).w), cw = nw + 16, chh = 3 * lh + 10;
+      c.save();
+      for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
+        const b = cell(i, j);
+        if (b.x < x0 - .5 || b.y < y0 - .5 || b.x + b.w > x0 + W + .5 || b.y + b.h > y0 + H + .5) continue;
+        const p = get(img, i, j), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+        al(c, a * nq * .88); c.beginPath(); c.roundRect(cx - cw / 2, cy - chh / 2, cw, chh, 6); c.fillStyle = CARD; c.fill();
+        c.lineWidth = 1.5; c.strokeStyle = 'rgba(28,36,64,.3)'; c.stroke();
+        for (let k = 0; k < 3; k++) { al(c, a * nq); L.tx(String(p[k]), cx + nw / 2, cy + (k - 1) * lh + 1, Object.assign({ c: CH[k] }, FT)); }
+      }
+      c.restore();
+    }
+    return V;
+  }
+  function grid(L, img, o = {}) {
+    const fr = o.from || { x: 0, y: 0, w: img.w, h: img.h }, px = o.px || 16;
+    return view(L, img, Object.assign({ lines: 1 }, o, { src: fr, w: fr.w * px, h: fr.h * px, px: undefined }));
+  }
+  function zoom(L, img, o = {}) {
+    const to = o.to || { x: 0, y: 0, w: img.w, h: img.h }, asp = to.w / to.h;
+    const fit = (r) => { let w = r.w, h = r.h; if (w / h < asp) w = h * asp; else h = w / asp; return { cx: r.x + r.w / 2, cy: r.y + r.h / 2, w }; };
+    const A = fit({ x: 0, y: 0, w: img.w, h: img.h }), B = fit(o.from || { x: 0, y: 0, w: img.w, h: img.h }), rB = B.w / A.w;
+    const zB = 1 / rB;
+    const u = o.z != null ? (zB > 1 + 1e-9 ? Math.log(Math.max(1, o.z)) / Math.log(zB) : 0) : clamp(o.u || 0);
+    const r = Math.pow(rB, u), w = A.w * r, h = w / asp;
+    let cx, cy;
+    if (Math.abs(1 - rB) < 1e-9) { cx = lerp(A.cx, B.cx, clamp(u)); cy = lerp(A.cy, B.cy, clamp(u)); } else {
+      const qx = (B.cx - A.cx * rB) / (1 - rB), qy = (B.cy - A.cy * rB) / (1 - rB);
+      cx = qx + (A.cx - qx) * r; cy = qy + (A.cy - qy) * r;
+    }
+    const V = view(L, img, Object.assign({}, o, { x: to.x, y: to.y, w: to.w, h: to.h, px: undefined, src: { x: cx - w / 2, y: cy - h / 2, w, h } }));
+    V.z = A.w / w; V.u = u; V.zMax = zB;
+    return V;
+  }
+
+  /* ── vektorgrafika ── */
+  function shapePath(c, sh) {
+    c.beginPath();
+    if (sh.t === 'kör') c.arc(sh.c[0], sh.c[1], sh.r, 0, TAU);
+    else if (sh.t === 'ellipszis') c.ellipse(sh.c[0], sh.c[1], sh.rx, sh.ry, (sh.rot || 0) * Math.PI / 180, 0, TAU);
+    else if (sh.t === 'sokszög') { sh.pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); if (!sh.open) c.closePath(); }
+    else if (sh.t === 'görbe') {
+      const p = sh.pts; c.moveTo(p[0][0], p[0][1]);
+      for (let i = 1; i + 2 < p.length; i += 3) c.bezierCurveTo(p[i][0], p[i][1], p[i + 1][0], p[i + 1][1], p[i + 2][0], p[i + 2][1]);
+      if (!sh.open) c.closePath();
+    }
+  }
+  function paintOf(c, f) {
+    if (!f) return null;
+    if (typeof f === 'string' || Array.isArray(f)) return typeof f === 'string' ? f : css(f);
+    const g = f.g === 'rad' ? c.createRadialGradient(...f.p) : c.createLinearGradient(...f.p);
+    f.stops.forEach(([t, col]) => g.addColorStop(t, typeof col === 'string' ? col : css(col)));
+    return g;
+  }
+  function drawShape(c, sh) {
+    shapePath(c, sh);
+    const f = paintOf(c, sh.fill); if (f) { c.fillStyle = f; c.fill(); }
+    if (sh.stroke) { c.strokeStyle = paintOf(c, sh.stroke); c.lineWidth = sh.w || 1; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); }
+  }
+  function nodesOf(sh) {
+    const out = [];
+    if (sh.t === 'kör') for (let k = 0; k < 4; k++) out.push({ x: sh.c[0] + Math.cos(k * TAU / 4) * sh.r, y: sh.c[1] + Math.sin(k * TAU / 4) * sh.r, ctrl: false, of: null });
+    else if (sh.t === 'ellipszis') {
+      const ro = (sh.rot || 0) * Math.PI / 180;
+      for (let k = 0; k < 4; k++) { const ex = Math.cos(k * TAU / 4) * sh.rx, ey = Math.sin(k * TAU / 4) * sh.ry; out.push({ x: sh.c[0] + ex * Math.cos(ro) - ey * Math.sin(ro), y: sh.c[1] + ex * Math.sin(ro) + ey * Math.cos(ro), ctrl: false, of: null }); }
+    } else if (sh.t === 'sokszög') sh.pts.forEach((p) => out.push({ x: p[0], y: p[1], ctrl: false, of: null }));
+    else if (sh.t === 'görbe') {
+      const p = sh.pts, n = p.length, closedDup = !sh.open && n > 3 && Math.abs(p[0][0] - p[n - 1][0]) < 1e-9 && Math.abs(p[0][1] - p[n - 1][1]) < 1e-9;
+      for (let i = 0; i < n; i++) {
+        const k = i % 3;
+        if (k === 0) { if (!(closedDup && i === n - 1)) out.push({ x: p[i][0], y: p[i][1], ctrl: false, of: null }); }
+        else out.push({ x: p[i][0], y: p[i][1], ctrl: true, of: k === 1 ? p[i - 1] : p[i + 1] });
+      }
+    }
+    return out;
+  }
+  function vector(L, shapes, o = {}) {
+    const c = L.ctx, a = o.a == null ? 1 : o.a, s = o.s || 1, x0 = o.x || 0, y0 = o.y || 0, ox = o.ox || 0, oy = o.oy || 0;
+    const toScreen = (u, v) => [x0 + (u - ox) * s, y0 + (v - oy) * s];
+    let n = 0; shapes.forEach((sh) => { if (sh.nodes !== false) n += nodesOf(sh).filter((q) => !q.ctrl).length; });
+    if (a <= .005) return { n, toScreen };
+    const clip = () => { if (o.clip) { c.beginPath(); c.rect(o.clip.x, o.clip.y, o.clip.w, o.clip.h); c.clip(); } };
+    c.save(); al(c, a); clip();
+    c.translate(x0, y0); c.scale(s, s); c.translate(-ox, -oy);
+    shapes.forEach((sh) => drawShape(c, sh));
+    c.restore();
+    const nd = o.nodes == null ? 0 : clamp(o.nodes);
+    if (nd > .005) {
+      c.save(); clip(); c.lineCap = 'butt';
+      shapes.forEach((sh) => {
+        if (sh.nodes === false) return;
+        nodesOf(sh).forEach((q) => {
+          const [X, Y] = toScreen(q.x, q.y);
+          if (q.ctrl) {
+            const [Ax, Ay] = toScreen(q.of[0], q.of[1]);
+            al(c, a * nd * .8); c.setLineDash([]); c.strokeStyle = '#565d72'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(Ax, Ay); c.lineTo(X, Y); c.stroke();
+            al(c, a * nd); c.fillStyle = '#565d72'; c.fillRect(X - 4, Y - 4, 8, 8);
+          } else {
+            al(c, a * nd); c.beginPath(); c.arc(X, Y, 7, 0, TAU); c.fillStyle = CARD; c.fill(); c.strokeStyle = RED; c.lineWidth = 2.5; c.stroke();
+          }
+        });
+      });
+      c.restore();
+    }
+    return { n, toScreen };
+  }
+  function rasterize(shapes, w, h, o = {}) {
+    const b = o.box || [0, 0, 100, 100];
+    return fromDraw(w, h, (c) => { c.scale(w / (b[2] - b[0]), h / (b[3] - b[1])); c.translate(-b[0], -b[1]); shapes.forEach((sh) => drawShape(c, sh)); }, o);
+  }
+
+  /* ── fény: RGB ── */
+  function rgb(L, o = {}) {
+    const c = L.ctx, a = o.a == null ? 1 : o.a, R = o.R || 130, cx = o.x || 0, cy = o.y || 0, sep = o.sep == null ? 1 : o.sep, d = R * .62 * sep;
+    const pos = o.pos || [-90, 150, 30].map((g) => [cx + Math.cos(g * Math.PI / 180) * d, cy + Math.sin(g * Math.PI / 180) * d]);
+    if (a <= .005) return { pos, R };
+    c.save();
+    if (o.win) {
+      al(c, a); c.beginPath(); c.roundRect(o.win.x, o.win.y, o.win.w, o.win.h, 18); c.fillStyle = DARK; c.fill();
+      c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); c.clip();
+    }
+    c.globalCompositeOperation = 'lighter';
+    [o.r, o.g, o.b].forEach((v, k) => {
+      const q = clamp((v || 0) / 255); if (q <= 0) return;
+      const p = [0, 0, 0]; p[k] = Math.round(255 * q);
+      al(c, a); c.fillStyle = css(p); c.beginPath(); c.arc(pos[k][0], pos[k][1], R, 0, TAU); c.fill();
+    });
+    c.restore();
+    return { pos, R };
+  }
+  function subpix(L, x, y, s, col, o = {}) {
+    const c = L.ctx, a = o.a == null ? 1 : o.a, p = rgb3(col), g = s * (o.gap == null ? .1 : o.gap), sw = (s - 4 * g) / 3, out = [];
+    for (let k = 0; k < 3; k++) out.push({ x: x + g + k * (sw + g), y: y + g, w: sw, h: s - 2 * g });
+    if (a <= .005) return out;
+    c.save(); al(c, a);
+    c.beginPath(); c.roundRect(x, y, s, s, 10); c.fillStyle = DARK; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
+    out.forEach((b, k) => {
+      const q = [0, 0, 0]; q[k] = p[k];
+      c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 6); c.fillStyle = css(q); c.fill();
+      c.lineWidth = 2; c.strokeStyle = U.rgba(CH[k], .7); c.stroke();
+    });
+    c.restore();
+    return out;
+  }
+
+  /* ── rajzolópad ── */
+  let drag = null;
+  function lineCells(A, B) {                     // Bresenham: A-tól B-ig minden cella
+    const out = []; let [x, y] = A; const [x1, y1] = B, dx = Math.abs(x1 - x), dy = -Math.abs(y1 - y), sx = x < x1 ? 1 : -1, sy = y < y1 ? 1 : -1;
+    let err = dx + dy;
+    for (let n = 0; n < 4096; n++) { out.push([x, y]); if (x === x1 && y === y1) break; const e2 = 2 * err; if (e2 >= dy) { err += dy; x += sx; } if (e2 <= dx) { err += dx; y += sy; } }
+    return out;
+  }
+  function paint(L, img, o = {}) {
+    const px = o.px || 32, x0 = o.x || 0, y0 = o.y || 0, P = L.pointer, act = o.active !== false;
+    const cellAt = (X, Y) => { const i = Math.floor((X - x0) / px), j = Math.floor((Y - y0) / px); return inside(img, i, j) && X >= x0 && Y >= y0 ? [i, j] : null; };
+    let out = img;
+    if (act) {
+      const tool = o.tool || 'ceruza', col = tool === 'radír' ? (o.bg || '#ffffff') : (o.col || INK);
+      if (P.pressed) {
+        const h = cellAt(P.px, P.py);
+        if (h) { out = tool === 'kitöltés' ? fill(out, h[0], h[1], col) : setMany(out, [h], col); drag = tool === 'kitöltés' ? null : h; } else drag = null;
+      }
+      if (P.down && drag && tool !== 'kitöltés') {
+        const h = cellAt(P.x, P.y);
+        if (h && (h[0] !== drag[0] || h[1] !== drag[1])) { out = setMany(out, lineCells(drag, h), col); drag = h; }
+      }
+      if (!P.down && !P.pressed) drag = null;
+    }
+    const hover = act && P.inside ? cellAt(P.x, P.y) : null;
+    const v = grid(L, out, { x: x0, y: y0, px, lines: o.lines == null ? 1 : o.lines, hi: hover ? [hover] : null, a: o.a, frame: true });
+    return { img: out, changed: out !== img, hover, v };
+  }
+
+  return { bind, CH, NUMPX, rgb3, css, lum, make, copy, same, get, set, setMany, fromRows, fromDraw, rasterize, noise, resample, size, ops,
+    view, grid, zoom, vector, nodesOf, rgb, subpix, paint };
+})();
+/* ── MODUL VÉGE: DigPixel ── */
+
+/* ════════════════ A lecke saját kódja ════════════════ */
+/* Köbös Bézier-görbe, de Casteljau-szerkesztés, csomópontműveletek (beszúrás, törlés, típusváltás), transzformáció,
+   klón – a terv 4.3 szerint a lecke saját kódja (nem modul). */
+const U = Lesson.U, { clamp, lerp, smooth, inOut } = U;
+const F = Lesson.FONTS, TAU = Math.PI * 2;
+const INK = '#1c2440', MUT = '#565d72', RED = '#c8401c', TEAL = '#0a6f86', GOOD = '#1d7a45', BAD = '#b3261e', OKR = '#8f5a0c', PUR = '#7b4fa0', CARD = '#fffaf1';
+let L, c, GA = 1;
+const al = (a = 1) => { c.globalAlpha = GA * clamp(a); };
+const lab = (k) => L.lab(k), num = (k) => L.num(k);
+const fillS = (s, v) => { let i = 0; return s.replace(/#/g, () => (i < v.length ? String(v[i++]) : '#')); };
+const fillIn = (k, v) => fillS(lab(k), v);
+const nf = (v, d = 0) => U.fmt(v, d);
+const ln = (x1, y1, x2, y2, col, w = 2, dash) => { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.strokeStyle = col; c.lineWidth = w; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); };
+function arrowHead(x, y, an, col, hs = 13) {
+  c.fillStyle = col; c.beginPath(); c.moveTo(x, y); c.lineTo(x - hs * Math.cos(an - .45), y - hs * Math.sin(an - .45)); c.lineTo(x - hs * Math.cos(an + .45), y - hs * Math.sin(an + .45)); c.closePath(); c.fill();
+}
+function arrow(x1, y1, x2, y2, col, w = 3, dash) { c.lineCap = 'round'; ln(x1, y1, x2, y2, col, w, dash); c.lineCap = 'butt'; arrowHead(x2, y2, Math.atan2(y2 - y1, x2 - x1), col, 12 + w * 1.5); }
+const card = (x, y, w, h, a, bd, bw = 2, bg) => { al(a); c.setLineDash([]); c.beginPath(); c.roundRect(x, y, w, h, 14); c.fillStyle = bg || CARD; c.fill(); c.strokeStyle = bd || 'rgba(28,36,64,.16)'; c.lineWidth = bw; c.stroke(); };
+const title = (k, a, y = 86) => { al(a); return L.tx(lab(k), 40, y, { k, s: 50, w: 600, f: F.D, c: INK, max: 1300 }); };
+const tag = (k, x, y, a, col, o = {}) => { al(a); return L.pill(o.s2 || lab(k), x, y, Object.assign({ k, a: 'left', s: 24, w: 700, f: F.B, c: col || INK, bg: CARD, bd: col || 'rgba(28,36,64,.35)', bw: 2.5, pad: 11 }, o)); };
+/* tévhit-pár: áthúzott állítás → válasz (zöld) */
+function myth(kq, ka, x, y, st, t0, a, o = {}) {
+  const s = o.s || 26;
+  al(a * clamp((st - t0) / .5)); const b = L.pill(lab(kq), x, y, { k: kq, a: 'left', s, f: F.D, i: 1, w: 500, bg: '#ffffff', bd: BAD, c: BAD, pad: 14 });
+  const q = clamp((st - t0 - 1.2) / .4);
+  if (q > 0) { al(a); c.lineCap = 'round'; ln(b.x + 10, b.y + b.h / 2, lerp(b.x + 10, b.x + b.w - 10, q), b.y + b.h / 2, BAD, 4); c.lineCap = 'butt'; }
+  al(a * clamp((st - t0 - 1.6) / .5));
+  return L.pill(lab(ka), b.x, y + (o.dy || 60), { k: ka, a: 'left', s: s - 2, w: 700, f: F.B, bg: GOOD, c: '#ffffff', pad: 12 });
+}
+/* sortörés mért szélesség szerint (az L.tx nem tör) */
+function wrapLines(s, o, maxW) {
+  const out = []; let line = '';
+  for (const wd of String(s).split(' ')) { const t = line ? line + ' ' + wd : wd; if (line && L.measure(t, o).w > maxW) { out.push(line); line = wd; } else line = t; }
+  if (line) out.push(line);
+  return out;
+}
+function para(k, x, y, maxW, o, lh, txt) { const lines = wrapLines(String(txt == null ? lab(k) : txt).replace(/ ([%°])/g, '\u00a0$1'), o, maxW); lines.forEach((s, i) => L.tx(s, x, y + i * lh, Object.assign({ k }, o))); return y + lines.length * lh; }
+
+TtTipp.bind({ L: () => L, ga: () => GA });
+const { stamp, Tip, tipReset, veilIf, tipControls, tipHide, panelVeil, tipU, tipHead } = TtTipp;
+DigPixel.bind({ ga: () => GA });
+
+function background() {
+  c.globalAlpha = 1;
+  const g = c.createRadialGradient(680, 480, 100, 680, 540, 1300); g.addColorStop(0, '#f7f1e6'); g.addColorStop(1, '#efe6d6');
+  c.fillStyle = g; c.fillRect(0, 0, 1920, 1080);
+  c.strokeStyle = 'rgba(28,36,64,.045)'; c.lineWidth = 1; c.beginPath();
+  for (let x = 0; x <= 1920; x += 40) { c.moveTo(x + .5, 0); c.lineTo(x + .5, 1080); }
+  for (let y = 0; y <= 1080; y += 40) { c.moveTo(0, y + .5); c.lineTo(1920, y + .5); }
+  c.stroke();
+}
+
+/* ════════ a görbe matematikája ════════ */
+/* köbös Bézier-görbe pontja a képlettel (Bernstein-súlyok) */
+const W4 = (t) => [(1 - t) ** 3, 3 * (1 - t) ** 2 * t, 3 * (1 - t) * t * t, t ** 3];
+function bez(P, t) { const w = W4(t); return [w[0] * P[0][0] + w[1] * P[1][0] + w[2] * P[2][0] + w[3] * P[3][0], w[0] * P[0][1] + w[1] * P[1][1] + w[2] * P[2][1] + w[3] * P[3][1]]; }
+const mixP = (p, q, t) => [lerp(p[0], q[0], t), lerp(p[1], q[1], t)];
+/* de Casteljau: szintenként az osztópontok [[4 pont], [3], [2], [1]] */
+function dcLevels(P, t) { const out = [P]; while (out[out.length - 1].length > 1) { const Q = out[out.length - 1]; out.push(Q.slice(1).map((q, i) => mixP(Q[i], q, t))); } return out; }
+/* felosztás t-nél: két köbös darab (a szerkesztés pontjai az új fogantyúk) */
+function split(P, t) { const Lv = dcLevels(P, t); return [[Lv[0][0], Lv[1][0], Lv[2][0], Lv[3][0]], [Lv[3][0], Lv[2][1], Lv[1][2], Lv[0][3]]]; }
+const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+/* útvonal: {nodes: [{p, i (befutó fogantyú), o (kifutó fogantyú), type}], closed} – i. darab: p_i, o_i, i_(i+1), p_(i+1) */
+const cp = (p) => [p[0], p[1]];
+const cloneNode = (n) => ({ p: cp(n.p), i: n.i ? cp(n.i) : null, o: n.o ? cp(n.o) : null, type: n.type });
+const clonePath = (P) => ({ nodes: P.nodes.map(cloneNode), closed: !!P.closed });
+function segs(P) { const N = P.nodes, n = N.length, m = P.closed ? n : n - 1, out = []; for (let k = 0; k < m; k++) { const a = N[k], b = N[(k + 1) % n]; out.push([a.p, a.o, b.i, b.p]); } return out; }
+function pathAt(P, u) { const S = segs(P), k = Math.min(S.length - 1, Math.floor(u)); return bez(S[k], u - k); }
+function tracePath(P, map) {
+  const S = segs(P); if (!S.length) return;
+  const m = map || ((p) => p), p0 = m(S[0][0]); c.moveTo(p0[0], p0[1]);
+  S.forEach((s) => { const a = m(s[1]), b = m(s[2]), d = m(s[3]); c.bezierCurveTo(a[0], a[1], b[0], b[1], d[0], d[1]); });
+  if (P.closed) c.closePath();
+}
+/* a gép szerinti mérés: n pontban mintavételezve a két útvonal legnagyobb eltérése (u ∈ [0, darabszám]) */
+function maxDev(f, g, n = 400) { let m = 0; for (let k = 0; k <= n; k++) { const u = k / n; m = Math.max(m, dist(f(u), g(u))); } return m; }
+function strokeCurve(P, col, w, a, o = {}) {
+  al(a); c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); tracePath(P, o.map);
+  if (o.fill) { c.fillStyle = o.fill; c.fill(); }
+  c.strokeStyle = col; c.lineWidth = w; c.setLineDash(o.dash || []); c.stroke(); c.setLineDash([]);
+}
+
+/* ════════ pontjelek, húzás ════════ */
+function nodeMark(x, y, a, o = {}) {
+  if (o.hot) { al(a * .9); c.beginPath(); c.arc(x, y, 30, 0, TAU); c.fillStyle = 'rgba(200,64,28,.16)'; c.fill(); }
+  al(a); c.beginPath(); c.arc(x, y, o.r || 13, 0, TAU); c.fillStyle = o.fill || CARD; c.fill(); c.strokeStyle = o.col || INK; c.lineWidth = 3.5; c.stroke();
+  if (!o.hollow) { al(a); c.beginPath(); c.arc(x, y, 5, 0, TAU); c.fillStyle = o.col || INK; c.fill(); }
+}
+function handleMark(x, y, a, o = {}) {
+  if (o.hot) { al(a * .9); c.beginPath(); c.arc(x, y, 30, 0, TAU); c.fillStyle = 'rgba(200,64,28,.16)'; c.fill(); }
+  const h = o.r || 11;
+  al(a); c.beginPath(); c.rect(x - h, y - h, 2 * h, 2 * h); c.fillStyle = CARD; c.fill(); c.strokeStyle = o.col || TEAL; c.lineWidth = 3.5; c.stroke();
+}
+const handleLine = (p, q, a, col = TEAL) => { al(a); ln(p[0], p[1], q[0], q[1], col, 2.5); };
+/* a pontok nevének betűje (kódban rögzített jel, mint egy képletjel) */
+const ptName = (s, x, y, a, col = INK) => { al(a); L.tx(s, x, y, { s: 30, w: 700, f: F.D, i: 1, c: col, a: 'center', b: 'middle' }); };
+/* húzás: list = [{p: () => [x, y] (képernyőn), set(x, y)}]; csak az aktív jelenetben */
+const GRAB = 42;
+function dragPts(S, list, act, box) {
+  S.hot = -1; if (!act) { S.drag = -1; return; }
+  const P = L.pointer, near = (x, y) => { let b = -1, bd = GRAB; list.forEach((it, i) => { const p = it.p(); const d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; b = i; } }); return b; };
+  if (P.pressed) S.drag = near(P.px, P.py);
+  if (S.drag >= 0 && (P.down || P.pressed)) {
+    const x = clamp(P.x, box[0], box[2]), y = clamp(P.y, box[1], box[3]);
+    list[S.drag].set(x, y); S.moved = true;
+  }
+  if (!P.down) S.drag = -1;
+  S.hot = S.drag >= 0 ? S.drag : (P.inside ? near(P.x, P.y) : -1);
+}
+
+/* ════════ az S-ív (1–3. lépés): rajzegységben, lefelé növő y ════════ */
+const S_PTS = [[30, 270], [290, 270], [10, 30], [270, 30]];
+const NAMES = ['A', 'B', 'C', 'D'];
+const view = (ox, oy, s) => ({ ox, oy, s, to: (p) => [ox + p[0] * s, oy + p[1] * s], from: (x, y) => [(x - ox) / s, (y - oy) / s] });
+const pathOf4 = (P) => ({ nodes: [{ p: P[0], i: null, o: P[1] }, { p: P[3], i: P[2], o: null }], closed: false });
+
+/* ════════ 1. Tippelj! – hány szám? ════════ */
+const P1 = Tip(['néhány tipp', 'ezer tipp', 'millió tipp'], 'néhány tipp');
+const TEXP1 = 3;
+let RASTER1 = null, RSIDE = 1000, BPP = 24;
+function scene1(st, a) {
+  const yRow = tipHead(P1, st, a, 'tipp kérdés 1', { tExp: TEXP1 });
+  const V = view(70, 250, 2.45), u = tipU(P1, st), ex = P1.guess ? clamp(u / TEXP1) : 0, rev = P1.guess ? smooth((u - TEXP1) / .6) : 0;
+  const S = pathOf4(S_PTS);
+  strokeCurve(S, INK, 9, a, { map: V.to });
+  // kísérlet: a négy pont egyenként, koordinátával
+  S_PTS.forEach((p, i) => {
+    const e = a * smooth((ex * 4.4 - i * .9) / .6); if (e <= 0) return;
+    const q = V.to(p), isN = i === 0 || i === 3;
+    if (i === 1) handleLine(V.to(S_PTS[0]), q, e); if (i === 2) handleLine(V.to(S_PTS[3]), q, e);
+    if (isN) nodeMark(q[0], q[1], e); else handleMark(q[0], q[1], e);
+    const dy = i < 2 ? 54 : -48;
+    al(e); L.pill(NAMES[i] + ' (' + p[0] + '; ' + p[1] + ')', q[0] + (i === 2 ? 30 : 0), q[1] + dy, { s: 26, w: 600, f: F.M, c: isN ? INK : TEAL, bg: CARD, bd: isN ? INK : TEAL, bw: 2, pad: 9, a: 'center', ls: '0.1px' });
+  });
+  // a két kártya: vektor (8 szám) – raszter (3 millió szám)
+  const X = 900, Wc = 440;
+  if (rev > 0) {
+    const e = a * rev;
+    card(X, yRow + 70, Wc, 250, e, TEAL, 3);
+    al(e); L.tx(lab('vektor kártya cím'), X + 24, yRow + 118, { k: 'vektor kártya cím', s: 28, w: 700, f: F.B, c: TEAL, max: Wc - 48 });
+    const nums = S_PTS.flat();
+    nums.forEach((v, i) => { al(e); L.pill(String(v), X + 50 + (i % 4) * 104, yRow + 172 + Math.floor(i / 4) * 52, { s: 26, w: 700, f: F.M, c: INK, bg: '#e5f0f2', bd: TEAL, bw: 1.5, pad: 8, a: 'center' }); });
+    al(e); L.tx(fillIn('nyolc szám felirat', [4, nums.length]), X + 24, yRow + 296, { k: 'nyolc szám felirat', s: 26, w: 700, f: F.B, c: INK, max: Wc - 48 });
+    const e2 = a * smooth((u - TEXP1 - .5) / .6);
+    card(X, yRow + 350, Wc, 400, e2, RED, 3);
+    al(e2); L.tx(lab('raszter kártya cím'), X + 24, yRow + 398, { k: 'raszter kártya cím', s: 28, w: 700, f: F.B, c: RED, max: Wc - 48 });
+    if (RASTER1) DigPixel.grid(L, RASTER1, { x: X + 24, y: yRow + 420, px: 8, lines: .35, a: e2 });
+    const bytesPx = BPP / 8, total = DigPixel.size(RSIDE, RSIDE, BPP);
+    al(e2); L.tx(fillIn('raszter szám felirat', [nf(RSIDE), nf(RSIDE), nf(bytesPx)]), X + 24, yRow + 655, { k: 'raszter szám felirat', s: 26, w: 600, f: F.B, c: INK, max: Wc - 48 });
+    al(e2); L.tx(lab('sematikus bélyeg'), X + 236, yRow + 520, { k: 'sematikus bélyeg', s: 22, w: 500, f: F.B, i: 1, c: MUT });
+    al(e2); L.tx(fillIn('raszter összeg felirat', [nf(total)]), X + 24, yRow + 712, { k: 'raszter összeg felirat', s: 30, w: 700, f: F.M, c: RED, max: Wc - 48, ls: '0.1px' });
+  }
+}
+
+/* ════════ 2. Csomópont és fogantyú (húzható) ════════ */
+const S2 = { pts: null, drag: -1, hot: -1 };
+const V2 = view(150, 190, 2.6);
+function reset2() { S2.pts = S_PTS.map(cp); S2.drag = -1; S2.moved = false; }
+function scene2(st, a, act) {
+  title('csomópont cím', a);
+  if (!S2.pts) reset2();
+  const P = S2.pts, list = P.map((p, i) => ({ p: () => V2.to(p), set: (x, y) => { P[i] = V2.from(x, y); } }));
+  dragPts(S2, list, act, [60, 190, 900, 1030]);
+  const Q = P.map(V2.to);
+  handleLine(Q[0], Q[1], a); handleLine(Q[3], Q[2], a);
+  strokeCurve(pathOf4(P), INK, 8, a, { map: V2.to });
+  // kezdőirány: nyíl a fogantyú felé
+  const e = a * smooth((st - .8) / .6);
+  [[0, 1], [3, 2]].forEach(([n, h]) => {
+    const d = dist(Q[n], Q[h]); if (d < 4) return;
+    const ux = (Q[h][0] - Q[n][0]) / d, uy = (Q[h][1] - Q[n][1]) / d;
+    al(e); arrow(Q[n][0], Q[n][1], Q[n][0] + ux * 96, Q[n][1] + uy * 96, RED, 4);
+  });
+  Q.forEach((q, i) => { (i === 0 || i === 3 ? nodeMark : handleMark)(q[0], q[1], a, { hot: S2.hot === i }); });
+  Q.forEach((q, i) => ptName(NAMES[i], q[0] + (i % 3 === 0 ? -34 : 34), q[1] - 30, a, i % 3 === 0 ? INK : TEAL));
+  // a csomópont és a fogantyú neve a pontok mellett (az alapállásban egymástól távol)
+  // a pont alatt, ha ott elfér a színpadon; különben fölötte
+  const yb = (q) => (q[1] + 74 < 1060 ? q[1] + 50 : q[1] - 50);
+  tag('csomópont felirat', Math.max(20, Q[0][0] - 20), yb(Q[0]), a, INK, { a: 'left' });
+  tag('fogantyú felirat', Math.max(200, Q[1][0] - 40), yb(Q[1]), a, TEAL, { a: 'right' });
+  // jobb oszlop
+  const X = 960;
+  al(a); nodeMark(X + 14, 260, a); L.tx(lab('csomópont felirat'), X + 44, 269, { k: 'csomópont felirat', s: 26, w: 600, f: F.B, c: INK });
+  handleMark(X + 14, 316, a); al(a); L.tx(lab('fogantyú felirat'), X + 44, 325, { k: 'fogantyú felirat', s: 26, w: 600, f: F.B, c: TEAL });
+  al(e); arrow(X, 392, X + 50, 392, RED, 4);
+  al(e); para('indul felirat', X + 66, 400, 300, { s: 24, w: 600, f: F.B, c: RED }, 32);
+  const e3 = a * smooth((st - 1.6) / .6);
+  al(e3); para('hossz felirat', X, 500, 370, { s: 24, w: 600, f: F.B, c: INK }, 32);
+  myth('tévhit kérdés 2', 'tévhit válasz 2', X, 640, st, 2.4, a, { s: 24, dy: 62 });
+  al(a * smooth((st - 3.4) / .6)); L.pill(lab('húzd felirat'), X, 860, { k: 'húzd felirat', s: 26, w: 700, f: F.B, c: '#ffffff', bg: RED, bd: RED, pad: 12, a: 'left' });
+}
+
+/* ════════ 3. A gép így számol: de Casteljau ════════ */
+const S3 = {};
+const V3 = view(60, 190, 2.35), TPLAY = 6;
+function reset3() { S3.t = clamp(num('kezdő t')); S3.tp = -99; }
+const t3 = (st) => (S3.tp < -50 ? S3.t : clamp((st - S3.tp) / TPLAY));
+function scene3(st, a, act) {
+  title('számol cím', a);
+  const t = t3(st), P = S_PTS.map(V3.to), Lv = dcLevels(P, t);
+  if (act && S3.tp > -50 && S3.sld) S3.sld.set(Math.round(t * 100) / 100);
+  // a teljes görbe halványan, a már „kiszámolt” rész erősen
+  strokeCurve(pathOf4(P), INK, 5, a * .22);
+  al(a); c.lineCap = 'round'; c.beginPath(); for (let k = 0; k <= 160; k++) { const q = bez(P, t * k / 160); if (k) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); } c.strokeStyle = RED; c.lineWidth = 8; c.stroke();
+  // 0. szint: a négy pont és a három szakasz
+  al(a); ln(P[0][0], P[0][1], P[1][0], P[1][1], MUT, 2.5); ln(P[1][0], P[1][1], P[2][0], P[2][1], MUT, 2.5, [10, 8]); ln(P[2][0], P[2][1], P[3][0], P[3][1], MUT, 2.5);
+  const COLS = [TEAL, PUR, RED];
+  [1, 2].forEach((lv) => { const Q = Lv[lv]; for (let k = 0; k + 1 < Q.length; k++) { al(a); ln(Q[k][0], Q[k][1], Q[k + 1][0], Q[k + 1][1], COLS[lv - 1], 3.5); } });
+  [1, 2, 3].forEach((lv) => Lv[lv].forEach((q) => { al(a); c.beginPath(); c.arc(q[0], q[1], lv === 3 ? 15 : 10, 0, TAU); c.fillStyle = COLS[lv - 1]; c.fill(); c.strokeStyle = '#ffffff'; c.lineWidth = 2.5; c.stroke(); }));
+  P.forEach((q, i) => { (i % 3 === 0 ? nodeMark : handleMark)(q[0], q[1], a); ptName(NAMES[i], q[0] + (i % 3 === 0 ? -34 : 34), q[1] + (i < 2 ? 40 : -34), a, i % 3 === 0 ? INK : TEAL); });
+  // jobb oszlop: t, arány, súlyok
+  const X = 900;
+  al(a); L.tx(fillIn('t felirat', [nf(t, 2)]), X, 260, { k: 't felirat', s: 56, w: 700, f: F.M, c: RED, ls: '0.1px' });
+  al(a); L.tx(fillIn('arány felirat', [nf(t * 100)]), X, 312, { k: 'arány felirat', s: 24, w: 600, f: F.B, c: INK, max: 440 });
+  al(a); L.tx(lab('súly cím'), X, 382, { k: 'súly cím', s: 24, w: 700, f: F.B, c: INK, max: 440 });
+  const w = W4(t), BH = 300, base = 740, BW = 74;
+  w.forEach((v, i) => {
+    const x = X + 20 + i * 104, h = v * BH, col = i % 3 === 0 ? INK : TEAL;
+    al(a); c.beginPath(); c.rect(x, base - BH, BW, BH); c.fillStyle = 'rgba(28,36,64,.05)'; c.fill();
+    al(a); c.beginPath(); c.rect(x, base - h, BW, h); c.fillStyle = U.rgba(col, .75); c.fill();
+    ptName(NAMES[i], x + BW / 2, base + 34, a, col);
+    al(a); L.tx(fillIn('súly felirat', [nf(v * 100)]), x + BW / 2, base + 68, { k: 'súly felirat', s: 24, w: 700, f: F.M, c: col, a: 'center', ls: '0.1px' });
+  });
+  al(a); ln(X + 10, base, X + 430, base, INK, 2);
+  al(a); L.tx(lab('összeg felirat'), X, base + 114, { k: 'összeg felirat', s: 24, w: 600, f: F.B, c: MUT });
+  // képlet alul
+  card(40, 900, 1300, 110, a, 'rgba(28,36,64,.25)', 2);
+  al(a); L.tx(lab('képlet felirat'), 690, 968, { k: 'képlet felirat', s: 34, w: 500, f: F.D, i: 1, c: INK, a: 'center', max: 1240 });
+  if (S3.tp > -50 && st - S3.tp < TPLAY + .5) stamp('lassítva', 640, 140, a);
+}
+
+/* ════════ két domb (4–5. lépés) ════════ */
+const HILL_SMOOTH = () => ({ closed: false, nodes: [
+  { p: [120, 940], i: null, o: [210, 380], type: 'sarok' },
+  { p: [680, 800], i: [520, 800], o: [840, 800], type: 'sima' },
+  { p: [1240, 940], i: [1150, 380], o: null, type: 'sarok' }] });
+const HILL_CORNER = () => { const h = HILL_SMOOTH(); h.nodes[1].i = [600, 560]; h.nodes[1].o = [760, 560]; h.nodes[1].type = 'sarok'; return h; };
+function drawEditor(P, a, o = {}) {
+  const N = P.nodes;
+  N.forEach((n) => { if (n.i) handleLine(n.p, n.i, a); if (n.o) handleLine(n.p, n.o, a); });
+  N.forEach((n, k) => {
+    if (n.i) handleMark(n.i[0], n.i[1], a, { hot: o.hot === 'i' + k });
+    if (n.o) handleMark(n.o[0], n.o[1], a, { hot: o.hot === 'o' + k });
+    nodeMark(n.p[0], n.p[1], a, { hot: o.hot === 'p' + k, col: o.nodeCol && o.nodeCol[k], fill: o.nodeFill && o.nodeFill[k] });
+  });
+}
+/* húzható pontok egy útvonalhoz; sima csomópontnál a másik fogantyú a húzottal szemben marad (a saját hosszával) */
+function editList(P, opt = {}) {
+  const out = [], ids = [];
+  P.nodes.forEach((n, k) => {
+    const add = (id, get, set) => { out.push({ p: get, set }); ids.push(id + k); };
+    if (n.i) add('i', () => n.i, (x, y) => { n.i = [x, y]; if (n.type === 'sima' && n.o) n.o = opposite(n.p, n.i, n.o); });
+    if (n.o) add('o', () => n.o, (x, y) => { n.o = [x, y]; if (n.type === 'sima' && n.i) n.i = opposite(n.p, n.o, n.i); });
+    if (opt.nodes !== false) add('p', () => n.p, (x, y) => { const dx = x - n.p[0], dy = y - n.p[1]; n.p = [x, y]; if (n.i) n.i = [n.i[0] + dx, n.i[1] + dy]; if (n.o) n.o = [n.o[0] + dx, n.o[1] + dy]; });
+  });
+  return { list: out, ids };
+}
+function opposite(p, h, other) { const d = dist(p, h), l = dist(p, other); if (d < 1e-6) return other; return [p[0] - (h[0] - p[0]) / d * l, p[1] - (h[1] - p[1]) / d * l]; }
+function handleAngle(n) { if (!n.i || !n.o) return 180; const a1 = Math.atan2(n.i[1] - n.p[1], n.i[0] - n.p[0]), a2 = Math.atan2(n.o[1] - n.p[1], n.o[0] - n.p[0]); let d = Math.abs(a1 - a2) * 180 / Math.PI; if (d > 180) d = 360 - d; return d; }
+
+/* ════════ 4. Sima vagy sarok? ════════ */
+const S4 = {};
+function reset4() { S4.P = HILL_CORNER(); S4.tt = -99; S4.from = null; S4.drag = -1; S4.hot = -1; }
+/* simítás: a két fogantyú egy egyenesbe fordul – a két irány „átlagába” (a szögfelezőre merőlegesen), a hosszuk marad */
+function smoothTargets(m) {
+  const ri = dist(m.p, m.i), ro = dist(m.p, m.o);
+  let dx = (m.o[0] - m.p[0]) / ro - (m.i[0] - m.p[0]) / ri, dy = (m.o[1] - m.p[1]) / ro - (m.i[1] - m.p[1]) / ri;
+  const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+  return { i: [m.p[0] - dx * ri, m.p[1] - dy * ri], o: [m.p[0] + dx * ro, m.p[1] + dy * ro] };
+}
+function toggle4(st) {
+  const m = S4.P.nodes[1];
+  settle4(st);
+  if (m.type === 'sarok') { m.type = 'sima'; const T = smoothTargets(m); S4.from = { i: cp(m.i), o: cp(m.o) }; S4.to = T; S4.tt = st; }
+  else { m.type = 'sarok'; S4.from = null; }
+}
+function turn(p, h0, h1, u) {
+  const r0 = dist(p, h0), r1 = dist(p, h1);
+  let a0 = Math.atan2(h0[1] - p[1], h0[0] - p[0]), a1 = Math.atan2(h1[1] - p[1], h1[0] - p[0]);
+  if (a1 - a0 > Math.PI) a1 -= TAU; if (a0 - a1 > Math.PI) a1 += TAU;
+  const an = lerp(a0, a1, u), r = lerp(r0, r1, u); return [p[0] + Math.cos(an) * r, p[1] + Math.sin(an) * r];
+}
+/* a simítás animációja: 0,6 mp alatt fordulnak be (zárt képlet az időből) */
+function anim4(st) {
+  const m = S4.P.nodes[1]; if (!S4.from) return;
+  const u = inOut(clamp((st - S4.tt) / .6));
+  m.i = turn(m.p, S4.from.i, S4.to.i, u); m.o = turn(m.p, S4.from.o, S4.to.o, u);
+  if (u >= 1) S4.from = null;
+}
+function settle4(st) { if (S4.from) { anim4(st + 99); } }
+function scene4(st, a, act) {
+  title('sima cím', a);
+  if (!S4.P) reset4();
+  if (act) anim4(st); else settle4(st);
+  const E = editList(S4.P);
+  if (!S4.from) dragPts(S4, E.list, act, [60, 330, 1320, 1030]); else S4.hot = -1;
+  const m = S4.P.nodes[1], ang = handleAngle(m), straight = Math.abs(180 - ang) < 1;
+  strokeCurve(S4.P, INK, 8, a, { fill: 'rgba(10,111,134,.08)' });
+  // a középső csomópont fogantyúinak egyenese (sima: egy egyenes)
+  if (m.i && m.o) { al(a * .6); ln(m.i[0], m.i[1], m.o[0], m.o[1], straight ? GOOD : RED, 2, [8, 8]); }
+  drawEditor(S4.P, a, { hot: S4.hot >= 0 ? E.ids[S4.hot] : null, nodeCol: [INK, m.type === 'sima' ? GOOD : RED, INK] });
+  const col = m.type === 'sima' ? GOOD : RED;
+  const b = tag(m.type === 'sima' ? 'sima felirat' : 'sarok felirat', 40, 180, a, col, { s: 30, c: '#ffffff', bg: col, bd: col, pad: 14 });
+  al(a); L.tx(fillIn('szög felirat', [nf(ang)]), b.x + b.w + 30, 190, { k: 'szög felirat', s: 28, w: 600, f: F.M, c: INK, ls: '0.1px' });
+  al(a); L.tx(lab(straight ? 'egyenes felirat' : 'törés felirat'), 40, 262, { k: straight ? 'egyenes felirat' : 'törés felirat', s: 26, w: 600, f: F.B, i: 1, c: straight ? GOOD : RED });
+  al(a * smooth((st - 1) / .6)); L.pill(lab('húzd felirat'), 1320, 262, { k: 'húzd felirat', s: 24, w: 700, f: F.B, c: '#ffffff', bg: RED, bd: RED, pad: 11, a: 'right' });
+}
+
+/* ════════ 5. Beszúrás (tévhit) és törlés ════════ */
+const P5 = Tip(['változik tipp', 'marad tipp', 'egyenes tipp'], 'marad tipp');
+const TEXP5 = 3.2, S5 = {};
+let BASE5 = null;
+function reset5() { S5.t = .5; S5.mode = 0; S5.ti = -99; S5.td = -99; S5.ins = null; S5.del = null; S5.prev = null; if (S5.sld) { S5.sld.set(.5); S5.sld.input.disabled = true; } }
+/* beszúrás t-nél a bal darabba (a felosztás pontjai lesznek az új fogantyúk) */
+function inserted(P, t) {
+  const Q = clonePath(P), s = segs(Q)[0], [l, r] = split(s, t);
+  Q.nodes[0].o = l[1];
+  const nn = { p: l[3], i: l[2], o: r[1], type: 'sima' };
+  Q.nodes[1].i = r[2];
+  Q.nodes.splice(1, 0, nn);
+  return Q;
+}
+/* törlés: az eredeti középső csomópont kiesik; a két szomszéd megmaradó fogantyúi közé egy görbe kerül */
+function deleted(P) { const Q = clonePath(P), k = Q.nodes.length === 4 ? 2 : 1; Q.nodes.splice(k, 1); return Q; }
+function doInsert(st) { S5.ins = inserted(BASE5, S5.t); S5.mode = 1; S5.ti = st; S5.td = -99; S5.del = null; S5.prev = null; }
+function doDelete(st) { S5.prev = S5.mode === 1 ? S5.ins : BASE5; S5.del = deleted(S5.prev); S5.mode = 2; S5.td = st; }
+// a csúszka és a gombok csak a tipp után látszanak (különben a panel túlcsordul)
+function show5(v) { if (!S5.sld) return; S5.sld.input.disabled = !v; [S5.sld.el, S5.bIns && S5.bIns.parentNode].forEach((e) => { if (e) e.style.display = v ? '' : 'none'; }); }
+P5.on = () => show5(true);
+function scene5(st, a) {
+  tipHead(P5, st, a, 'tipp kérdés 5', { tExp: TEXP5 });
+  if (!BASE5) return;
+  const u = tipU(P5, st);
+  // a tipp után magától beszúr (a kísérlet), ha a diák még nem nyúlt hozzá
+  let mode = S5.mode, ins = S5.ins, ti = S5.ti;
+  if (P5.guess && mode === 0 && S5.auto !== false) { mode = 1; ins = inserted(BASE5, S5.t); ti = P5.gt + .4; }
+  const base = BASE5;
+  if (mode === 2) {
+    const e = smooth((st - S5.td) / .7);
+    strokeCurve(S5.prev, MUT, 4, a * lerp(1, .55, e), { dash: [12, 10] });
+    al(a * e); strokeCurve(S5.del, RED, 8, a * e);
+    drawEditor(S5.del, a * e);
+    const old = S5.prev.nodes.length === 4 ? S5.prev.nodes[2] : S5.prev.nodes[1];
+    al(a * e); ln(old.p[0] - 18, old.p[1] - 18, old.p[0] + 18, old.p[1] + 18, RED, 4); ln(old.p[0] - 18, old.p[1] + 18, old.p[0] + 18, old.p[1] - 18, RED, 4);
+    tag('törölve felirat', 40, 300, a * e, RED);
+    tag('változott felirat', 40, 360, a * smooth((st - S5.td - .6) / .5), RED, { s: 28, c: '#ffffff', bg: RED, bd: RED });
+    tag('régi felirat', 1320, 300, a * e, MUT, { a: 'right' });
+    return;
+  }
+  // a régi görbe széles halvány sávként – az új rajta pontosan fut
+  strokeCurve(base, 'rgba(10,111,134,.22)', 22, a);
+  if (mode === 0) {
+    strokeCurve(base, INK, 7, a); drawEditor(base, a);
+    const q = bez(segs(base)[0], S5.t);
+    al(a); c.beginPath(); c.arc(q[0], q[1], 16, 0, TAU); c.strokeStyle = RED; c.lineWidth = 3; c.setLineDash([5, 5]); c.stroke(); c.setLineDash([]);
+    al(a); ln(q[0] - 8, q[1], q[0] + 8, q[1], RED, 3); ln(q[0], q[1] - 8, q[0], q[1] + 8, RED, 3);
+    return;
+  }
+  const t = S5.t, e = smooth((st - ti) / 1.2), seg = segs(base)[0], Lv = dcLevels(seg, t);
+  // a szerkesztés (mint a 3. lépésben) – halványan, utána elhalványul
+  const ec = a * smooth((st - ti) / .5) * (1 - .7 * smooth((st - ti - 2.4) / .8));
+  if (ec > .01) {
+    al(ec); ln(seg[0][0], seg[0][1], seg[1][0], seg[1][1], MUT, 2); ln(seg[1][0], seg[1][1], seg[2][0], seg[2][1], MUT, 2, [8, 7]); ln(seg[2][0], seg[2][1], seg[3][0], seg[3][1], MUT, 2);
+    al(ec); ln(Lv[1][0][0], Lv[1][0][1], Lv[1][1][0], Lv[1][1][1], TEAL, 2.5); ln(Lv[1][1][0], Lv[1][1][1], Lv[1][2][0], Lv[1][2][1], TEAL, 2.5);
+    al(ec); ln(Lv[2][0][0], Lv[2][0][1], Lv[2][1][0], Lv[2][1][1], PUR, 2.5);
+  }
+  // a fogantyúk a régi helyükről az újra mozognak (a görbe közben is a régi marad)
+  const Pn = clonePath(ins), n0 = base.nodes[0], n1 = base.nodes[1];
+  Pn.nodes[0].o = mixP(n0.o, ins.nodes[0].o, e); Pn.nodes[2].i = mixP(n1.i, ins.nodes[2].i, e);
+  const pc = Pn.nodes[1]; pc.i = mixP(pc.p, ins.nodes[1].i, e); pc.o = mixP(pc.p, ins.nodes[1].o, e);
+  const S = segs(Pn);
+  [[S[0], INK], [S[1], PUR], [S[2], INK]].forEach(([s, col]) => { al(a); c.lineCap = 'round'; c.beginPath(); c.moveTo(s[0][0], s[0][1]); c.bezierCurveTo(s[1][0], s[1][1], s[2][0], s[2][1], s[3][0], s[3][1]); c.strokeStyle = col; c.lineWidth = 7; c.stroke(); });
+  drawEditor(Pn, a, { nodeCol: [INK, RED, INK, INK] });
+  const np = ins.nodes[1].p;
+  // a felirat a csomóponttól balra, ha ott elfér; különben jobbra
+  const wN = L.measure(lab('új csomópont felirat'), { s: 24, w: 700, f: F.B }).w + 30, lft = np[0] - 30 - wN > 20;
+  tag('új csomópont felirat', lft ? np[0] - 30 : np[0] + 30, np[1] + 64, a * smooth((st - ti - .3) / .5), RED, { a: lft ? 'right' : 'left' });
+  const devv = DEV5(ins, t);
+  tag('eltérés felirat', 40, 300, a * smooth((st - ti - 1.4) / .5), GOOD, { s2: fillIn('eltérés felirat', [nf(devv, 2)]), s: 26 });
+  tag('régi felirat', 1320, 300, a * smooth((st - ti - 1.4) / .5), TEAL, { a: 'right' });
+}
+/* a régi görbe és a beszúrás utáni görbe legnagyobb eltérése: a régi bal darab u-nál ↔ az új darabok megfelelő pontja */
+function DEV5(ins, t) {
+  const old = segs(BASE5), nw = segs(ins);
+  const f = (v) => { const g = v * 2; return g < 1 ? bez(old[0], g) : bez(old[1], g - 1); };
+  const g = (v) => { const w = v * 2; if (w < 1) return w <= t ? bez(nw[0], w / t) : bez(nw[1], (w - t) / (1 - t)); return bez(nw[2], w - 1); };
+  return maxDev(f, g, 400);
+}
+
+/* ════════ 6. Rajz görbékből ════════ */
+const S6 = {};
+const C6 = [430, 610];
+const KC = 4 * (Math.SQRT2 - 1) / 3;   // a kör negyedének fogantyú-aránya
+function shape6(name) {
+  const [x0, y0] = C6, P = (dx, dy) => [x0 + dx, y0 + dy];
+  if (name === 'levél') return { closed: true, fill: 'rgba(29,122,69,.22)', col: GOOD, nodes: [
+    { p: P(-190, 250), i: P(-310, 40), o: P(40, 260), type: 'sarok' },
+    { p: P(200, -270), i: P(250, 0), o: P(-150, -270), type: 'sarok' }] };
+  if (name === 'szív') return { closed: true, fill: 'rgba(200,64,28,.18)', col: RED, nodes: [
+    { p: P(0, -130), i: P(-120, -330), o: P(120, -330), type: 'sarok' },
+    { p: P(0, 290), i: P(330, -10), o: P(-330, -10), type: 'sarok' }] };
+  const R = 270, k = KC * R;
+  return { closed: true, fill: 'rgba(10,111,134,.14)', col: TEAL, nodes: [
+    { p: P(R, 0), i: P(R, -k), o: P(R, k), type: 'sima' },
+    { p: P(0, R), i: P(k, R), o: P(-k, R), type: 'sima' },
+    { p: P(-R, 0), i: P(-R, k), o: P(-R, -k), type: 'sima' },
+    { p: P(0, -R), i: P(-k, -R), o: P(k, -R), type: 'sima' }] };
+}
+const SH6 = ['levél', 'szív', 'kör'];
+function reset6() { S6.cur = 'levél'; S6.prev = null; S6.tt = -99; S6.P = shape6('levél'); S6.drag = -1; S6.hot = -1; }
+function pick6(n, st) { if (n === S6.cur) return; S6.prev = { name: S6.cur, P: S6.P }; S6.cur = n; S6.P = shape6(n); S6.tt = st; }
+function circErr(P) { let m = 0; for (let k = 0; k <= 4000; k++) { const q = pathAt(P, k / 1000), r = dist(q, C6); m = Math.max(m, Math.abs(r - 270) / 270); } return m; }
+function scene6(st, a, act) {
+  title('rajz cím', a);
+  if (!S6.P) reset6();
+  const e = smooth((st - S6.tt) / .6);
+  if (S6.prev && e < 1) { const Q = S6.prev.P; strokeCurve(Q, Q.col, 6, a * (1 - e), { fill: Q.fill }); }
+  const P = S6.P, E = editList(P);
+  dragPts(S6, E.list, act && e >= 1, [60, 200, 820, 1030]);
+  if (S6.cur === 'kör') { al(a * e); c.beginPath(); c.arc(C6[0], C6[1], 270, 0, TAU); c.strokeStyle = INK; c.lineWidth = 1.2; c.stroke(); }
+  strokeCurve(P, P.col, 6, a * e, { fill: P.fill });
+  drawEditor(P, a * e, { hot: S6.hot >= 0 ? E.ids[S6.hot] : null });
+  // jobb oszlop: darabszámok és a „fájl”
+  const X = 880, nN = P.nodes.length, nH = P.nodes.reduce((s, n) => s + (n.i ? 1 : 0) + (n.o ? 1 : 0), 0);
+  al(a * e); L.tx(fillIn('darab felirat', [nN, nH]), X, 230, { k: 'darab felirat', s: 28, w: 700, f: F.B, c: P.col, max: 460 });
+  al(a * e); L.tx(fillIn('számok felirat', [2 * (nN + nH)]), X, 278, { k: 'számok felirat', s: 28, w: 700, f: F.M, c: INK, ls: '0.1px' });
+  al(a * e); L.tx(lab('fájl felirat'), X, 340, { k: 'fájl felirat', s: 24, w: 600, f: F.B, c: MUT });
+  const nums = []; P.nodes.forEach((n) => { [n.i, n.p, n.o].forEach((q) => { if (q) nums.push(Math.round(q[0] - C6[0]), Math.round(q[1] - C6[1])); }); });
+  card(X, 362, 450, 30 + Math.ceil(nums.length / 4) * 40, a * e, 'rgba(28,36,64,.25)', 2);
+  nums.forEach((v, i) => { al(a * e); L.tx(nf(v), X + 100 + (i % 4) * 104, 400 + Math.floor(i / 4) * 40, { s: 24, w: 600, f: F.M, c: INK, a: 'right', ls: '0.1px' }); });
+  if (S6.cur === 'kör') {
+    const err = circErr(P) * 100;
+    al(a * e); para('kör eltérés felirat', X, 700, 450, { s: 24, w: 600, f: F.B, c: TEAL }, 32, fillIn('kör eltérés felirat', [nf(err, 2)]));
+    al(a * e); ln(X, 800, X + 50, 800, INK, 1.2);
+    al(a * e); L.tx(lab('valódi kör felirat'), X + 64, 808, { k: 'valódi kör felirat', s: 24, w: 500, f: F.B, i: 1, c: MUT, max: 386 });
+  }
+  stamp('kitalált', 40, 1030, a);
+}
+
+/* ════════ 7. Tükrözés, forgatás, klónozás ════════ */
+const S7 = {};
+const C7 = [520, 640];
+const LEAF7 = () => ({ closed: true, fill: 'rgba(29,122,69,.24)', col: GOOD, nodes: [
+  { p: [0, 0], i: [-110, -70], o: [80, -40], type: 'sarok' },
+  { p: [60, -250], i: [110, -120], o: [-70, -170], type: 'sarok' }] });
+const PN7 = ['A', 'C', 'B', 'D', 'F', 'E'];  // a pontok neve a bejárás sorrendjében (A, …, D a csúcs)
+function reset7() { S7.L = LEAF7(); S7.rot = 0; S7.mir = 1; S7.from = { rot: 0, mir: 1 }; S7.tt = -99; S7.clone = 0; S7.tc = -99; S7.drag = -1; S7.hot = -1; S7.last = null; }
+function tf7(st) { const u = inOut(clamp((st - S7.tt) / .8)); return { rot: lerp(S7.from.rot, S7.rot, u), mir: lerp(S7.from.mir, S7.mir, u), u }; }
+function op7(kind, st) {
+  const cur = tf7(st); S7.from = { rot: cur.rot, mir: cur.mir };
+  if (kind === 'tükrözés') S7.mir = -S7.mir; else S7.rot += num('forgatás szöge');
+  S7.tt = st; S7.last = kind;
+}
+/* transzformáció a levél saját egységében (alap: a talppont) → képernyő; extra: a klón forgatása */
+function T7(tf, extra = 0) {
+  const r = (tf.rot + extra) * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r);
+  return (p) => { const x = p[0] * tf.mir, y = p[1]; return [C7[0] + x * cs - y * sn, C7[1] + x * sn + y * cs]; };
+}
+function mapPath(P, m) { const Q = clonePath(P); Q.nodes.forEach((n) => { n.p = m(n.p); if (n.i) n.i = m(n.i); if (n.o) n.o = m(n.o); }); Q.fill = P.fill; Q.col = P.col; return Q; }
+function inv7(tf) { const r = tf.rot * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r); return (x, y) => { const dx = x - C7[0], dy = y - C7[1]; const ux = dx * cs + dy * sn, uy = -dx * sn + dy * cs; return [ux / (tf.mir || 1), uy]; }; }
+function scene7(st, a, act) {
+  title('transz cím', a);
+  if (!S7.L) reset7();
+  const tf = tf7(st), m = T7(tf), nC = Math.round(num('klónok száma')), step = 360 / (nC + 1);
+  // klónok: ugyanarra a levélre hivatkoznak, csak a forgatásuk más
+  for (let k = 1; k <= nC; k++) {
+    const e = S7.clone ? smooth((st - S7.tc - (k - 1) * .25) / .5) : 0; if (e <= 0) continue;
+    strokeCurve(mapPath(S7.L, T7(tf, step * k * e)), GOOD, 4, a * e * .8, { fill: 'rgba(29,122,69,.14)' });
+  }
+  const Pm = mapPath(S7.L, m);
+  // húzás: az eredeti levél pontjai (a pillanatnyi transzformáción át)
+  const E = editList(Pm), inv = inv7(tf);
+  const list = E.list.map((it, j) => ({ p: it.p, set: (x, y) => { it.set(x, y); const k = Math.floor(j / 3), Sn = S7.L.nodes[k], Mn = Pm.nodes[k]; Sn.p = inv(...Mn.p); Sn.i = inv(...Mn.i); Sn.o = inv(...Mn.o); } }));
+  dragPts(S7, list, act && tf.u >= 1, [60, 200, 900, 1030]);
+  strokeCurve(Pm, GOOD, 6, a, { fill: Pm.fill });
+  drawEditor(Pm, a, { hot: S7.hot >= 0 ? E.ids[S7.hot] : null });
+  al(a); c.beginPath(); c.arc(C7[0], C7[1], 6, 0, TAU); c.fillStyle = RED; c.fill();
+  const tip = Pm.nodes[1].p;
+  ptName('D', tip[0] + 30, tip[1] - 26, a);
+  // jobb oldal: a csúcs koordinátái előtte → utána, és hány pontot számol át
+  const X = 940, f0 = T7(S7.from)(S7.L.nodes[1].p), f1 = T7({ rot: S7.rot, mir: S7.mir })(S7.L.nodes[1].p);
+  const rel = (q) => [Math.round(q[0] - C7[0]), Math.round(q[1] - C7[1])];
+  const A0 = rel(f0), A1 = rel(f1);
+  card(X, 190, 400, 290, a, 'rgba(28,36,64,.25)', 2);
+  al(a); L.tx(fillIn('csak pontok felirat', [6]), X + 20, 236, { k: 'csak pontok felirat', s: 24, w: 600, f: F.B, c: INK, max: 360 });
+  al(a); L.tx(fillIn('pont felirat', ['D', nf(A0[0]), nf(A0[1]), nf(A1[0]), nf(A1[1])]), X + 20, 300, { k: 'pont felirat', s: 24, w: 600, f: F.M, c: RED, max: 360, ls: '0.1px' });
+  const tl = S7.last ? lab(S7.last === 'tükrözés' ? 'tükrözés gomb' : 'forgatás gomb') : '';
+  if (tl) { al(a); L.tx(tl, X + 20, 350, { k: S7.last === 'tükrözés' ? 'tükrözés gomb' : 'forgatás gomb', s: 24, w: 700, f: F.B, c: MUT }); }
+  // a pontok mozgása: rövid nyomvonal (a gép csak ezeket számolja át)
+  if (tf.u > 0 && tf.u < 1) {
+    const mm0 = T7(S7.from);
+    S7.L.nodes.forEach((n) => [n.p, n.i, n.o].forEach((q) => { const p0 = mm0(q), p1 = m(q); al(a * .7); ln(p0[0], p0[1], p1[0], p1[1], RED, 2, [5, 6]); }));
+  }
+  tag('eredeti felirat', 40, 1000, a, GOOD);
+  if (S7.clone) tag('klón felirat', 220, 1000, a * smooth((st - S7.tc) / .5), GOOD, { s2: fillIn('klón felirat', [nC]), c: '#ffffff', bg: GOOD });
+  al(a * smooth((st - 1) / .6)); L.pill(lab('húzd felirat'), X, 540, { k: 'húzd felirat', s: 24, w: 700, f: F.B, c: '#ffffff', bg: RED, bd: RED, pad: 11, a: 'left' });
+  stamp('kitalált', 1120, 1030, a);
+}
+
+/* ════════ 8. Nagyítás: újraszámolt vagy nagyobb pixel ════════ */
+const S8 = {};
+let N8 = 20, IMG8 = null, ZMAX = 16;
+const HEART8 = () => { const P = clonePath(shape6('szív')); P.fill = '#c8401c'; return P; };
+let H8 = null, BOX8 = null, ZC8 = null, CACHE8 = new Map();
+function reset8() { S8.z = 6; S8.zf = 1; S8.tz = -99; S8.user = false; }
+function zoom8(st) { if (!S8.user) return lerp(1, 6, inOut(clamp((st - .6) / 2.6))); return lerp(S8.zf, S8.z, inOut(clamp((st - S8.tz) / .5))); }
+function setZ8(v, st) { S8.zf = zoom8(st); S8.z = v; S8.tz = st; S8.user = true; }
+function vecImg(z) {
+  const zk = Math.round(z * 100) / 100; if (CACHE8.has(zk)) return CACHE8.get(zk);
+  const b = win8(zk);
+  const img = DigPixel.rasterize([{ t: 'görbe', pts: H8pts(), fill: H8.fill }], N8, N8, { box: b, bg: '#fffaf1' });
+  if (CACHE8.size > 400) CACHE8.clear();
+  CACHE8.set(zk, img); return img;
+}
+// nagyítás egy rögzített pont (ZC8) körül: 1×-nél a teljes doboz, a ZC8 a helyén marad
+function win8(z) { const x0 = ZC8[0] - (ZC8[0] - BOX8[0]) / z, y0 = ZC8[1] - (ZC8[1] - BOX8[1]) / z, w = (BOX8[2] - BOX8[0]) / z; return [x0, y0, x0 + w, y0 + w]; }
+function H8pts() { const S = segs(H8), out = [S[0][0]]; S.forEach((s) => out.push(s[1], s[2], s[3])); return out; }
+function scene8(st, a, act) {
+  title('nagyít cím', a);
+  if (!IMG8) return;
+  const z = zoom8(st), CW = 26, SW = N8 * CW, Y = 250, XA = 60, XB = 760;
+  // a nagyított ablak a pixelek egységében (a raszterkép 1×-es képe)
+  const full = BOX8[2] - BOX8[0], W8 = win8(z), w = N8 / z, s0 = [(W8[0] - BOX8[0]) / full * N8, (W8[1] - BOX8[1]) / full * N8];
+  al(a); L.tx(lab('vektor képernyő felirat'), XA, Y - 22, { k: 'vektor képernyő felirat', s: 26, w: 700, f: F.B, c: TEAL, max: SW });
+  al(a); L.tx(lab('raszter képernyő felirat'), XB, Y - 22, { k: 'raszter képernyő felirat', s: 26, w: 700, f: F.B, c: RED, max: SW });
+  DigPixel.view(L, vecImg(z), { x: XA, y: Y, w: SW, h: SW, lines: .5, frame: true, a });
+  DigPixel.view(L, IMG8, { x: XB, y: Y, w: SW, h: SW, src: { x: s0[0], y: s0[1], w, h: w }, lines: .5, frame: true, bg: '#fffaf1', a });
+  // a vektoros oldalon a görbe maga is látszik: ebből számol
+  const k = SW / (W8[2] - W8[0]), map = (p) => [XA + (p[0] - W8[0]) * k, Y + (p[1] - W8[1]) * k];
+  c.save(); c.beginPath(); c.rect(XA, Y, SW, SW); c.clip(); strokeCurve(H8, INK, 2.5, a * .9, { map }); c.restore();
+  al(a); L.tx(fillIn('nagyítás felirat', [nf(z, z < 9.95 ? 1 : 0)]), 680, Y + SW + 60, { k: 'nagyítás felirat', s: 34, w: 700, f: F.M, c: INK, a: 'center', ls: '0.1px' });
+  myth('tévhit kérdés 8', 'tévhit válasz 8', 60, 900, st, 3.6, a, { s: 26, dy: 64 });
+  stamp('sematikus', 1060, 1030, a);
+}
+
+/* ════════ 9. Összefoglaló képben ════════ */
+function scene9(st, a) {
+  title('összefoglaló cím', a);
+  const CW = 300, Y0 = 200, H = 520;
+  const cards = [['össz 1 cím', 'össz 1 szöveg', INK], ['össz 2 cím', 'össz 2 szöveg', RED], ['össz 3 cím', 'össz 3 szöveg', TEAL], ['össz 4 cím', 'össz 4 szöveg', GOOD]];
+  cards.forEach(([tk, sk, col], i) => {
+    const x = 40 + i * 336, e = a * smooth((st - .3 - i * .45) / .5);
+    card(x, Y0, CW, H, e, col, 3);
+    const box = [x + 20, Y0 + 20, CW - 40, 300];
+    c.save(); c.beginPath(); c.rect(box[0], box[1], box[2], box[3]); c.clip();
+    if (i < 2) {
+      const V = view(x + 30, Y0 + 30, .8), P = S_PTS.map(V.to);
+      if (i === 1) { strokeCurve(pathOf4(P), RED, 6, e); const Lv = dcLevels(P, .5); [1, 2].forEach((lv) => { al(e * .8); for (let k = 0; k + 1 < Lv[lv].length; k++) ln(Lv[lv][k][0], Lv[lv][k][1], Lv[lv][k + 1][0], Lv[lv][k + 1][1], lv === 1 ? TEAL : PUR, 2); }); }
+      al(e * (i ? .5 : 1)); ln(P[0][0], P[0][1], P[1][0], P[1][1], MUT, 2); ln(P[1][0], P[1][1], P[2][0], P[2][1], MUT, 2, [6, 6]); ln(P[2][0], P[2][1], P[3][0], P[3][1], MUT, 2);
+      P.forEach((q, j) => (j % 3 === 0 ? nodeMark : handleMark)(q[0], q[1], e, { r: 10 }));
+    } else if (i === 2) {
+      const H = HILL_CORNER(), s = .2, mp = (p) => [x + 32 + (p[0] - 120) * s, Y0 + 40 + (p[1] - 330) * s * 1.1];
+      const Q = mapPath(H, mp); strokeCurve(Q, INK, 5, e); drawEditor(Q, e, { nodeCol: [INK, RED, INK] });
+    } else {
+      const L0 = LEAF7(); const cx = x + CW / 2, cy = Y0 + 190;
+      for (let k = 0; k < 6; k++) { const r = k * Math.PI / 3, cs = Math.cos(r), sn = Math.sin(r), s = .42; strokeCurve(mapPath(L0, (p) => [cx + (p[0] * cs - p[1] * sn) * s, cy + (p[0] * sn + p[1] * cs) * s]), GOOD, 3, e, { fill: k ? 'rgba(29,122,69,.14)' : 'rgba(29,122,69,.35)' }); }
+    }
+    c.restore();
+    al(e); L.tx(lab(tk), x + CW / 2, Y0 + 372, { k: tk, s: 30, w: 600, f: F.D, c: col, a: 'center', max: CW - 30 });
+    al(e); para(sk, x + 24, Y0 + 424, CW - 48, { s: 24, w: 600, f: F.B, c: INK }, 32);
+    if (i < 3) { al(e); arrow(x + CW + 4, Y0 + 170, x + 332, Y0 + 170, INK, 3); }
+  });
+}
+
+/* ════════ a lecke ════════ */
+const SCENES = [scene1, scene2, scene3, scene4, scene5, scene6, scene7, scene8, scene9];
+const SETTLE = [3, 4.4, 2, 1.6, 6, 1, 2, 5.4, 2.4];
+L = Lesson.create({
+  content: window.LESSON_CONTENT, home: false, resetCtx: true, pillB: true,
+  steps: [
+    { settle: SETTLE[0], controls() { tipControls(P1); }, enter() { tipReset(P1); veilIf(P1); } },
+    { settle: SETTLE[1], enter() { reset2(); } },
+    { settle: SETTLE[2],
+      controls(Lx) {
+        S3.sld = Lx.slider({ label: lab('t csúszka'), k: 't csúszka', min: 0, max: 1, step: .01, value: clamp(num('kezdő t')), format: (v) => U.fmt(v, 2), onInput: (v) => { S3.t = v; S3.tp = -99; } });
+        Lx.button(lab('lejátszás gomb'), () => { S3.tp = Lx.st; }, 'lejátszás gomb');
+      },
+      enter() { reset3(); } },
+    { settle: SETTLE[3], controls(Lx) { Lx.button(lab('típus gomb'), () => toggle4(Lx.st), 'típus gomb'); }, enter() { reset4(); } },
+    { settle: SETTLE[4],
+      controls(Lx) {
+        tipControls(P5);
+        S5.sld = Lx.slider({ label: lab('hely csúszka'), k: 'hely csúszka', min: .1, max: .9, step: .05, value: .5, format: (v) => U.fmt(v, 2), onInput: (v) => { S5.t = v; S5.auto = false; if (S5.mode === 1) doInsert(Lx.st); } });
+        S5.sld.input.disabled = true;
+        S5.bIns = Lx.button(lab('beszúrás gomb'), () => { if (!P5.guess) return; S5.auto = false; doInsert(Lx.st); }, 'beszúrás gomb');
+        Lx.button(lab('törlés gomb'), () => { if (!P5.guess) return; if (S5.mode === 0 && S5.auto !== false) { S5.mode = 1; S5.ins = inserted(BASE5, S5.t); } S5.auto = false; if (S5.mode !== 2) doDelete(Lx.st); }, 'törlés gomb');
+      },
+      enter() { tipReset(P5); veilIf(P5); S5.auto = true; reset5(); show5(false); } },
+    { settle: SETTLE[5], controls(Lx) { SH6.forEach((n) => { const k = n === 'levél' ? 'levél gomb' : n === 'szív' ? 'szív gomb' : 'kör gomb'; Lx.button(lab(k), () => pick6(n, Lx.st), k); }); }, enter() { reset6(); } },
+    { settle: SETTLE[6],
+      controls(Lx) {
+        Lx.button(lab('tükrözés gomb'), () => op7('tükrözés', Lx.st), 'tükrözés gomb');
+        Lx.button(lab('forgatás gomb'), () => op7('forgatás', Lx.st), 'forgatás gomb');
+        Lx.button(lab('klón gomb'), () => { if (!S7.clone) { S7.clone = 1; S7.tc = Lx.st; } }, 'klón gomb');
+        Lx.button(lab('vissza gomb'), () => reset7(), 'vissza gomb');
+      },
+      enter() { reset7(); } },
+    { settle: SETTLE[7], controls(Lx) { S8.sld = Lx.slider({ label: lab('nagyítás csúszka'), k: 'nagyítás csúszka', min: 1, max: ZMAX, step: .5, value: 6, format: (v) => U.fmt(v, 1) + '×', onInput: (v) => setZ8(v, Lx.st) }); }, enter() { reset8(); if (S8.sld) S8.sld.set(6); } },
+    { settle: SETTLE[8] },
+  ],
+  init(Lx) {
+    L = Lx; c = Lx.ctx;
+    RSIDE = Math.round(num('raszter oldala')); BPP = Math.round(num('pixel bitjei'));
+    ZMAX = Math.round(num('legnagyobb nagyítás')); N8 = Math.round(num('képernyő mérete'));
+    // az S-ív kicsi raszterképe (1. lépés): 24 × 24 pixel
+    const pts = S_PTS;
+    RASTER1 = DigPixel.rasterize([{ t: 'görbe', pts: [pts[0], pts[1], pts[2], pts[3]], open: true, stroke: '#1c2440', w: 26 }], 24, 24, { box: [-10, -10, 310, 310] });
+    BASE5 = HILL_SMOOTH(); BASE5.nodes.forEach((n) => { n.p[1] += 40; if (n.i) n.i[1] += 40; if (n.o) n.o[1] += 40; });
+    H8 = HEART8(); BOX8 = [C6[0] - 360, C6[1] - 360, C6[0] + 360, C6[1] + 360]; ZC8 = [H8.nodes[0].p[0], H8.nodes[0].p[1] - 30];   // a szív felső csúcsa fölött: két ív találkozik
+    IMG8 = DigPixel.rasterize([{ t: 'görbe', pts: H8pts(), fill: H8.fill }], N8, N8, { box: BOX8, bg: '#fffaf1' });
+    tipReset(P1); tipReset(P5); reset2(); reset3(); reset4(); reset5(); reset6(); reset7(); reset8();
+    L.checks = () => {
+      const out = [];
+      // 3. lépés: a szerkesztés pontja = a képlet pontja
+      let m3 = 0; for (let k = 0; k <= 100; k++) { const t = k / 100, Lv = dcLevels(S_PTS, t); m3 = Math.max(m3, dist(Lv[3][0], bez(S_PTS, t))); }
+      out.push({ name: '3. lépés: de Casteljau-szerkesztés = képlet (101 pontban)', ok: m3 < 1e-9, got: m3.toExponential(1), want: '< 1e-9' });
+      let ws = 0; for (let k = 0; k <= 100; k++) ws = Math.max(ws, Math.abs(W4(k / 100).reduce((s, v) => s + v, 0) - 1));
+      out.push({ name: '3. lépés: a súlyok összege mindig 100 %', ok: ws < 1e-12, got: ws, want: 0 });
+      const w3 = W4(.3).map((v) => Math.round(v * 1000) / 10);
+      out.push({ name: '3. lépés: súlyok t = 0,3-nál (a .md megjegyzése)', ok: w3.join() === '34.3,44.1,18.9,2.7', got: w3.join('; '), want: '34,3; 44,1; 18,9; 2,7' });
+      // érintő a végpontokban: B′(0) = 3(B − A)
+      const h = 1e-7, d0 = bez(S_PTS, h), dd = [(d0[0] - S_PTS[0][0]) / h, (d0[1] - S_PTS[0][1]) / h], want = [3 * (S_PTS[1][0] - S_PTS[0][0]), 3 * (S_PTS[1][1] - S_PTS[0][1])];
+      out.push({ name: '2. lépés: a görbe A-ban a fogantyú felé indul (B′(0) = 3·(B − A))', ok: dist(dd, want) < 1e-2, got: dd.map((v) => String(Math.round(v * 100) / 100 + 0)).join('; '), want: want.join('; ') });
+      // 5. lépés: a beszúrás után a görbe változatlan, a törlés után más
+      let worst = 0; for (let k = 1; k <= 9; k++) worst = Math.max(worst, DEV5(inserted(BASE5, k / 10), k / 10));
+      out.push({ name: '5. lépés: beszúrás t = 0,1…0,9-nél – a görbe változatlan', ok: worst < 1e-6, got: worst.toExponential(1), want: '< 1e-6' });
+      const D = deleted(BASE5), dv = maxDev((v) => pathAt(BASE5, v * 2), (v) => pathAt(D, v), 400);
+      out.push({ name: '5. lépés: a középső csomópont törlése után a forma más', ok: dv > 30, got: Math.round(dv), want: '> 30 px' });
+      let ext = 0, prev = null, prevd = 0; const sg = segs(D)[0];
+      for (let k = 0; k <= 400; k++) { const y = bez(sg, k / 400)[1]; if (prev != null) { const d = Math.sign(y - prev); if (d && prevd && d !== prevd) ext++; if (d) prevd = d; } prev = y; }
+      out.push({ name: '5. lépés: a törlés után egy darab – legfeljebb 2 fordulópont (két domb nem lehet)', ok: ext <= 2, got: ext, want: '≤ 2' });
+      const ce = circErr(shape6('kör')) * 100;
+      out.push({ name: '6. lépés: a négydarabos kör eltérése 0,027 % körül', ok: ce > .02 && ce < .03, got: ce.toFixed(4), want: '0,0273' });
+      // 7. lépés: a pontok transzformálása = a görbe transzformálása
+      const lf = LEAF7(), tfs = [{ rot: 45, mir: 1 }, { rot: 0, mir: -1 }, { rot: 135, mir: -1 }];
+      let m7 = 0; tfs.forEach((tf) => { const m = T7(tf), Q = mapPath(lf, m); m7 = Math.max(m7, maxDev((v) => m(pathAt(lf, v * 2)), (v) => pathAt(Q, v * 2), 200)); });
+      out.push({ name: '7. lépés: a pontok átszámolása = a görbe transzformációja', ok: m7 < 1e-9, got: m7.toExponential(1), want: '< 1e-9' });
+      out.push({ name: '1. lépés: 1000 × 1000 pixel, 24 bit → 3 000 000 bájt', ok: DigPixel.size(RSIDE, RSIDE, BPP) === RSIDE * RSIDE * BPP / 8, got: DigPixel.size(RSIDE, RSIDE, BPP), want: RSIDE * RSIDE * BPP / 8 });
+      return out;
+    };
+  },
+  draw(Lx) {
+    c = Lx.ctx; background();
+    for (let i = 0; i < SCENES.length; i++) {
+      const w = clamp(1 - Math.abs(Lx.sp - i) * 2); if (w <= .001) continue;
+      const act = i === Lx.step, st = act ? Lx.st : SETTLE[i];
+      GA = 1; SCENES[i](st, w, act); c.globalAlpha = 1; GA = 1;
+    }
+  },
+});
+/* QA-állapotok (1-alapú lépésszám) */
+const guessQA = (P_, k, back = 30) => (L2) => { P_.guess = k; P_.gt = L2.st - back; tipHide(P_); panelVeil(false); if (P_.on) P_.on(k); };
+window.__qaStates = {
+  1: [{ name: 'tipp-jó', set: guessQA(P1, 'néhány tipp') }, { name: 'tipp-rossz', set: guessQA(P1, 'millió tipp') },
+    { name: 'kísérlet-közben', set: guessQA(P1, 'ezer tipp', 1.6) }],
+  2: [{ name: 'hosszú-fogantyú', set: () => { S2.pts[1] = [400, 300]; } },
+    { name: 'fogantyú-a-csomóponton', set: () => { S2.pts[1] = cp(S2.pts[0]); S2.pts[2] = cp(S2.pts[3]); } },
+    { name: 'szélső-pontok', set: () => { S2.pts = [[-30, 323], [287, 323], [-30, 0], [287, 0]]; } }],
+  3: [{ name: 't-0', set: () => { S3.t = 0; S3.sld.set(0); } }, { name: 't-1', set: () => { S3.t = 1; S3.sld.set(1); } },
+    { name: 't-fél', set: () => { S3.t = .5; S3.sld.set(.5); } },
+    { name: 'lassítva-közben', set: (L2) => { S3.tp = L2.st - 2.5; } }],
+  4: [{ name: 'simítva', set: (L2) => { toggle4(L2.st - 2); } },
+    { name: 'simítás-közben', set: (L2) => { toggle4(L2.st - .3); } },
+    { name: 'sarok-szélső', set: () => { const m = S4.P.nodes[1]; m.i = [660, 340]; m.o = [1300, 1000]; } },
+    { name: 'sima-húzva', set: (L2) => { toggle4(L2.st - 2); anim4(L2.st + 9); const m = S4.P.nodes[1]; m.i = [480, 620]; m.o = opposite(m.p, m.i, m.o); } }],
+  5: [{ name: 'tipp-jó', set: guessQA(P5, 'marad tipp') }, { name: 'tipp-rossz', set: guessQA(P5, 'változik tipp') },
+    { name: 'beszúrás-közben', set: guessQA(P5, 'egyenes tipp', 1.2) },
+    { name: 'beszúrás-t-0,1', set: (L2) => { guessQA(P5, 'marad tipp')(L2); S5.t = .1; S5.sld.set(.1); S5.auto = false; doInsert(L2.st - 4); } },
+    { name: 'beszúrás-t-0,9', set: (L2) => { guessQA(P5, 'marad tipp')(L2); S5.t = .9; S5.sld.set(.9); S5.auto = false; doInsert(L2.st - 4); } },
+    { name: 'törölve', set: (L2) => { guessQA(P5, 'marad tipp')(L2); S5.auto = false; S5.mode = 0; doDelete(L2.st - 3); } },
+    { name: 'beszúrás-után-törlés', set: (L2) => { guessQA(P5, 'marad tipp')(L2); S5.auto = false; doInsert(L2.st - 6); doDelete(L2.st - 3); } }],
+  6: [{ name: 'szív', set: (L2) => pick6('szív', L2.st - 2) }, { name: 'kör', set: (L2) => pick6('kör', L2.st - 2) },
+    { name: 'levél-húzva', set: () => { S6.P.nodes[0].o = [800, 1020]; S6.P.nodes[1].p = [800, 210]; } }],
+  7: [{ name: 'tükrözve', set: (L2) => op7('tükrözés', L2.st - 2) }, { name: 'forgatva', set: (L2) => op7('forgatás', L2.st - 2) },
+    { name: 'forgatás-közben', set: (L2) => op7('forgatás', L2.st - .4) },
+    { name: 'klónozva', set: (L2) => { S7.clone = 1; S7.tc = L2.st - 3; } },
+    { name: 'klón-húzott-eredeti', set: (L2) => { S7.clone = 1; S7.tc = L2.st - 3; S7.L.nodes[1].p = [140, -230]; S7.L.nodes[1].o = [-20, -300]; } }],
+  8: [{ name: 'nagyítás-1', set: (L2) => { S8.sld.set(1); setZ8(1, L2.st - 2); } }, { name: 'nagyítás-max', set: (L2) => { S8.sld.set(ZMAX); setZ8(ZMAX, L2.st - 2); } }],
+};
+
+})();
+</script>
+</body>
+</html>
