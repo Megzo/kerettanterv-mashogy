@@ -1436,3 +1436,104 @@ olvasmány:** `pilot/magyar-7-8/terv.md` – a saját briefed (3. fejezet), az �
   - [ ] az érzékeny tartalom a terv 5. fejezete szerint;
   - [ ] az önellenőrzés nem jelez hibát;
   - [ ] a lektort kérő leckében a `Szakmai ellenőrzés` blokk megvan.
+
+## 28. Digitális kultúra-kiegészítés (7–8. évfolyam)
+
+Digitális kultúra-leckénél a 7–8. évfolyamon a fenti szabályok, a **19. fejezet** (Digitális kultúra 5–6.: fogalom,
+nem kezelés; blokknyelv; determinisztikus futás; a robot; online biztonság; szerzői jog; ikonok; számok;
+színkódok) és a **16. fejezet** érvényesek – az alábbi eltérésekkel és kiegészítésekkel. **Kötelező olvasmány:**
+`pilot/digitalis-kultura-7-8/terv.md` – a saját briefed (3. fejezet), az építőkockák (4.), a szerkesztői elvek (5.)
+és a build-igények (6.).
+
+- **Mappa, fejléc:** `leckek/digitalis-kultura-7-8/NN-slug.{html,md,content.js}`; metaadat-sor:
+  `tantárgy: Digitális kultúra · évfolyam: 7–8. · témakör: N. <a kerettanterv témakörének címe>` (a cím szó
+  szerint a `kerettanterv/temakorok.json`-ból, pl. „7. Táblázatkezelés”).
+  - Spec: `"maxWords": 50`; valódi adatnál `"sources": true`.
+  - `"review": ["online biztonság"]` a **14** és a **16** leckében (kötelező). Ajánlott lektor (spec nélkül, a
+    `Szakmai ellenőrzés` blokkban jelezve): 05 (adatbiztonság), 15 (nyelvtechnológia), 16 (jogász).
+- **Hangnem 13–14 éveseknek:** panel legfeljebb 50 szó, egy gondolat lépésenként, 8–9 lépés, az utolsó összefoglaló
+  **képben**. A kerettanterv „Fogalmak” szava első előfordulásakor **félkövér**, egy mondattal. Formátum- és
+  szaknév (HTML, PDF, UTF-8, ZIP, JPEG) a panelen is állhat, egyszer, magyarázva.
+- **Minden leckében:** „Tippelj előbb!” (`TtTipp`, lépésenként egy tipp); **tévhit-lépés**, amelyet a vászon
+  lefuttatva vagy ellenpéldával cáfol; legalább egy interaktív elem, amelynek állapota a lépésindexből, `L.st`-ből és a
+  csúszkából számolható (visszafelé is); **szándékos hiba** ott, ahol a brief adja (végtelen ciklus, rossz
+  kezdőérték, elcsúszó hivatkozás, egy oszlop rendezése) – a diák lefuttatja, és lépésenként visszakövetheti.
+- **Programozás (01–04, 06, 07).** A 19. fejezet blokknyelve és színkódjai; a lista az „adat” (olíva), a függvény a
+  „saját” színét kapja, új kategória nincs. A lista 1-től indexelt. A szöveges kódnézet (`DigBlock.text(P, {style:
+  'kód'})`) magyar kulcsszavas, behúzásos; valódi programozási nyelvet nem utánoz, nevét a vásznon nem írja ki.
+  Klón, szál, üzenet csak a 04-ben (DigBlock v1.3).
+- **Táblázatkezelő (07, 11–13).**
+  - Semleges rács: betűs oszlopfej, számozott sor, szerkesztőléc. Programnév, márkaszín, ikonkészlet, valódi
+    program képernyőképe nincs.
+  - Függvénynév magyarul (`SZUM`, `ÁTLAG`, `MIN`, `MAX`, `DARAB`, `DARABTELI`, `HA`, `KEREKÍTÉS`), pontosvessző
+    elválasztó, tizedesvessző; a panel egyszer: „A te programodban a nevek és a jelek kicsit eltérhetnek.”
+    Hibaérték: `#ZÉRÓOSZTÓ!`, `#ÉRTÉK!`, `#NÉV?` (magyar súgóban ellenőrizve 2026-12-08); a `#HIV!` és minden más
+    név gyártáskor ellenőrizendő.
+  - Képlet a panelen `` `"=B2/$B$7"` `` alakban (álló betű; a sima `` `=B2/$B$7` `` dőlt B-t ad – terv 6., B1).
+  - A képlet a `.md`-ben felirat (`- C2 képlet: =B2/$B$7`); a lecke `DigSheet.parse`-szal olvassa, az
+    `L.checks()` validálja. Minden kiírt eredmény a DigSheet számolása – kézzel kiírt eredmény nincs.
+  - A hivatkozás színe a szerkesztőlécen és a cellakereten azonos, sorrendben: kékeszöld `#0a6f86`, lila `#7b4fa0`,
+    okker `#8f5a0c`, kék `#2a4d9b`; a hibaérték cinóber.
+- **MI és ajánlórendszer (14, 15).** Gépre nem mondunk emberi igét: nem „tud”, „gondol”, „akar”, „hazudik”, „ismer
+  téged” – **számol, összehasonlít, sorba rendez, a valószínű folytatást választja**. Nincs hype és nincs
+  vészjóslás; a modell „modell” bélyeget kap, és a panel kimondja, mit hagy el. Termék, szolgáltatás, cég neve,
+  logója, színvilága sehol (forrásként, semlegesen csak a tanári megjegyzésben, pl. IEA). Képernyőidőről,
+  függőségről szám csak a lektor által adott forrással.
+- **Online biztonság (05, 14, 16).** A 19. fejezet szabályai (hangnem, elmosott bántó üzenet, kitalált világ). A
+  „Szólj egy felnőttnek, akiben megbízol.” mondat a 14-ben és a 16-ban kötelező. A 16-ban a **Kék Vonal 116-111**
+  (ingyenes, névtelen, 0–24; chat 13–21 óra – *ellenőrizve: kek-vonal.hu, 2026-12-08*): gyártáskor nézd meg újra,
+  és dátummal írd a `.md`-be. Az NMHH Internet Hotline csak a tanári megjegyzésben, ellenőrzött forrással. Más
+  telefonszám nincs (a 112 csak életveszélynél). A titkosítás-leckében a lehallgató szereplő semleges szürke kör,
+  nem „hacker”.
+- **Jog és szerzői jog (16, és ahol előkerül).** Jogi tanács nincs; a panel „általában”, „a törvény szerint”
+  keretben beszél, következményt (büntetés, kártérítés) nem ír. Jogszabályhely (Szjt., Ptk. 2:48. §) csak a tanári
+  megjegyzésben, a hatályos szöveggel (njt.hu) gyártáskor ellenőrizve. A Creative Commons licencek **saját
+  szöveges csempék**, a hivatalos ikonok nélkül. Minden kép, „fotó”, mém-sablon saját canvas-rajz; mintaszöveg
+  (15) saját mondat, nem idézet.
+- **Glifek.** A 08 kódolási hibájához a cp1252-es alak (Ã, ¡, Å, ‘, ±) használható; a cp1250-es ˇ (U+02C7) nincs
+  a fontokban; az „í” cp1252-ben láthatatlan feltételes elválasztójelet (U+00AD) ad – rajzold ki vagy kerüld.
+- **Modulok – átvétel** a terv 4.1 táblájának **forrásleckéjéből**, bájtra azonosan, md5-tel ellenőrizve, a
+  függőségi sorrendben:
+  - `TtTipp` `fa839199`; `DigUI` `f1db216d`; `DigDoc` v1.1 `2d8e4b65`; `DigPixel` `f273cb2f`; `DigBit` v1.1
+    `d0c04117`;
+  - `MatGraf` `1aed606e`; `TortCards` `2c411077` (nem a `c2a85a56`); `BioPlot` v1.1 `8cfac999` (nem a
+    `c38b534d`); `MatChart` v1.1 `02e37100`.
+
+  **Nem veszel át:** `TortMap`, `TortTimeline`, `TortSource`, `FoldChart`, `MagHang`, `MagText`, `Kem…`, a többi
+  `Bio…` és `Mat…`.
+- **Új és bővített modul** csak a kijelölt gazdában, a terv 4.2 API-jával:
+  - **`DigSheet`** (új; gazda `11-cellahivatkozas`): rács, képletértelmező, relatív/abszolút hivatkozás,
+    másolás, rendezés, szűrés, függőségi nyilak;
+  - **`DigBlock` v1.2** (gazda `02-tipusalgoritmusok`; kiindulás a v1.1 `03e7c84a`): lista, számlálós ciklus
+    változóval, egészrész, visszaadott értékű függvény, listanézet, szöveges kódnézet, a dk 5–6 nyitott javításai;
+  - **`DigRobot` v1.2** (gazda `07-kalibralas`; kiindulás a v1.1 `35c90f04`): teremfény, sima fényfolt, mérési
+    napló, rajzréteg, méretezés, `fromProg`-javítás;
+  - **`DigBlock` v1.3** (gazda `04-klonok`, a sorozat utolsó DigBlock-leckéje): szálak, klón, üzenet, saját
+    változó.
+
+  A bővítés visszafelé kompatibilis; a dk 5–6 leckéi **nem frissülnek**. A felhasználó lecke csak a gazda
+  **commitja után** veheti át a modult (terv 4.4), a gazda jelentésében megadott md5-tel. Más új modult vagy
+  bővítést ne vezess be; javaslatot a jelentésbe írj. A blokkhatár: `/* ── MODUL: <név> (<Névtér>) · forrás:
+  digitalis-kultura-7-8/NN-slug, <dátum> · v<…> ── */` … `/* ── MODUL VÉGE: <név> ── */`.
+- **QA-kiegészítés** (a 9. és a 19. fejezeten felül):
+  - [ ] `L.checks()`: a táblázatleckékben minden `<ref> képlet` értelmezhető, nincs körhivatkozás, a függvénynév a
+    listán van, és a kiírt eredmény egyezik a `DigSheet` számolásával; a programleckékben a kiírt lépésszám,
+    blokkszám, eredmény egyezik a futással; a 10-ben a beszúrt csomópont után a görbe változatlan;
+  - [ ] `__qaStates`: `tipp-jó`, `tipp-rossz`, programleckében `fut-közben`, `fut-vége`, és ahol van:
+    `hibás-program`, `korlát`; minden csúszka és kapcsoló szélső állapota (`--states`); visszaléptetés (`--back`);
+  - [ ] glifpróba: $, #, ≤, ≥, ≠, „ ”, ’ és a 08 kódolási jelei;
+  - [ ] a modulblokkok md5-je egyezik a terv 4.1 táblájával, illetve a gazda jelentésével.
+- **Minden `.md`** végén `<!-- Tanári megjegyzések és források: … -->` (kitalált példák, modell-egyszerűsítések, a
+  *(részben)* és *(ellenőrizendő)* tények sorsa, miben tér el a blokknyelv vagy a táblázatrács az órán használt
+  programtól); a lektort kérő leckében `<!-- Szakmai ellenőrzés: <szerep>, dátum: –, ajánlás verziója: – (még nincs
+  lektorálva: <mit kell nézni>) -->` – név és elérhetőség nélkül. A tervben talált hibát a jelentésben külön sorban
+  jelezd.
+- **Kész, ha** (a 10. fejezeten felül):
+  - [ ] a brief „Ne ismételd” sora teljesül (a dk 5–6 és a matek-sorozatok kulcsvizuálja nem ismétlődik, a lecke
+    hivatkozik rájuk);
+  - [ ] van „Tippelj előbb!”, tévhit-lépés, interaktív elem, összefoglaló kép;
+  - [ ] minden tény a `.md`-ben forrással és dátummal, vagy „modell” / „kitalált” bélyeggel; a brief állításait a
+    lecke maga ellenőrizte;
+  - [ ] valódi program, szolgáltatás, cég neve, logója, képernyőképe a vásznon és a panelen nincs;
+  - [ ] az önellenőrzés nem jelez hibát;
+  - [ ] a lektort kérő leckében a `Szakmai ellenőrzés` blokk megvan.
