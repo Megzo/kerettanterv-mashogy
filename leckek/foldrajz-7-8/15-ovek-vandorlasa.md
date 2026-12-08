@@ -274,8 +274,8 @@ A hegyen fölfelé 100 méterenként kb. {lehűlés 100 méterenként} hűl a le
 - forrás 8: Vázlatos hegyoldal, kerek határok · lehűlés: átlaglégkör · vándorlás: Lenoir és mtsai (2008), Science
 
 ### Adatok
-<!-- forrás: nemzetközi egyezményes átlaglégkör (ISO 2533:1975), a hőmérséklet csökkenése a troposzférában 6,5 °C/km; közismert (a föld 9–10/04 leckével azonos) -->
 - lehűlés 100 méterenként: 0,65 °C
+<!-- forrás: nemzetközi egyezményes átlaglégkör (ISO 2533:1975), a hőmérséklet csökkenése a troposzférában 6,5 °C/km; közismert (a föld 9–10/04 leckével azonos) -->
 <!-- forrás (az alábbiakra): az Alpok északi oldalának növényövei kerek, tankönyvi értékekkel (a valóságban a fekvéstől, a kőzettől, a hegység belsejétől függően több száz méterrel eltérnek); a csúcs kitalált. kitalált példa -->
 - lombos erdő felső határa: 1400 m (modell)
 - erdőhatár magassága: 2000 m (modell)

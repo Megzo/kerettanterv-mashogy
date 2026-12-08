@@ -241,7 +241,7 @@ A kiszárított **tőzeg** – félig elbomlott növényi anyag – összeroskad
 - apály vízszintje: −1,76 m
 
 ## 7. Tengerből szárazföld
-{Elzáró-gát átadása}-én elkészült az {Elzáró-gát hossza} hosszú Elzáró-gát (Afsluitdijk). A Zuiderzee öböl elvált a tengertől, és édesvizű tó lett belőle: az IJssel-tó. Négy új polder épült, együtt {IJssel-tavi polderek területe}. ==Ahol halászhajók jártak, ott ma városok állnak==, például Lelystad és Almere. Húzd az évet!
+{Elzáró-gát átadása} napján elkészült az {Elzáró-gát hossza} hosszú Elzáró-gát (Afsluitdijk). A Zuiderzee öböl elvált a tengertől, és édesvizű tó lett belőle: az IJssel-tó. Négy új polder épült, együtt {IJssel-tavi polderek területe}. ==Ahol halászhajók jártak, ott ma városok állnak==, például Lelystad és Almere. Húzd az évet!
 
 ### Feliratok
 - csúszka év: Év

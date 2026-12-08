@@ -541,7 +541,7 @@ window.LESSON_CONTENT = {
   "Budapest pontszámai": 242,
   "Stockholm pontszámai": 243,
   "Bécs pontszámai": 244,
-  "lehűlés 100 méterenként": 278,
+  "lehűlés 100 méterenként": 277,
   "lombos erdő felső határa": 280,
   "erdőhatár magassága": 281,
   "havasi rét felső határa": 282,

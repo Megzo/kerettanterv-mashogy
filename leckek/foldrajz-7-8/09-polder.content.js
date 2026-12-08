@@ -48,9 +48,9 @@ window.LESSON_CONTENT = {
   },
   {
    "title": "Tengerből szárazföld",
-   "html": "<p data-src=\"244\">1932. május 28.-én elkészült az 32 km hosszú Elzáró-gát (Afsluitdijk). A Zuiderzee öböl elvált a tengertől, és édesvizű tó lett belőle: az IJssel-tó. Négy új polder épült, együtt 1650 km². <span class=\"key\">Ahol halászhajók jártak, ott ma városok állnak</span>, például Lelystad és Almere. Húzd az évet!</p>",
+   "html": "<p data-src=\"244\">1932. május 28. napján elkészült az 32 km hosszú Elzáró-gát (Afsluitdijk). A Zuiderzee öböl elvált a tengertől, és édesvizű tó lett belőle: az IJssel-tó. Négy új polder épült, együtt 1650 km². <span class=\"key\">Ahol halászhajók jártak, ott ma városok állnak</span>, például Lelystad és Almere. Húzd az évet!</p>",
    "line": 243,
-   "words": 40
+   "words": 41
   },
   {
    "title": "Élet a gát mögött",
