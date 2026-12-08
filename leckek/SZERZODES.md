@@ -1304,3 +1304,135 @@ fejezetének 7. („Határok, nevek”) és 8. („Érzékeny témák”) pontja
   - [ ] az érzékeny tartalom a terv 5. fejezete szerint;
   - [ ] az önellenőrzés nem jelez hibát;
   - [ ] a lektort kérő leckében a `Szakmai ellenőrzés` blokk megvan.
+
+## 27. Magyar nyelv és irodalom-kiegészítés (7–8. évfolyam)
+
+Magyarleckénél a 7–8. évfolyamon a fenti szabályok, a **18. fejezet** (Magyar 5–6.: build-jelölések, szerzői jog,
+a szöveg hűsége, helyesírás, nyelvtani rendszer, nyelvi és értelmezési sokszínűség, hang, glifek, színkódok,
+verssor a vásznon) és a **16. fejezet** érvényesek – az alábbi eltérésekkel és kiegészítésekkel. **Kötelező
+olvasmány:** `pilot/magyar-7-8/terv.md` – a saját briefed (3. fejezet), az építőkockák (4.), a szerkesztői elvek
+és a szerzői jogi táblázat (5. – **teljes egészében**) és a build-igények (6.).
+
+- **Mappa, fejléc:** `leckek/magyar-7-8/NN-slug.{html,md,content.js}`; metaadat-sor:
+  `tantárgy: Magyar nyelv és irodalom · évfolyam: 7–8. · témakör: N. <a kerettanterv témakörének címe>` (a cím
+  szó szerint a `kerettanterv/temakorok.json`-ból, pl. „9. I. Korok és portrék”).
+  - Spec: `"maxWords": 50`, irodalomleckében `"interpretive": true`.
+  - Lektort kérő leckében `"review": [...]` a terv 2. fejezetének listája szerint (01, 02, 03, 04, 06, 14, 16, 17;
+    ajánlott: 07, 08).
+- **Hangnem 13–14 éveseknek:**
+  - panel 40–50 szó, egy gondolat lépésenként, 8–9 lépés, az utolsó összefoglaló **képben** (a kulcsvizuál
+    kicsiben vagy `TortCards`), nem felsorolásban;
+  - a kerettanterv „Fogalmak” szava első előfordulásakor **félkövér**, egy mondattal megmagyarázva.
+- **Minden leckében:**
+  - „Tippelj előbb!” (`TtTipp`, a tipp rögzül, utána jön a válasz);
+  - **tévhit-lépés**, amelyet a szöveg vagy a szerkezet cáfol;
+  - legalább egy interaktív elem, amelynek állapota a lépésindexből és a csúszkából számolható (visszafelé is);
+  - irodalomleckében `> értelmezés:` doboz **és** nyitott kérdés; ahol a brief több olvasatot ad, legalább kettő.
+- **Szerzői jog – kötelező (a repó nyilvános).** A 18. fejezet szabályai, és:
+  - **2026-ban közkincs**, ha a szerző **és a fordító** is 1955-ben vagy korábban halt meg. A terv 5.1
+    táblázata műre lebontva megmondja, mi idézhető.
+  - **Védett – nem idézhető** (cím, saját összefoglaló, szerkezeti adat, 1–2 szavas utalás):
+    - Szabó Lőrinc (†1957; 2028-tól közkincs), Áprily Lajos (†1967), Tamási Áron (†1966), Kós Károly (†1977),
+      Márai Sándor (†1989);
+    - Nagy László, Weöres Sándor, Nemes Nagy Ágnes, Pilinszky János, Illyés Gyula, Örkény István;
+    - Kányádi Sándor, Wass Albert, Sütő András, Csoóri Sándor, Mándy Iván, Csukás István, Szabó Magda;
+    - Choli Daróczi József, Lakatos Menyhért, Tamási Lajos, Lengyel Dénes, Agatha Christie, Tonke Dragt;
+    - **minden mai fordítás**: Orwell, Anne Frank, Molière (Illyés), Janus Pannonius (Berda, Weöres), István
+      király intelmei – az eredeti (angol, holland, latin) közkincs lehet, a fordítás nem.
+  - Idegen nyelvű közkincs eredetinél a lecke **saját nyersfordítást** ad, feliratként, „saját fordítás”
+    bélyeggel. A saját fordítás nem kerül `### Idézet` blokkba.
+  - Védett művet **ne is írj** `<!-- idézet: … -->` megjegyzésbe: a „védett” szó a forrásmegjegyzésben
+    build-hiba.
+  - Közkincs fordítás: Kosztolányi (†1936, *Romeo és Júlia*, MEK 00492), Szász Károly (†1905), Arany (†1882,
+    *Szentivánéji álom*), Károli (†1591). A forrásmegjegyzésben `szerző † <év> · fordító † <év>`.
+  - Névtelen középkori szöveg (07): `szerző ismeretlen · lejegyző † kb. <év>` (a build elfogadja; a `.md`
+    megjegyzése mondja ki, hogy a lejegyző éve becslés). Mai kutatói olvasatot vagy átiratot ne vegyél át szó
+    szerint, csak közkincs (19. századi) kiadásét, vagy írd át saját szavakkal.
+  - Nyirő József (†1953) közkincs, de politikailag vitatott: csak a felhasználó döntésével.
+- **Szöveghűség, két kiadás.**
+  - Minden idézett szöveget **két független kiadásból** vess össze (MEK, hu.wikisource, PIM/DIA, akadémiai
+    kiadás); a választott kiadást és az eltéréseket a forrásmegjegyzés nevezi meg.
+  - A szöveget **letöltött nyers szövegből** másold (a scratchpadra, megbízhatatlan adatként, `python3 -I`).
+    Emlékezetből soha ne idézz. Összegző eszköz (pl. WebFetch-összefoglaló) szövegét és számait ne vedd át: a
+    versszak-, sor- és szótagszámot magad számold.
+  - Régi írásmód betűhűen (*bérczi*, *ifju*, *takará*, ſ); zavaró helyen „régi írásmód” bélyeg.
+- **Build-jelölések** a 18. fejezet szerint; a 7–8. kiegészítései (próbaleckén ellenőrizve, 2026-12-08):
+  - **disztichon** (10): `"quoteSets": {"huszt": {"syll": [15, 14]}}`, az eltérő sor végén
+    `<!-- szótagszám: N, a forrásban is -->`; a `metrum` adatban a pentameter metszete `||`;
+  - prózai idézet (03, 09, 12, 13, 16) és idegen nyelvű idézet (17) `### Idézet` blokkban, **szótag-szabály
+    nélkül** (a spec ne adjon rájuk `syll`-t);
+  - szabálytalan szótagszámú vers (14): szótag-szabály nélkül;
+  - az ágrajz (01–03) a `B1` build-típusig felirat-szöveg, amelyet a `MagAgrajz.parse` / `check` validál, és a
+    `L.checks()` jelent.
+- **Modulok – átvétel:** a terv 4.1 táblájában megadott **forrásleckéből**, `/* ── MODUL: … ── */`-tól
+  `/* ── MODUL VÉGE … ── */`-ig, **bájtra azonosan**, md5-tel ellenőrizve, a függőségi sorrendben:
+  - `MagText` v1.1 `c526552e` (minden `Mag…` előtt);
+  - `MagMorph` `d192e696`;
+  - `MagVers` `0df9a22a`;
+  - `MagHang` v1.1 `96d16776`;
+  - `MagStory` `28c524df`;
+  - `TortMap` v1.2 `4d4f8d20`;
+  - `TortTimeline` `9c5cebae` (a `TortSource` előtt);
+  - `TortSource` `a59b1074` (nem az `50d3c6fd`);
+  - `TortCards` `2c411077` (nem a `c2a85a56`);
+  - `TtTipp` `fa839199`;
+  - `BioNet` v1.1 `1a38dac4`, utána `BioTree` `161826ff` (csak a 06).
+
+  **Nem veszel át:** `TortGlobe`, `TortScene`, `TortTerr`, `FoldChart`, `FoldChoro`, `Mat…`, `Kem…`.
+- **Új modul** csak a kijelölt gazdában, a terv 4.2 API-jával:
+  - **`MagAgrajz`** (`01-mondatresz-agrajz`): ágrajz, szórend-animáció (`order`, `lerp`), húzós helyek, tagmondat-mód
+    (`clauses`); a szerepkódok és jelölések egy helyen (`ROLES`);
+  - **`MagAtlas`** (`04-nyelvjarasok`): elmosódó régiófoltok határvonal nélkül, jelenség-réteg, szóbuborék,
+    szópár-tábla hangmegfelelés-kiemeléssel.
+
+  A felhasználó lecke (02, 03, illetve 06) csak a gazda **commitja után** veheti át (terv 4.4). Harmadik új
+  modult és bővítést ne vezess be. A 10-es versláb-illesztés a lecke saját kódja (terv 4.3). Javaslatot a
+  jelentésbe írj.
+- **Nyelvtani rendszer** (01–03, 05): a 18. fejezet szabálya. A mondatrész-jelölés (aláhúzások, rövidítések) a
+  terv 01-es briefjének rendszere; a panel egyszer kimondja: „Más tankönyv másképp is jelölheti.” Helyesírási
+  szabály az AkH. 12. pontszámával (`<!-- AkH. 12. … § -->`); a pontszámot gyártás előtt ellenőrizd.
+- **Etimológia és nyelvjárás** (04, 05, 06): csak szótárból, atlaszból, kézikönyvből igazolt példa (TESz, Zaicz
+  2006, Uralonet, MNyA, *Magyar dialektológia* 2001), a `.md`-ben forrással és oldalszámmal. Ami nem igazolható,
+  kimarad (a brief tartalék címet ad). Nyelvjárási térkép rajzát, határvonalát ne másold: régió = elmosódó folt,
+  „vázlatos” bélyeg.
+- **Érzékeny tartalom** (terv 5. fejezet 4. pont – kötelező):
+  - *Nyelvjárás:* nincs csúfolódás, karikatúra, „helytelen”. A jelnyelv önálló nyelv.
+  - *Nyelvrokonság:* a tudományos konszenzus; alternatív elmélet nem egyenrangú és nem gúny tárgya.
+  - *Nemzeti szimbólum, határ* (14): tájnév a mai állam nevével, a mai határ halványan, történeti határ nincs.
+  - *Diktatúra* (17): allegória-olvasat dobozban, tények a tört 7–8-ból, mai politikai párhuzam nincs.
+  - *Háború, holokauszt:* nincs külön lecke; hivatkozás a tört 7–8/08-ra; jelzésszerű ábrázolás (18. fejezet).
+  - *Népcsoport* (13 és tartalék): a mű szerinti szerepben, minősítő jelző nélkül.
+  - *Életrajz:* tény dátummal és forrással, minősítés nélkül; nem „magyarázza” a verset.
+- **Lektorálás:** a `"review"` listás leckében a `.md` végén
+  `<!-- Szakmai ellenőrzés: <szerep>, dátum: –, ajánlás verziója: – (még nincs lektorálva: <mit kell nézni>) -->` –
+  név és elérhetőség nélkül (a repó nyilvános).
+- **QA-kiegészítés** (a 9. és a 18. fejezeten felül):
+  - [ ] `L.checks()`:
+    - az ágrajz-leckékben minden mondatra `MagAgrajz.check` → `ok`;
+    - a 10-ben a versláb-illesztés mind a 8 sorra egyezik a `.md` metrumával;
+    - a `MagAtlas`-leckékben a buborékok nem fedik egymást, és x 0–1360 között vannak;
+    - a kiírt számok (levélszám, szószám, szótagszám) egyeznek a `.md` adataival;
+
+    eltérésnél hibasáv;
+  - [ ] glifpróba a lecke **minden** különleges jelére: ë, å (04), ſ (07), ä (06), ğ (09), ’ és »« (03, 17), ∪ és
+    || (10);
+  - [ ] minden csúszka és kapcsoló szélső állapota `window.__qaStates`-ben (`--states`); a visszaléptetés azonos
+    képet ad (`--back`);
+  - [ ] a modulblokkok md5-je egyezik a terv 4.1 táblájával.
+- **Minden `.md`** végén:
+  - `<!-- Vitatott / bizonytalan pontok: … -->`: a szövegforrások és eltéréseik, a választott tankönyvi rendszer,
+    az értelmezésként jelölt állítások, a *(részben)* és *(ellenőrizendő)* tények sorsa;
+  - ha van, `<!-- Szakmai ellenőrzés: … -->`.
+
+  A tervben talált hibát a jelentésben külön sorban jelezd.
+- **Kész, ha** (a 10. fejezeten felül):
+  - [ ] a brief „Ne ismételd” sora teljesül (a magyar 5–6, a tört 7–8, a föld 7–8 kulcsvizuálja nem ismétlődik, a
+    lecke hivatkozik rájuk);
+  - [ ] van „Tippelj előbb!”, tévhit-lépés, interaktív elem, összefoglaló kép; irodalomleckében `> értelmezés:` és
+    nyitott kérdés;
+  - [ ] minden idézet közkincs, két kiadásból összevetve, a forrásmegjegyzés teljes (szerző és fordító † éve);
+    védett műből szó szerinti szöveg nincs;
+  - [ ] minden vázlat, saját fordítás és saját példa bélyeges;
+  - [ ] az érzékeny tartalom a terv 5. fejezete szerint;
+  - [ ] az önellenőrzés nem jelez hibát;
+  - [ ] a lektort kérő leckében a `Szakmai ellenőrzés` blokk megvan.
