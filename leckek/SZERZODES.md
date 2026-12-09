@@ -508,6 +508,28 @@ határok” réteg.
   leckében – utána minden másolat bájtra azonos, bármelyik leckéből átvehető. Új képesség = új opció (a régi hívás
   ugyanazt a képet adja); alapértelmezést csak egyértelmű hibánál változtat, és akkor minden érintett képet
   megnéz. A digitális kultúra moduljainak aktuális md5-je: 28. fejezet, „Karbantartás 2”.
+- **Karbantartás 2 – történelmi modulok (2026-12-09):** minden használó lecke (történelem, földrajz, magyar,
+  biológia, digitális kultúra) ugyanazt a változatot másolja, bármelyik leckéből átvehető – új lecke ezeket veszi át
+  (a fejezetenkénti „Modulok – átvétel” sorok régi md5-jei helyett): **TortMap v1.3** `eae9eab8` (67 lecke),
+  **TortTimeline v1.1** `b69f9ccd` (81), **TortSource v1.1** `a1c5bb55` (88). Részletek: `pilot/karbantartas-2/B2.md`.
+  - TortMap: `map.frame(v, [x, y, w, h])` – kis (kártyán vágott) térképnél a lon/lat-doboz a téglalapból (a
+    `frameIn`/`mapIn`-féle `map.vb`-újraszámolás helyett); `TortMap.fit(proj, pontok | gyűrűk, R, pad)` – a pontok
+    vetített befoglalójára illeszt (kúpvetületen a lon/lat-doboz túl nagy); Equal Earth: a perem mögé eső nézetnél a
+    doboz a teljes Föld, a partvonal és a `map.line` a varraton (lon0 ± 180°) megszakad (eddig vízszintes vonal futott
+    át a képen – saját `seamSplit` nem kell); `line`/`region` `dense: fok` (hosszú él a vetületen ívben),
+    `TortMap.densify`; `labels(…).dropped` (a kimaradt címkék id-je), `must: true` címkénél `console.error`, ha nem
+    fér el; `create({seam: true})` – a rétegek határán (pl. a map-europa szélén) nincs halvány varrat a szárazföldön
+    (új leckében ajánlott).
+  - TortTimeline: a szövegek (felirat, korszaknév, kártyacím, dátum, `hint`, `mini` `cap`/`ends`) sima stringként is
+    megadhatók (`{s, k: null}` helyett), `{k}` alakban a `L.lab(k)`-ból jönnek; `draw`/`cards`/`drawPins`/`mini`
+    `abs: true` – abszolút alfa (az `al(1); …({a: GA * A})` kerülőút helyett); kártya `side: -1 | 1` (a jel bal vagy
+    jobb oldalán); `tl.cards(items, {auto: true, rows, gap, pitch})` – automatikus sorkiosztás, a kártyák és a
+    vezetővonalak nem fedik egymást; a `cards` a helyeket visszaadja (`[{x, y, w, h, row, xe}]`).
+  - TortSource: a kártyasorba nem férő szó kötőjellel törik (lehetőleg szótaghatáron, különben betűhatáron; a
+    margóba épp belógó szó egyben marad; a lecke saját `S.wrap`-hívása csak `slack`-kel tör); a cím 22 px alá
+    kicsinyítés helyett sorokba törik; a tört évszám (pl. 1348,46) lefelé kerekítve jelenik meg; Kr. e. esemény
+    mellett a lejegyzés dátuma „Kr. u.” jelölést kap; `compact: true` (kisebb kártya), `S.cardSize(q)`; bélyeg saját
+    felirattal/színnel (`stamp({s, k, c}, …)`, pl. piros „vitatott”); `ev.stampDy` (a bélyeg függőleges eltolása).
 
 ## 17. Természettudomány-kiegészítés (5–6. évfolyam)
 
@@ -1267,14 +1289,14 @@ fejezetének 7. („Határok, nevek”) és 8. („Érzékeny témák”) pontja
 - **Modulok – átvétel:** a terv 4.1 táblájában megadott **forrásleckéből**, `/* ── MODUL: … ── */`-tól
   `/* ── MODUL VÉGE … ── */`-ig, **bájtra azonosan**, md5-tel ellenőrizve, a 4.1 függőségi sorrendjében (`TortMap` a
   `TortGlobe` előtt, `TortTimeline` a `TortSource` előtt):
-  - `TortMap` v1.2 `4d4f8d20`;
+  - `TortMap` v1.3 `eae9eab8` (karbantartás 2; a régi v1.2 `4d4f8d20` helyett);
   - `TortGlobe` v1.1 `35472d60`;
   - `FoldChart` `92a03151`;
   - `FoldSection` `a8dc4937`;
   - **`FoldChoro` v1.2 `cdb1ad79`** (a `tortenelem-7-8/17`-ből – nem a 9–10-es v1.1);
   - `FoldClimate` `b4ee5f6c`;
-  - `TortTimeline` `9c5cebae`;
-  - `TortSource` `a59b1074`;
+  - `TortTimeline` v1.1 `b69f9ccd` (karbantartás 2; a régi `9c5cebae` helyett);
+  - `TortSource` v1.1 `a1c5bb55` (karbantartás 2; a régi `a59b1074` helyett);
   - `TortCards` `2c411077`;
   - `TtTipp` `fa839199`.
 
@@ -1432,9 +1454,9 @@ olvasmány:** `pilot/magyar-7-8/terv.md` – a saját briefed (3. fejezet), az �
   - `MagVers` `0df9a22a`;
   - `MagHang` v1.1 `96d16776`;
   - `MagStory` `28c524df`;
-  - `TortMap` v1.2 `4d4f8d20`;
-  - `TortTimeline` `9c5cebae` (a `TortSource` előtt);
-  - `TortSource` `a59b1074` (nem az `50d3c6fd`);
+  - `TortMap` v1.3 `eae9eab8` (karbantartás 2; a régi v1.2 `4d4f8d20` helyett);
+  - `TortTimeline` v1.1 `b69f9ccd` (a `TortSource` előtt; karbantartás 2, a régi `9c5cebae` helyett);
+  - `TortSource` v1.1 `a1c5bb55` (karbantartás 2; nem a régi `a59b1074` és nem az `50d3c6fd`);
   - `TortCards` `2c411077` (nem a `c2a85a56`);
   - `TtTipp` `fa839199`;
   - `BioNet` v1.1 `1a38dac4`, utána `BioTree` `161826ff` (csak a 06).

@@ -661,7 +661,7 @@ const TortGlobe = (() => {
   return { create, lerp, camera, orbit, STYLE: DEF };
 })();
 /* ── MODUL VÉGE: Földgömb ── */
-/* ── MODUL: Forráskártya (TortSource) ─────────────────────────────────────────────
+/* ── MODUL: Forráskártya (TortSource) · v1.1 · karbantartás 2026-12-09 ──────────────────────
    C modul (terv.md, 5. fejezet): a „Honnan tudjuk?” kártya és a három réteg egységes jelölése
    (leckek/SZERZODES.md, 11. pont). Referencia: 01-idoszamitas. Később: shared/tort/source.js.
    Függés: Lesson motor; az évszám-aritmetikához TortTimeline.Y (a B modul) – előbb azt töltsd be.
@@ -672,19 +672,36 @@ const TortGlobe = (() => {
    S.frame(x, y, w, h, layer, o)   keret a réteg szerint + a réteg neve a bal felső sarokban:
        'forrás' kékeszöld folytonos 2,5 px · 'rekonstrukció' tinta szaggatott 8/6 · 'monda' okker kartus
        (kitöltés rgba(201,150,60,.16), csigás sarkok) · null: semleges kártya. o = {tag: false, shadow: false}
-   S.stamp(kind, x, y)        bélyeg (kind: 'becslés' | 'vázlatos' | 'illusztráció'): L.pill, −3°, (x, y) = bal közép
+   S.stamp(kind, x, y)        bélyeg (kind: 'becslés' | 'vázlatos' | 'illusztráció' | 'vitatott'): L.pill, −3°, (x, y) =
+                              bal közép. Szín: becslés okker, a többi szürke. A szöveg a T[kind] (a .md-ből);
+                              v1.1: kind lehet {s, k} is (saját felirat, szürke; {s, k, c}: saját szín, pl. a
+                              vitatott piros: {s: 'vitatott', k: …, c: '#c8401c'}).
    S.stampSize(kind)          {w, h}
    S.icon(type, cx, cy, size, col)   forrástípus-ikon: 'írott' | 'krónika' | 'lelet' | 'monda' | 'kép'
-   S.wrap(s, maxW, font)      sortörés L.measure-rel → sorok tömbje
+   S.wrap(s, maxW, font, slack?)  sortörés L.measure-rel → sorok tömbje. v1.1: slack (px) megadásakor a
+                              maxW + slack-nél szélesebb szót kötőjellel töri, lehetőleg szótaghatáron, különben
+                              betűhatáron; slack nélkül a régi viselkedés (a hosszú szó egyben, kilóghat). A kártya
+                              sorai (S.card) slack = margó − 6 px-szel törnek (eddig a hosszú szó kilógott).
    S.gap(ev, wr)              eltelt évek az esemény(tartomány) és a keletkezés között → {lo, hi, s: '528–531'}
-   S.card(q) → {x, y, w, h}   „Honnan tudjuk?” kártya, a magassága a tartalomhoz igazodik:
-       q = {x, y, w, a, layer, icon, type: {s, k}, title: {s, k},
+   S.card(q) → {x, y, w, h}   „Honnan tudjuk?” kártya, a magassága a tartalomhoz igazodik. a ≤ 0,01 → nem rajzol,
+                              és null-t ad (a doboz ilyenkor is kell? → S.cardSize(q))
+   S.cardSize(q) → {w, h}     (v1.1) a kártya mérete rajzolás nélkül (bármilyen alfánál)
+       q = {x, y, w, a, layer, icon, type: {s, k}, title: {s, k}, compact (v1.1),
             rows: [{l: {s, k}, v: {s, k}, c?}],                         // „Ki írta?”, „Mikor?” …
             line: {T,                                                   // mini időszalag (TortTimeline T)
                    ev: {a0, a1, name: {s, k}, sub?: {s, k}, layer, est, dateK},  // az esemény (csillagászati évek)
                    wr: {a, name?: {s, k}, dateK},                       // a forrás keletkezése
                    mark?: {a, name: {s, k}},                           // pl. egy számított kezdőpont
                    gap: {s: '# évvel később', k}}}
+       A cím 36 px-es; ha keskeny kártyán 22 px alá kellene kicsinyíteni, v1.1 óta két (több) sorba törik
+       (30 px), és a kártya ennyivel magasabb. compact: true (v1.1) → kisebb ikon, 30 px-es cím, 24 px-es értékek,
+       szűkebb sorköz és kb. 45 px-rel alacsonyabb mini-idővonal (összesen kb. 100 px-rel alacsonyabb kártya).
+       A mini-idővonal évszámai egész évek (v1.1: tört évnél – pl. dátumadat 1348,4563 – eddig a tört szám
+       látszott); ha az esemény Kr. e., a forrás keletkezése „Kr. u.” előtaggal áll (v1.1, a 03-gorogok javítása).
+       ev.stampDy: a „becslés” bélyeg függőleges eltolása px-ben (alap 0).
+   Változások: v1.1 (karbantartás 2026-12-09) – wrap slack: túl hosszú szó törése (a kártyasorokban alapból);
+   cardSize; cím sortörése 22 px alatti kicsinyítés helyett; compact; egész évek és Kr. u. a mini-idővonalon; stamp:
+   {s, k, c} saját felirat/szín; ev.stampDy.
    ──────────────────────────────────────────────────────────────────────────────── */
 const TortSource = (() => {
   const F = Lesson.FONTS, U = Lesson.U, TAU = Math.PI * 2;
@@ -719,11 +736,12 @@ const TortSource = (() => {
       }
       c.restore();
     };
-    S.stampSize = (kind) => { const m = L.measure(T[kind].s, STF); return { w: m.w + 18, h: 22 * 1.3 + 9 * .8 }; };
+    const stT = (kind) => (typeof kind === 'object' ? kind : T[kind] || { s: kind, k: null });
+    S.stampSize = (kind) => { const m = L.measure(stT(kind).s, STF); return { w: m.w + 18, h: 22 * 1.3 + 9 * .8 }; };
     S.stamp = (kind, x, y) => {
-      const c = L.ctx, col = kind === 'becslés' ? OCHRE : MUT;
+      const c = L.ctx, t = stT(kind), col = t.c || (kind === 'becslés' ? OCHRE : MUT);
       c.save(); c.translate(x, y); c.rotate(-3 * Math.PI / 180);
-      const b = L.pill(T[kind].s, 0, 0, Object.assign({}, STF, { bg: CARD, bd: col, bw: 2, c: col, pad: 9, r: 6, k: T[kind].k }));
+      const b = L.pill(t.s, 0, 0, Object.assign({}, STF, { bg: CARD, bd: col, bw: 2, c: col, pad: 9, r: 6, k: t.k }));
       c.restore(); return b;
     };
     S.icon = (type, cx, cy, s, col) => {
@@ -753,9 +771,38 @@ const TortSource = (() => {
       }
       c.restore();
     };
-    S.wrap = (s, maxW, f) => {
+    /* v1.1: a maxW-nél szélesebb szó → darabok kötőjellel. Lehetőleg szótaghatáron (magyar ökölszabály: magánhangzó
+       előtti egyetlen mássalhangzó – vagy kettős betű: cs, gy, ly, ny, sz, ty, zs, dzs – a következő szótagba megy),
+       ha ilyen nincs, betűhatáron. */
+    const VOW = /[aáeéiíoóöőuúüűAÁEÉIÍOÓÖŐUÚÜŰ]/, DI = ['cs', 'dz', 'gy', 'ly', 'ny', 'sz', 'ty', 'zs'];
+    function cuts(ch) {   // lehetséges törési helyek (az i-edik betű elé), szótaghatár szerint
+      const out = [];
+      for (let i = 1; i < ch.length - 1; i++) {
+        if (VOW.test(ch[i]) || !VOW.test(ch[i + 1]) || ch[i] === '-') continue;
+        let j = i;
+        if (j >= 2 && ch.slice(j - 2, j + 1).join('').toLowerCase() === 'dzs') j -= 2;
+        else if (j >= 1 && DI.includes((ch[j - 1] + ch[j]).toLowerCase())) j -= 1;
+        if (j >= 2 && ch.slice(0, j).some((c) => VOW.test(c))) out.push(j);
+      }
+      return out;
+    }
+    function breakWord(word, maxW, f) {
+      const out = []; let ch = Array.from(word);
+      while (ch.length && L.measure(ch.join(''), f).w > maxW) {
+        let k = 0;
+        for (const j of cuts(ch)) if (L.measure(ch.slice(0, j).join('') + '-', f).w <= maxW) k = j;
+        if (!k) { k = 1; while (k < ch.length - 1 && L.measure(ch.slice(0, k + 1).join('') + '-', f).w <= maxW) k++; }
+        out.push(ch.slice(0, k).join('') + '-'); ch = ch.slice(k);
+      }
+      if (ch.length) out.push(ch.join(''));
+      return out;
+    }
+    /* slack: ennyi px-lel szélesebb szó még egyben marad (a kártya belső margójába lóghat – a régi kép); alap: ∞ */
+    S.wrap = (s, maxW, f, slack = Infinity) => {
       const out = []; let line = '';
-      for (const word of String(s).split(' ')) {
+      const words = [];
+      for (const w0 of String(s).split(' ')) { if (w0 && L.measure(w0, f).w > maxW + slack) words.push(...breakWord(w0, maxW, f)); else words.push(w0); }
+      for (const word of words) {
         const t = line ? line + ' ' + word : word;
         if (line && L.measure(t, f).w > maxW) { out.push(line); line = word; } else line = t;
       }
@@ -766,40 +813,58 @@ const TortSource = (() => {
       const lo = wr.a - Math.max(ev.a0, ev.a1 == null ? ev.a0 : ev.a1), hi = wr.a - Math.min(ev.a0, ev.a1 == null ? ev.a0 : ev.a1);
       return { lo, hi, s: lo === hi ? U.fmt(lo) : U.fmt(lo) + '–' + U.fmt(hi) };
     };
+    /* kártya-méretek: alap és (v1.1) kompakt */
+    const KN = { pad: 30, ic: 62, icx: 30, icy: 34, tx: 84, ty: 22, hy: 64, ts: 36, head: 116, top: 26, lineH: 34, gapR: 18, vs: 26,
+      ln: { by: 48, yl: 112, nm: 44, dt: 74, st: 67, sub: 104, h: 226 } };
+    const KC = { pad: 22, ic: 46, icx: 22, icy: 26, tx: 62, ty: 18, hy: 50, ts: 30, head: 86, top: 20, lineH: 30, gapR: 12, vs: 24,
+      ln: { by: 40, yl: 84, nm: 38, dt: 66, st: 60, sub: 94, h: 184, hs: 24 } };
+    function layout(q) {
+      const K = q.compact ? KC : KN, pad = K.pad, w = q.w;
+      const LF = { f: F.B, s: 22, w: 700 }, VF = { f: F.B, s: K.vs, w: 500 };
+      const lw = Math.max(...q.rows.map((r) => L.measure(r.l.s, LF).w)) + 26, vw = w - pad * 2 - lw;
+      const rows = q.rows.map((r) => ({ r, lines: S.wrap(r.v.s, vw, VF, pad - 6) }));
+      /* a cím: ha 22 px alá kellene kicsinyíteni, sorokba törik (v1.1) */
+      const TF = { f: F.D, s: K.ts, w: 560 }, tmax = w - pad * 2 - K.tx, tw = L.measure(q.title.s, TF).w;
+      let tl = null;
+      if (tw > tmax && K.ts * tmax / tw < 22) { tl = S.wrap(q.title.s, tmax, { f: F.D, s: 30, w: 560 }); if (tl.length < 2) tl = null; }
+      const head = K.head + (tl ? (tl.length - 1) * 36 : 0);
+      const h = head + K.top + rows.reduce((s, r) => s + r.lines.length * K.lineH + K.gapR, 0) + (q.line ? K.ln.h + (K.ln.hs && q.line.ev && q.line.ev.sub ? K.ln.hs : 0) : 0);
+      return { K, pad, LF, VF, lw, rows, TF, tmax, tl, head, h };
+    }
+    S.cardSize = (q) => { const G = layout(q); return { w: q.w, h: G.h }; };
     S.card = (q) => {
       const c = L.ctx, A = q.a == null ? 1 : q.a; if (A <= .01) return null;
-      const Yt = TortTimeline.Y, pad = 30, x = q.x, y = q.y, w = q.w, col = COL[q.layer] || INK;
-      const LF = { f: F.B, s: 22, w: 700 }, VF = { f: F.B, s: 26, w: 500 };
-      const lw = Math.max(...q.rows.map((r) => L.measure(r.l.s, LF).w)) + 26, vw = w - pad * 2 - lw;
-      const rows = q.rows.map((r) => ({ r, lines: S.wrap(r.v.s, vw, VF) }));
-      const head = 116, lineH = 34, gapR = 18, hLine = q.line ? 226 : 0;
-      const h = head + 26 + rows.reduce((s, r) => s + r.lines.length * lineH + gapR, 0) + hLine;
+      const x = q.x, y = q.y, w = q.w, col = COL[q.layer] || INK;
+      const G = layout(q), K = G.K, pad = G.pad, LF = G.LF, VF = G.VF, lw = G.lw, h = G.h;
       c.save(); c.globalAlpha *= A;
       S.frame(x, y, w, h, q.layer);
-      S.icon(q.icon, x + pad + 30, y + pad + 34, 62, col);
-      L.tx(q.type.s, x + pad + 84, y + pad + 22, Object.assign({}, LF, { c: col, k: q.type.k }));
-      L.tx(q.title.s, x + pad + 84, y + pad + 64, { f: F.D, s: 36, w: 560, c: INK, k: q.title.k, max: w - pad * 2 - 84 });
-      let yy = y + head + 26;
-      for (const { r, lines } of rows) {
+      S.icon(q.icon, x + pad + K.icx, y + pad + K.icy, K.ic, col);
+      L.tx(q.type.s, x + pad + K.tx, y + pad + K.ty, Object.assign({}, LF, { c: col, k: q.type.k }));
+      if (G.tl) G.tl.forEach((ln, i) => L.tx(ln, x + pad + K.tx, y + pad + K.hy - 4 + i * 36, { f: F.D, s: 30, w: 560, c: INK, k: q.title.k, max: G.tmax }));
+      else L.tx(q.title.s, x + pad + K.tx, y + pad + K.hy, { f: F.D, s: K.ts, w: 560, c: INK, k: q.title.k, max: G.tmax });
+      let yy = y + G.head + K.top;
+      for (const { r, lines } of G.rows) {
         L.tx(r.l.s, x + pad, yy, Object.assign({}, LF, { c: MUT, k: r.l.k }));
-        lines.forEach((ln, i) => L.tx(ln, x + pad + lw, yy + i * lineH, Object.assign({}, VF, { c: r.c || INK, k: r.v.k })));
-        yy += lines.length * lineH + gapR;
+        lines.forEach((ln, i) => L.tx(ln, x + pad + lw, yy + i * K.lineH, Object.assign({}, VF, { c: r.c || INK, k: r.v.k })));
+        yy += lines.length * K.lineH + K.gapR;
       }
       if (q.line) {
         c.strokeStyle = U.rgba(INK, .16); c.lineWidth = 2; c.beginPath(); c.moveTo(x + pad, yy - 10); c.lineTo(x + w - pad, yy - 10); c.stroke();
-        drawLine(q.line, x + pad + 10, yy, w - pad * 2 - 20);
+        drawLine(q.line, x + pad + 10, yy, w - pad * 2 - 20, K.ln);
       }
       c.restore();
       return { x, y, w, h };
     };
-    function drawLine(Ln, lx, ly, lw) {
+    const fl = (a) => (a == null ? a : Math.floor(a));   // v1.1: kiírt év = egész év (a dátumadat a tört év)
+    function drawLine(Ln, lx, ly, lw, G) {
       const c = L.ctx, Yt = TortTimeline.Y, T2 = Ln.T, ev = Ln.ev, wr = Ln.wr;
       const us = [ev.a0, ev.a1 + 1, wr.a + .5].concat(Ln.mark ? [Ln.mark.a] : []);
       let lo = Math.min(...us), hi = Math.max(...us); const pd = (hi - lo) * .1; lo -= pd; hi += pd;
-      const X = (u) => lx + (u - lo) / (hi - lo) * lw, yl = ly + 112;
+      const X = (u) => lx + (u - lo) / (hi - lo) * lw, yl = ly + G.yl;
       const xa = X(ev.a0), xb = Math.max(X(ev.a1 + 1), xa + 16), xm = (xa + xb) / 2, xw = X(wr.a + .5);
+      const e0 = fl(ev.a0), e1 = fl(ev.a1), wa = fl(wr.a);
       /* eltelt idő: zárójel az esemény és a keletkezés között */
-      const g = S.gap(ev, wr), gs = Ln.gap.s.replace('#', g.s), by = ly + 48;
+      const g = S.gap({ a0: e0, a1: e1 }, { a: wa }), gs = Ln.gap.s.replace('#', g.s), by = ly + G.by;
       c.strokeStyle = RED; c.lineWidth = 2.5; c.beginPath(); c.moveTo(xm, by + 12); c.lineTo(xm, by); c.lineTo(xw, by); c.lineTo(xw, by + 12); c.stroke();
       L.tx(gs, (xm + xw) / 2, by - 14, { f: F.M, s: 26, w: 700, a: 'center', c: RED, k: [Ln.gap.k, ev.dateK, wr.dateK].flat().filter(Boolean) });
       /* tengely */
@@ -808,22 +873,23 @@ const TortSource = (() => {
       /* az esemény (tartomány, a rétege szerint) */
       c.beginPath(); c.roundRect(xa, yl - 15, xb - xa, 30, 6); c.fillStyle = 'rgba(28,36,64,.10)'; c.fill();
       c.strokeStyle = COL[ev.layer] || INK; c.lineWidth = 2.5; if (ev.layer === 'rekonstrukció') c.setLineDash([8, 6]); c.stroke(); c.setLineDash([]);
-      const nm = L.tx(ev.name.s, lx, yl + 44, { f: F.B, s: 22, w: 700, c: INK, k: ev.name.k });
-      const ds = ev.a1 != null && ev.a1 !== ev.a0 ? Yt.range(ev.a0, ev.a1, T2) : Yt.label(ev.a0, T2);
-      const db = L.tx(ds, lx, yl + 74, { f: F.M, s: 22, w: 600, c: INK, k: ev.dateK });
-      if (ev.est) S.stamp('becslés', lx + db.w + 14, yl + 67);
-      if (ev.sub) L.tx(ev.sub.s, lx, yl + 104, { f: F.D, s: 22, w: 500, i: true, c: MUT, k: ev.sub.k });
+      const nm = L.tx(ev.name.s, lx, yl + G.nm, { f: F.B, s: 22, w: 700, c: INK, k: ev.name.k });
+      const ds = e1 != null && e1 !== e0 ? Yt.range(e0, e1, T2) : Yt.label(e0, T2);
+      const db = L.tx(ds, lx, yl + G.dt, { f: F.M, s: 22, w: 600, c: INK, k: ev.dateK });
+      if (ev.est) S.stamp('becslés', lx + db.w + 14, yl + G.st + (ev.stampDy || 0));
+      if (ev.sub) L.tx(ev.sub.s, lx, yl + G.sub, { f: F.D, s: 22, w: 500, i: true, c: MUT, k: ev.sub.k });
       /* számított kezdőpont */
       if (Ln.mark) {
         const xk = X(Ln.mark.a);
         c.strokeStyle = RED; c.lineWidth = 3.5; c.beginPath(); c.moveTo(xk, yl - 20); c.lineTo(xk, yl + 20); c.stroke();
-        L.tx(Ln.mark.name.s + ': ' + Yt.label(Ln.mark.a, T2, true), xk + 12, yl - 26, { f: F.B, s: 22, w: 600, c: RED, k: [Ln.mark.name.k, T2.ad.k] });
+        L.tx(Ln.mark.name.s + ': ' + Yt.label(fl(Ln.mark.a), T2, true), xk + 12, yl - 26, { f: F.B, s: 22, w: 600, c: RED, k: [Ln.mark.name.k, T2.ad.k] });
       }
-      /* a forrás keletkezése */
+      /* a forrás keletkezése (v1.1: Kr. e. esemény mellett „Kr. u.” előtaggal – a 03-gorogok javítása) */
       c.beginPath(); c.arc(xw, yl, 10, 0, TAU); c.fillStyle = TEAL; c.fill(); c.strokeStyle = CARD; c.lineWidth = 3; c.stroke();
-      const ws = Yt.label(wr.a, T2), wf = { f: F.M, s: 22, w: 700 }, ww = L.measure(ws, wf).w;
-      L.tx(ws, Math.min(xw, lx + lw - ww / 2), yl + 44, Object.assign({}, wf, { a: 'center', c: TEAL, k: wr.dateK }));
-      if (wr.name) { const nf = { f: F.B, s: 22, w: 600 }, nw = L.measure(wr.name.s, nf).w; L.tx(wr.name.s, Math.min(xw, lx + lw - nw / 2), yl + 74, Object.assign({}, nf, { a: 'center', c: TEAL, k: wr.name.k })); }
+      const wad = wa > 0 && Math.min(e0, e1 == null ? e0 : e1) <= 0;
+      const ws = Yt.label(wa, T2, wad), wf = { f: F.M, s: 22, w: 700 }, ww = L.measure(ws, wf).w;
+      L.tx(ws, Math.min(xw, lx + lw - ww / 2), yl + G.nm, Object.assign({}, wf, { a: 'center', c: TEAL, k: wad ? [].concat(wr.dateK, T2.ad.k) : wr.dateK }));
+      if (wr.name) { const nf = { f: F.B, s: 22, w: 600 }, nw = L.measure(wr.name.s, nf).w; L.tx(wr.name.s, Math.min(xw, lx + lw - nw / 2), yl + G.dt, Object.assign({}, nf, { a: 'center', c: TEAL, k: wr.name.k })); }
     }
     return S;
   }
