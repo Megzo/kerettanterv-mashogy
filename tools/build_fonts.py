@@ -70,6 +70,8 @@ TARGET_RANGES = [
     (0x25A0, 0x25A1), (0x25B2, 0x25B3), (0x25B6, 0x25B6), (0x25BC, 0x25BD), (0x25C0, 0x25C0), (0x25CB, 0x25CB),
     (0x25CF, 0x25CF), (0x25E6, 0x25E6),                          # ■ □ ▲ △ ▶ ▼ ▽ ◀ ○ ● ◦
     (0x27C2, 0x27C2), (0x27F5, 0x27FF),                          # ⟂, hosszú nyilak
+    # karbantartás 2 (magyar 7–8: régi magyar szövegek betűhű átirata – Halotti beszéd, nyelvjárási atlasz):
+    (0x017F, 0x017F), (0x0227, 0x0227), (0x0292, 0x0292), (0x1E8F, 0x1E8F),   # ſ ȧ ʒ ẏ
 ]
 TARGET = sorted({c for a, b in TARGET_RANGES for c in range(a, b + 1)})
 
@@ -105,6 +107,99 @@ MINUS_FIX = {"jetbrains-mono-math": "endash"}   # U+2212 → ennek a glifának a
 SYNTH_FROM = {0x207A: 0x2B, 0x207B: 0x2212, 0x207C: 0x3D, 0x207D: 0x28, 0x207E: 0x29,
               0x208A: 0x2B, 0x208B: 0x2212, 0x208C: 0x3D, 0x208D: 0x28, 0x208E: 0x29}
 SYNTH = {"jetbrains-mono-math", "bricolage-grotesque-math"}
+# Karbantartás 2: ȧ és ẏ a család SAJÁT a / y betűjéből és felső pontjából (U+0307), összetett glifaként, az ė
+# (U+0117 = e + ̇) mintájára: a pont ugyanannyival áll a betű közepétől, mint az ė-ben. Az upstream fontokban nincs
+# ilyen előre összetett jel (a Noto Sans-é groteszk, a Fraunces mellett idegen lenne).
+DOT_FROM = {0x0227: 0x61, 0x1E8F: 0x79}       # ȧ ← a, ẏ ← y
+DOT_REF = 0x0117                               # ė: e + ̇ (összetett glifa minden családban)
+DOT = {"fraunces-math", "fraunces-math-italic", "bricolage-grotesque-math", "jetbrains-mono-math"}
+# Karbantartás 2: a JetBrains Mono kódligatúrái (->, >=, <=, !=, <>, </, ==, ::, .., // … – a calt jellemzőben) a
+# vásznon nem kapcsolhatók ki (a canvasnek nincs font-variant-ligatures-e), és a leckékben a begépelendő jelpárt kell
+# látni (DigSheet szerkesztőléc: >= ≠ ≥). Ezért a latin alapfájlból (Google Fonts-részhalmaz) a ligatúra-jellemzőket
+# kivesszük – a betűrajzokhoz nem nyúlunk. A latin-ext és a -math fájlban nincs ligatúra.
+LIGA_TAGS = ("calt", "liga", "clig", "dlig")
+LIGA_STRIP = ["jetbrains-mono-latin", "jetbrains-mono-latin-ext"]
+
+
+def synth_dots(font):
+    """ȧ, ẏ: összetett glifa (alapbetű + a font U+0307 pontja) – cmap + glyf + hmtx + gvar (+ HVAR, ha van térképe)."""
+    from fontTools.ttLib.tables._g_l_y_f import Glyph, GlyphComponent
+    from fontTools.ttLib.tables.TupleVariation import TupleVariation
+    from fontTools.pens.boundsPen import BoundsPen
+    cmap, glyf, hmtx, gs = font.getBestCmap(), font["glyf"], font["hmtx"], font.getGlyphSet()
+
+    def cx(g):
+        p = BoundsPen(gs); gs[g].draw(p); b = p.bounds
+        return (b[0] + b[2]) / 2
+
+    ref = glyf[cmap[DOT_REF]]
+    if not ref.isComposite() or len(ref.components) != 2:
+        raise SystemExit(f"HIBA: az ė ({cmap[DOT_REF]}) nem kételemű összetett glifa – a ȧ / ẏ nem rakható össze")
+    rb, rm = ref.components
+    bias = rm.x + cx(rm.glyphName) - cx(rb.glyphName)          # a pont közepe az alapbetű közepéhez képest
+    gv = font["gvar"].variations if "gvar" in font else None
+    hv = font["HVAR"].table if "HVAR" in font else None
+    order = list(font.getGlyphOrder())
+    for cp, base_cp in DOT_FROM.items():
+        base = cmap[base_cp]
+        comps = []
+        for src, name, x in ((rb, base, 0), (rm, rm.glyphName, round(cx(base) + bias - cx(rm.glyphName)))):
+            c = GlyphComponent()
+            c.glyphName, c.flags, c.x, c.y = name, src.flags, x, src.y
+            comps.append(c)
+        g = Glyph(); g.numberOfContours = -1; g.components = comps
+        name = f"uni{cp:04X}.synth"
+        order.append(name)
+        font.setGlyphOrder(order)
+        glyf.glyphOrder = order
+        glyf.glyphs[name] = g
+        g.recalcBounds(glyf)
+        hmtx[name] = (hmtx[base][0], g.xMin)
+        if gv is not None:
+            # változó vastagság: a fantompontok (előrelépés) az alapbetűé, a pont eltolása az ė-é + a szélességváltozás fele
+            refv = {repr(sorted(t.axes.items())): t for t in gv.get(cmap[DOT_REF], [])}
+            tvs = []
+            for t in gv.get(base, []):
+                ph = [p or (0, 0) for p in t.coordinates[-4:]]
+                r = refv.get(repr(sorted(t.axes.items())))
+                rc = [p or (0, 0) for p in r.coordinates] if r else [(0, 0)] * 6
+                dx = rc[1][0] + round((ph[1][0] - rc[-3][0]) / 2)
+                tvs.append(TupleVariation(dict(t.axes), [(0, 0), (dx, rc[1][1])] + ph))
+            gv[name] = tvs
+        if hv is not None and hv.AdvWidthMap is not None:
+            hv.AdvWidthMap.mapping[name] = hv.AdvWidthMap.mapping[base]
+            if getattr(hv, "LsbMap", None) is not None:
+                hv.LsbMap.mapping[name] = hv.LsbMap.mapping[base]
+        elif hv is not None:
+            del font["HVAR"]; hv = None                    # implicit térkép: a fantompontok adják az előrelépést
+        for t in font["cmap"].tables:
+            if t.isUnicode():
+                t.cmap[cp] = name
+
+
+def strip_ligatures():
+    """A JetBrains Mono latin alapfájljaiból kiveszi a ligatúra-jellemzőket (LIGA_TAGS) és a már nem használt
+    lookupokat; minden más tábla és a betűrajzok változatlanok. Ismételt futásra nem ír (nincs mit kivenni)."""
+    from fontTools.ttLib import TTFont
+    from fontTools import subset  # noqa: F401 – a GSUB.subset_feature_tags / prune_lookups metódusokat ez adja
+    for name in LIGA_STRIP:
+        p = OUT / f"{name}.woff2"
+        font = TTFont(p)
+        if "GSUB" not in font:
+            continue
+        tags = {fr.FeatureTag for fr in font["GSUB"].table.FeatureList.FeatureRecord}
+        drop = tags & set(LIGA_TAGS)
+        if not drop:
+            print(f"  {name}.woff2  ligatúra nincs benne (változatlan)")
+            continue
+        n0 = len(font["GSUB"].table.LookupList.Lookup)
+        font["GSUB"].subset_feature_tags(tags - drop)
+        font["GSUB"].prune_lookups()
+        buf = io.BytesIO()
+        font.save(buf)
+        p.write_bytes(buf.getvalue())
+        print(f"  {name}.woff2  ligatúra-jellemzők kivéve: {', '.join(sorted(drop))} "
+              f"({n0} → {len(font['GSUB'].table.LookupList.Lookup)} lookup)")
 
 
 def synth_scripts(font):
@@ -219,6 +314,7 @@ def main(argv):
     if "--download" in argv:
         download()
     verify()
+    strip_ligatures()
 
     cmaps, metrics = {}, {}
     for name, (rel, _) in OUTPUTS.items():
@@ -228,6 +324,8 @@ def main(argv):
         metrics[name] = {"x": f["OS/2"].sxHeight / upm, "cap": f["OS/2"].sCapHeight / upm}
         if name in SYNTH:
             cmaps[name] = {**cmaps[name], **{c: "synth" for c in SYNTH_FROM}}
+        if name in DOT:
+            cmaps[name] = {**cmaps[name], **{c: "synth" for c in DOT_FROM}}
 
     need = {name: set() for name in OUTPUTS}          # fájl → kódpontok (az összes család uniója)
     faces, report = [], []
@@ -265,6 +363,8 @@ def main(argv):
             for t in font["cmap"].tables:
                 if t.isUnicode():
                     t.cmap[0x2212] = MINUS_FIX[name]
+        if name in DOT:
+            synth_dots(font)
         if name in SYNTH:
             synth_scripts(font)
         opt = subset.Options()

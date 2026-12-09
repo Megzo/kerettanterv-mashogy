@@ -1,0 +1,116 @@
+<!doctype html><html lang="hu"><head><meta charset="utf-8">
+<title>QA – próbaoldal (karbantartás 2)</title>
+<!-- Nem lecke: a shared/lesson.js v2.3, a fontok és a tools/qa_lesson.py karbantartás-2-es próbája. Futtatás:
+       python3 tools/qa_lesson.py tools/tests/qa-karb2.html --states
+     Várt eredmény: 0 hiba a lépésképeken, és pontosan ezek:
+       3. lépés: ! HELYŐRZŐ (kitöltetlen #); a „kicsi” állapot: 2 ✗ (VÁSZON: … px < 22 px – a max miatti zsugorítás; a
+                 motor ilyenkor a konzolra is ír: console.warn „L.tx: a max miatt … 22 px alá”);
+       4. lépés „atfedes” állapot: 1 ✗ (VÁSZON: a „Belelógó felirat” a [kártya B] dobozba lóg) – a qaBox próbája;
+       nincs „GLIF” figyelmeztetés. Mit próbál?
+       · fontok: a JetBrains Mono vásznon nem rajzol ligatúrát (-> >= != == :: <> szó szerint); ȧ ẏ ſ ʒ minden családban;
+       · L.tx / L.pill wrap + clamp (a visszaadott doboz: sorok száma, 0–1360-on belül), a több soros pill sorai nem
+         „takarják” egymást; L.has, L.lab(k, def), L.quote(k, def) konzolhiba nélkül;
+       · Lesson.create({enterFirst: true}): a controls() az enter() után fut (a csúszka kezdőértéke a visszaállított
+         állapotból jön); L.slider({live}): a csúszka követi az automatikus animációt;
+       · L.qaBox: a doboz saját (inner) felirata rendben, a belelógó felirat ✗.
+     Eltérésnél ELLENŐRZÉS ✗ (L.checks). -->
+<script type="application/json" id="lesson-spec">{ "steps": 5 }</script>
+<link rel="stylesheet" href="../../shared/lesson.css">
+</head><body>
+<script>
+window.LESSON_CONTENT = { title: 'QA – próbaoldal (karbantartás 2)', meta: { subject: 'Próba', grade: '', topic: '' },
+  labels: { 'kitöltetlen': 'összesen # db', 'kitöltött': 'összesen # db' }, src: {}, data: {},
+  steps: [
+    { title: 'Betűk: ligatúra nélkül, új jelek', line: 1, words: 10, html: '<p>Mono: -&gt; &gt;= != == :: · ȧ ẏ ſ ʒ</p>' },
+    { title: 'Sortörés és szorítás', line: 2, words: 10, html: '<p>wrap és clamp: L.tx és L.pill.</p>' },
+    { title: 'Figyelmeztetések', line: 3, words: 10, html: '<p>Egy várt „!” sor; a „kicsi” állapotban két hiba.</p>' },
+    { title: 'Dobozok', line: 4, words: 10, html: '<p>L.qaBox – az „atfedes” állapotban egy hiba.</p>' },
+    { title: 'enterFirst és élő csúszka', line: 5, words: 10, html: '<p>A csúszka magától mozog.</p>' },
+  ] };
+</script>
+<script src="../../shared/lesson.js"></script>
+<script>
+(function () { 'use strict';
+const F = Lesson.FONTS;
+const S = { v: 0, atStart: null, over: false, small: false };
+const warns = [], cw = console.warn;
+console.warn = (...a) => { warns.push(String(a[0])); cw.apply(console, a); };
+const res = {};
+let errs = 0;
+const ce = console.error; console.error = (...a) => { errs++; ce.apply(console, a); };
+const L = Lesson.create({
+  content: window.LESSON_CONTENT, home: false, pillB: true, resetCtx: true, enterFirst: true,
+  steps: [
+    { settle: 1 },
+    { settle: 1 },
+    { settle: 1, enter() { S.small = false; } },
+    { settle: 1, enter() { S.over = false; } },
+    { settle: 6,
+      enter() { S.v = 3; },
+      controls(L) {
+        S.atStart = S.v;                                           // enterFirst: már a visszaállított érték (3)
+        L.slider({ label: 'érték', min: 0, max: 10, step: 1, value: S.v, live: () => S.v, onInput: (v) => { S.v = v; } });
+      } },
+  ],
+  draw(L) {
+    const c = L.ctx, o = { s: 30, f: F.B, w: 600, c: '#1c2440' };
+    c.fillStyle = '#f7f1e6'; c.fillRect(0, 0, L.W, L.H);
+    if (L.step === 0) {
+      L.tx('-> >= <= != == :: <> </ ===', 80, 140, { s: 44, f: F.M, w: 500 });
+      [[F.M, 'Mono', 500, false], [F.B, 'Bricolage', 500, false], [F.D, 'Fraunces', 500, false], [F.D, 'Fraunces 800', 800, false],
+       [F.D, 'Fraunces dőlt', 500, true]].forEach(([f, n, w, i], j) =>
+        L.tx(`${n}: ȧ ẏ ſ ʒ · ȧll · Lẏdia · ʒ ſ`, 80, 260 + j * 90, { s: 44, f, w, i }));
+    } else if (L.step === 1) {
+      res.w = L.tx('Ez egy hosszú mondat, amelyet a motor magától tör sorokra a megadott szélességnél.', 80, 120,
+        Object.assign({}, o, { wrap: 420 }));
+      res.c = L.tx('Szorítva a jobb szélhez', 1250, 520, Object.assign({}, o, { clamp: 12 }));
+      res.p = L.pill('Több soros pill: a doboz a sorokhoz igazodik', 700, 300,
+        { s: 28, w: 600, wrap: 300, bg: '#fffaf1', bd: '#1c2440', pad: 12, a: 'center' });
+      res.pc = L.pill('Szorított pill a bal szélen', -200, 800, { s: 28, w: 600, bg: '#fffaf1', bd: '#1c2440', clamp: 20 });
+      res.mid = L.tx('Középre horgonyzott\nkét sor', 700, 960, Object.assign({}, o, { wrap: 600, b: 'middle', a: 'center' }));
+    } else if (L.step === 2) {
+      if (S.small) {
+        L.tx('Ez a felirat a max miatt nagyon kicsire zsugorodna', 80, 200, Object.assign({}, o, { max: 300 }));
+        L.pill('Ez a pill is nagyon kicsire zsugorodna a max miatt', 80, 320, { s: 30, w: 600, bg: '#fff', bd: '#1c2440', max: 300 });
+      }
+      L.tx('Enyhén kicsinyítve (22 px fölött marad)', 80, 640, Object.assign({}, o, { max: 560 }));
+      L.tx(L.lab('kitöltetlen'), 80, 460, Object.assign({}, o, { k: 'kitöltetlen' }));
+      L.tx(L.lab('kitöltött').replace('#', 12), 80, 560, Object.assign({}, o, { k: 'kitöltött' }));
+    } else if (L.step === 3) {
+      c.fillStyle = '#e6dcc8'; c.fillRect(100, 150, 400, 200); c.fillRect(700, 150, 400, 200);
+      L.qaBox(100, 150, 400, 200, 'kártya A', { inner: true });
+      L.qaBox(700, 150, 400, 200, 'kártya B');
+      L.tx('Saját felirat', 140, 260, o);                                   // a kártya A-n belül: rendben
+      L.tx('Belelógó felirat', S.over ? 620 : 120, S.over ? 260 : 460, o);
+    } else {
+      S.v = Math.min(8, 3 + Math.floor(L.st));
+      L.tx(`S.v = ${S.v}`, 80, 200, Object.assign({}, o, { s: 60 }));
+    }
+  },
+});
+L.checks = () => {
+  const out = [], ok = (name, cond, got) => out.push({ name, ok: !!cond, got });
+  ok('L.has: hiányzó → false, meglévő → true', !L.has('nincs ilyen kulcs') && L.has('kitöltetlen'));
+  const e0 = errs;
+  ok('L.lab(k, def) / L.quote(k, def): hiányzó kulcsnál a def, konzolhiba nélkül',
+    L.lab('nincs ilyen kulcs', 'x') === 'x' && L.quote('nincs ilyen kulcs', '') === '' && errs === e0, errs - e0);
+  if (L.step === 1) {
+    ok('wrap: több sor', res.w && res.w.n >= 3 && res.w.w <= 420, res.w);
+    ok('clamp: a jobb szél ≤ 1348', res.c && res.c.x + res.c.w <= 1348 + 1e-6, res.c);
+    ok('pill wrap: több sor, a doboz magassága nő', res.p && res.p.n >= 2 && res.p.h > 28 * 1.3 + 12 * .8 + 1, res.p);
+    ok('pill clamp: a bal szél ≥ 20', res.pc && Math.abs(res.pc.x - 20) < 1e-6, res.pc);
+    ok('wrap \\n + middle: a blokk közepe y-on', res.mid && res.mid.n === 2 && Math.abs(res.mid.y + res.mid.h / 2 - 960) < 1, res.mid);
+  }
+  if (L.step === 2) {
+    const n = warns.filter((w) => /22 px alá/.test(w)).length;
+    ok('max: 22 px alá → egy-egy console.warn (csak a „kicsi” állapotban)', S.small ? n === 2 : n === 0, n);
+  }
+  if (L.step === 4) {
+    ok('enterFirst: a controls() az enter() után fut', S.atStart === 3, S.atStart);
+    ok('live: a csúszka követi az állapotot', L.sliders[0] && L.sliders[0].get() === S.v, L.sliders[0] && L.sliders[0].get());
+  }
+  return out;
+};
+window.__qaStates = { 3: [{ name: 'kicsi', set() { S.small = true; } }], 4: [{ name: 'atfedes', set() { S.over = true; } }] };
+})();
+</script></body></html>

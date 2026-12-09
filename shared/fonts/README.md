@@ -8,7 +8,10 @@ A leckék három családnevet használnak (DOM-ban és a vásznon, `ctx.font`-ba
 **JetBrains Mono** (szám, mértékegység). Minden családnév mögött több fájl van, `unicode-range`
 szerint szétosztva – a böngésző mindig csak azt tölti le, amelyik jel a lapon tényleg előfordul.
 
-## 1. Alap: latin + latin-ext (Google Fonts részhalmazai, kézzel nem módosítjuk)
+## 1. Alap: latin + latin-ext (Google Fonts részhalmazai)
+
+Ezeket kézzel nem módosítjuk; egy kivétel: a `jetbrains-mono-latin.woff2`-ből a `tools/build_fonts.py` kiveszi a
+ligatúrákat (lásd lent, karbantartás 2).
 
 | fájl | font | tengely |
 |---|---|---|
@@ -29,6 +32,23 @@ A pontos kódpontlista: `TARGET_RANGES` a szkriptben.
 A ▽ ▼ (U+25BC–25BD) a karbantartás 1-ben került be (biológia 9–10.: a JetBrains Monóban hiányzott): a JetBrains
 Mono a saját upstream rajzát kapja (`jetbrains-mono-math`), a Fraunces és a Bricolage Grotesque a Noto Sans Math-ét
 (`noto-sans-math`, mint a △-nél). Más fájl nem változott.
+
+**Karbantartás 2 (2026-12):**
+
+- **Nincs ligatúra a JetBrains Monóban.** A `jetbrains-mono-latin` `calt` jellemzője (a betűtípus programozói
+  ligatúrái: `->` `>=` `<=` `!=` `==` `::` `</` `www` …) a vásznon és a panelen is egy jellé olvasztotta a jelsorokat
+  (a `->` nyíllá, a `>=` ≥-vé) – a leckék `ls: '0.1px'`-szel kerülték. A szkript a `calt`, `liga`, `clig`, `dlig`
+  jellemzőt és a csak általuk használt lookupokat törli (`LIGA_STRIP`; a latin-ext-ben nincs ilyen). A glifák rajza
+  nem változik; a Fraunces `fi`/`fl` (`liga`) marad – az tipográfiai, nem programozói ligatúra.
+- **Új jelek: ȧ ẏ ſ ʒ** (U+0227, U+1E8F, U+017F, U+0292 – régi magyar írásmód, kiejtés). Az ȧ és az ẏ egyik
+  upstream fontban sincs előre komponálva: a `synth_dots` a család saját *a*/*y* glifájából és az *ė* fölötti pontból
+  rakja össze (összetett glifa, a változtatható tengelyekkel együtt: gvar, HVAR) – Fraunces (+ dőlt), Bricolage,
+  JetBrains Mono. Az ſ és az ʒ a Fraunces-ben a STIX-ből, a Bricolage-ban és a Monóban a Noto Sansból jön.
+  **Kombináló pont (U+0307):** a böngésző az *a* + U+0307 és *y* + U+0307 párt az előre komponált ȧ / ẏ-ra cseréli
+  (ha a font tartalmazza), más betű + U+0307 tartalékfontra esik – ezért a `.md`-ben előre komponált betűt írj
+  (a QA glifpróbája a magányos U+0307-et jelzi). Nagybetű (Ȧ, Ẏ) nincs benne.
+- A változott fájlok: `jetbrains-mono-latin`, `*-math*` (a `noto-sans-math` nem), `stix-two-text-ext*`, `noto-sans-ext`;
+  a meglévő glifák rajza mind a nyolcban azonos (alapértelmezett és szélső tengelyértékeken összevetve).
 
 Rétegek (egy jel az első rétegből jön, amelyikben megvan):
 
@@ -69,7 +89,8 @@ python3 -m venv /tmp/fontvenv && /tmp/fontvenv/bin/pip install fonttools brotli
 /tmp/fontvenv/bin/python -I tools/build_fonts.py              # hash-ellenőrzés, részhalmazok, lesson.css blokk
 ```
 
-A szkript felülírja a `*-math*.woff2`, `stix-two-text-ext*.woff2`, `noto-sans-*.woff2` fájlokat és
+A szkript felülírja a `*-math*.woff2`, `stix-two-text-ext*.woff2`, `noto-sans-*.woff2` fájlokat, a
+`jetbrains-mono-latin.woff2`-t (helyben: ligatúra nélkül; ha már nincs benne, változatlan) és
 a `shared/lesson.css` „BEGIN generált … END generált” blokkját. Új jel: `TARGET_RANGES` bővítése.
 Egy fájlt csak akkor ír felül, ha a tartalma tényleg változott: a fontTools minden futáskor új `head.modified`
 időbélyeget ír, ezért a szkript a meglévő fájllal táblánként összeveti (az időbélyeg és az ellenőrzőösszeg nélkül), és

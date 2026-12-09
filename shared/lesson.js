@@ -3,6 +3,8 @@
    (az iskola/ kísérlet motorja, visszafelé kompatibilis bővítésekkel)
    1920×1080 logikai színpad (vászon + DOM réteg), jobb oldalt
    magyarázó panel, lépésenkénti (fejezetes) animáció.
+   v2.3 (karbantartás 2026-12-09): L.tx / L.pill wrap + clamp, figyelmeztetés a 22 px alatti max-zsugorításra, L.has,
+   L.lab(k, def) / L.quote(k, def), enterFirst, L.slider({live}), L.qaBox. Minden új képesség opt-in: a régi hívás képe azonos.
 
    Használat:
      const L = Lesson.create({
@@ -19,12 +21,18 @@
                                            //   set(v) csak a csúszkát és a kiírást állítja (mint eddig);
                                            //   ÚJ: set(v, {fire: true}) az onInput-ot is hívja
                                            //   ÚJ: L.sliders – az aktuális lépés csúszkái (tömb + L.sliders[k] a k kulcs szerint)
+                                           //   ÚJ (v2.3): L.slider({…, live: () => S.x}) – a motor minden képkockán a live()
+                                           //   értékéhez igazítja a csúszkát és a kiírást (automatikus animáció alatt is),
+                                           //   amíg a felhasználó nem húzza; az onInput-ot nem hívja
          }, …
        ],
        resetCtx: true,  // ÚJ (opcionális, új leckéknek ajánlott): minden képkocka előtt alapállapotba állítja a
                         //   vásznat (globalAlpha, lineCap/Join, dash, shadow, textAlign, font…); alap: ki (régi viselkedés)
        pillB: true,     // ÚJ (v2.2, opcionális, új leckéknek ajánlott): az L.pill figyelembe veszi az o.b-t ('top',
                         //   'bottom', 'alphabetic'); alap: ki – a doboz közepe áll y-on, mint eddig (lásd L.pill)
+       enterFirst: true, // ÚJ (v2.3, opcionális, új leckéknek ajánlott): a lépés controls(L)-je az enter(L) UTÁN fut,
+                        //   így a csúszka kezdőértéke az enter()-ben visszaállított állapotból jön (alap: ki – a
+                        //   controls előbb fut, mint eddig: az enter() felülírhatja a csúszkák mögötti állapotot)
        idle(L) { return true; },  // ÚJ (v2, opcionális): false, amíg egy L.st-hez kötött, de a lépés settle-je után
                         //   is futó átmenet tart (pl. visszalépéskor a settle-től induló kamera-áttűnés). A QA
                         //   a settle-kép előtt képkockánként léptet, amíg true nem lesz (max. 5 mp). A lecke
@@ -66,12 +74,24 @@
      L.dat(k)        ÚJ: a teljes adat-objektum, pl. {t:'year', v:-753, a:-752, s:'Kr. e. 753', est:true}
                      (a mezőket a tools/build_lesson.py fejléce írja le)
      L.quote(k)      ÚJ (magyar): idézett sor szövege ('### Idézet' kulcs → szöveg, a | sormetszet-jel nélkül)
+     ÚJ (v2.3): hiányzó kulcs – L.lab(k), L.quote(k), L.num/val/dat(k) egységesen: leckénként kulcsonként EGY konzolhiba
+                     („Hiányzó tartalomkulcs: k” – a QA hibának számolja) + '⟨k⟩' (ill. NaN). Ha a hiány szándékos
+                     (nem kötelező felirat): L.has(k) → true/false (konzolhiba nélkül), vagy L.lab(k, def) / L.quote(k, def)
+                     → hiányzó kulcsnál csendben a def-et adja.
      L.quoteDat(k)   ÚJ (magyar): {s, syl: szótagszám, v: [a szótagmagok (magánhangzók) indexei s-ben], cut: [szótag
                      a | előtt], ci: [a metszet karakterhelye s-ben], ref: index a content.quoteSrc forráslistába}
    ÚJ — vászon-szöveg (méréssel; a QA és a review mód ebből tudja, hol van felirat):
      L.tx(s, x, y, o)   kiírja s-t; o = {s: px, w: vastagság, f: család, i: dőlt, a: igazítás, b: alapvonal,
                         c: szín, ls: betűköz, max: max. szélesség (fölötte kicsinyít), k: md-kulcs(ok),
                         qa: false → a QA átfedés-vizsgálata kihagyja}. Visszaad: {w, h, x, y} (doboz).
+                        ÚJ (v2.3): ha a max miatt 22 px alá zsugorodna, console.warn (szövegenként egyszer; a kép nem
+                        változik – a QA ezt eddig is ✗-ként jelezte: „VÁSZON: … px < 22 px”). Opt-in:
+                          wrap: W (px) → sortörés szóközön (és \n-en), minden sor ≤ W; ha egy szó maga is hosszabb, az
+                            egész blokk arányosan kisebb (mint a max-nál; a wrap mellett a max nem hat). Sorköz: lh (px,
+                            alap 1,25 · s). Horgony a b szerint: 'alphabetic'/'top' – az ELSŐ sor áll y-on, 'middle' – a blokk
+                            közepe, 'bottom' – az utolsó sor alja. Minden sor külön felirat a QA-nak (ugyanazzal a k-val).
+                          clamp: true | margó (px) → a (blokk) doboza a 0–1360 × 0–1080 területen belül marad (eltolja;
+                            forgatott vásznon nem hat). Visszaad: {x, y, w, h, n: sorok száma} (az eltolt doboz).
      L.measure(s, o)    ugyanaz rajzolás nélkül → {w, h}
      L.pill(s, x, y, o) szöveghez méretezett lekerekített doboz + szöveg; o.bg, o.bd (keret), o.pad, o.r;
                         o.max: a szöveg max. szélessége – fölötte kicsinyít, és (v2) a doboz szélessége is a
@@ -80,6 +100,12 @@
                         Lesson.create({pillB: true}) mellett o.b a függőleges horgony: 'top' (y = a doboz teteje),
                         'bottom' (alja), 'alphabetic' (a szöveg alapvonala, közelítőleg), 'middle' (közép, mint eddig).
                         pillB nélkül a nem 'middle' b-re egyszer console.warn-t ír (a kép nem változik).
+                        ÚJ (v2.3, opt-in): wrap, lh, clamp mint az L.tx-nél – a doboz magassága az egysoros magasság +
+                        (sorok − 1) · lh; a sorok a doboz a-ja szerint igazodnak (left / center / right); visszaad: {x, y, w, h, n}.
+     L.qaBox(x, y, w, h, név, o)  ÚJ (v2.3, opt-in): egy grafikus elem (ikon, blokk, kártya) dobozát bejelenti a QA
+                        átfedés-vizsgálatának (az aktuális transzformációval; globalAlpha ≤ 0,04 → kimarad). A QA jelzi, ha egy
+                        felirat belelóg, vagy két doboz egymásra csúszik. o.inner: true → a dobozon teljesen belül álló felirat
+                        rendben (a doboz saját felirata). Nem rajzol. L.boxes: az utolsó képkocka dobozai.
      L.fonts         {D: Fraunces, B: Bricolage Grotesque, M: JetBrains Mono} — o.f értékei
    ÚJ — U.fmt(v, d)  magyar számformátum: tizedesvessző, valódi mínuszjel (−), 10 000 fölött ezres tagolás
    ÚJ (v2.2) — U.rngh(seed) = U.rng(seed, {mix: true}): seed-keveréssel (a közeli seedek – 1, 2, 3… – első értéke
@@ -173,14 +199,17 @@
     // ── tartalom-elérés ──
     const missing = new Set();
     const miss = (k) => { if (!missing.has(k)) { missing.add(k); console.error('Hiányzó tartalomkulcs: ' + k); } };
-    L.lab = (k) => { const v = C && C.labels[k]; if (v == null) { miss(k); return '⟨' + k + '⟩'; } return v; };
+    // ÚJ (v2.3): L.has(k) – van-e ilyen felirat / adat / idézet (konzolhiba nélkül); L.lab(k, def) / L.quote(k, def):
+    // ha a kulcs hiányzik ÉS adsz def-et, csendben azt adja (nem hiba: a lecke maga kezeli a hiányt)
+    L.has = (k) => !!C && (C.labels[k] != null || !!(C.data && C.data[k]) || !!(C.quotes && C.quotes[k]));
+    L.lab = (k, def) => { const v = C && C.labels[k]; if (v == null) { if (def !== undefined) return def; miss(k); return '⟨' + k + '⟩'; } return v; };
     const dat = (k) => { const v = C && C.data[k]; if (!v) { miss(k); return { v: NaN, u: '', d: 0 }; } return v; };
     L.num = (k) => dat(k).v;
     L.unit = (k) => dat(k).u;
     L.val = (k, d) => { const v = dat(k); if (v.s != null && d == null) return v.s;
       return U.fmt(v.v, d == null ? v.d : d) + (v.u ? (v.u === '°' ? '' : ' ') + v.u : ''); };
     L.dat = (k) => dat(k);
-    L.quote = (k) => { const q = C && C.quotes && C.quotes[k]; if (!q) { miss(k); return '⟨' + k + '⟩'; } return q.s; };
+    L.quote = (k, def) => { const q = C && C.quotes && C.quotes[k]; if (!q) { if (def !== undefined) return def; miss(k); return '⟨' + k + '⟩'; } return q.s; };
     L.quoteDat = (k) => { const q = C && C.quotes && C.quotes[k]; if (!q) { miss(k); return { s: '⟨' + k + '⟩', syl: 0, v: [] }; } return q; };
     const srcOf = (k) => (C && C.src && C.src[k]) || 0;
 
@@ -224,7 +253,7 @@
     cfg.steps.forEach((s, i) => { const d = el('button', 'lp-dot'); d.title = (i + 1) + '. ' + s.title.replace(/<[^>]+>/g, ''); d.onclick = () => L.go(i); $dots.append(d); });
 
     // ── vezérlő-segédek (a lépés controls(L) függvényéből hívhatók) ──
-    L.slider = ({ label, min = 0, max = 1, step = 0.01, value = 0, format = (v) => v, onInput, k }) => {
+    L.slider = ({ label, min = 0, max = 1, step = 0.01, value = 0, format = (v) => v, onInput, k, live }) => {
       const w = el('div', 'lp-slider'); const lb = el('label', '', label); const out = el('output');
       if (k) lb.dataset.src = srcOf(k), lb.dataset.key = k;
       const inp = el('input'); inp.type = 'range'; inp.min = min; inp.max = max; inp.step = step; inp.value = value;
@@ -235,6 +264,9 @@
       const h = { el: w, input: inp, k: k || null, label,
         set: (v, o) => { inp.value = v; upd(); if (o && o.fire && onInput) onInput(+inp.value); return h; },
         get: () => +inp.value };
+      // ÚJ (v2.3): live: () => érték – a motor minden képkockán (a draw után) ehhez igazítja a csúszkát és a kiírást
+      // (automatikus animáció alatt), kivéve, amíg a felhasználó húzza; onInput-ot nem hív
+      if (typeof live === 'function') h.live = live;
       L.sliders.push(h); if (k) L.sliders[k] = h;
       return h;
     };
@@ -272,7 +304,7 @@
       $count.innerHTML = `<b>${String(L.step + 1).padStart(2, '0')}</b> <span>/ ${String(n).padStart(2, '0')}</span>`;
       $title.innerHTML = s.title; $text.innerHTML = s.text || '';
       if (s.src) $title.dataset.src = s.src; else delete $title.dataset.src;
-      $controls.innerHTML = ''; L.sliders = []; if (s.controls) s.controls(L);
+      $controls.innerHTML = ''; L.sliders = []; if (s.controls && !cfg.enterFirst) s.controls(L);
       $body.classList.remove('lp-anim'); void $body.offsetWidth; $body.classList.add('lp-anim');
       [...$dots.children].forEach((d, i) => { d.classList.toggle('cur', i === L.step); d.classList.toggle('done', i < L.step); });
       $prev.disabled = L.step === 0; $next.disabled = L.step === n - 1;
@@ -286,6 +318,9 @@
       const s = cfg.steps[i];
       L.st = L.dir < 0 && L.started && s.settle ? s.settle : 0;   // visszafelé: a nyugalmi állapotból
       render(); if (s.enter) s.enter(L);
+      // ÚJ (v2.3, opt-in): Lesson.create({enterFirst: true}) – a controls(L) az enter(L) UTÁN fut, így a csúszkák az
+      // enter()-ben visszaállított állapotból veszik a kezdőértéküket (alap: a controls előbb fut – régi sorrend)
+      if (cfg.enterFirst && s.controls) { s.controls(L); reviewTags(); }
     };
     L.next = () => L.go(L.step + 1); L.prev = () => L.go(L.step - 1);
     L.replay = () => { L.dir = 1; L.go(L.step, true); L.st = 0; };
@@ -332,15 +367,22 @@
     stage.addEventListener('pointerleave', () => { L.pointer.inside = false; });
 
     // ── vászon-szöveg mérése, feliratdobozok ──
-    let cur = [], pillWarned = false;
+    let cur = [], pillWarned = false, boxes = [];
     const font = (o) => `${o.i ? 'italic ' : ''}${o.w || 500} ${o.s || 24}px ${o.f || FONTS.B}`;
+    // ÚJ (v2.3): figyelmeztetés a konzolon (console.warn; a QA a clamp- és pillB-figyelmeztetést „! MOTOR” sorként listázza), szövegenként egyszer
+    const warned = new Set();
+    const warnOnce = (key, msg) => { if (warned.has(key) || warned.size > 40) return; warned.add(key); console.warn(msg); };
+    const pxScale = () => { const m = L.ctx.getTransform(); return Math.hypot(m.c, m.d) / (L.k || 1); };
+    const shrinkWarn = (fn, s, to) => { const px = to * pxScale();
+      if (px < 21.5) warnOnce(fn + '\u0000' + s, `${fn}: a max miatt „${s.slice(0, 40)}” ${px.toFixed(1)} px-re zsugorodik (22 px alá) – adj több helyet, rövidítsd a szöveget, vagy kérj sortörést (wrap).`); };
     L.measure = (s, o = {}) => {
       const c = L.ctx; c.font = font(o); c.letterSpacing = o.ls || '0px';
       const w = c.measureText(String(s)).width; c.letterSpacing = '0px'; return { w, h: (o.s || 24) * 1.0 };
     };
-    L.tx = (s, x, y, o = {}) => {
+    // egysoros kiírás (a régi L.tx törzse, változatlanul) + a max miatti 22 px alatti zsugorításra figyelmeztetés (v2.3)
+    function tx1(s, x, y, o) {
       const c = L.ctx; s = String(s);
-      if (o.max) { const m = L.measure(s, o).w; if (m > o.max) o = Object.assign({}, o, { s: (o.s || 24) * o.max / m }); }
+      if (o.max) { const m = L.measure(s, o).w; if (m > o.max) { o = Object.assign({}, o, { s: (o.s || 24) * o.max / m }); shrinkWarn('L.tx', s, o.s); } }
       const sz = o.s || 24, a = o.a || 'left', b = o.b || 'alphabetic';
       c.font = font(o); c.textAlign = a; c.textBaseline = b; c.letterSpacing = o.ls || '0px';
       c.fillStyle = o.c || L.ink;
@@ -355,10 +397,57 @@
         const mk = { s, k: o.k || null, x: (m.a * box.x + m.c * box.y + m.e) / k, y: (m.b * box.x + m.d * box.y + m.f) / k,
           w: box.w * Math.hypot(m.a, m.b) / k, h: box.h * Math.hypot(m.c, m.d) / k, px: sz * Math.hypot(m.c, m.d) / k, a: alpha, qa: o.qa !== false,
           f: c.font };   // f: a betűtípus (a QA glifpróbája ebből tudja, melyik család rajzolja)
+        if (o.pg) mk.pg = o.pg;                    // v2.3: egy több soros pill sorai (a QA egymás közt nem nézi a pill-takarást)
         if (m.b || m.c || m.a < 0 || m.d < 0) { const q = quad(m, box); Object.assign(mk, aabb(q)); mk.q = q; }   // forgatott/tükrözött: befoglaló doboz + sarkok
         cur.push(mk);
       }
       return box;
+    }
+    // ── ÚJ (v2.3, opt-in): sortörés (wrap) és a színpadra szorítás (clamp) ──
+    // sorokra bontás szóközön (és \n-en) úgy, hogy egy sor ≤ W legyen; ha egy szó maga is hosszabb, az egész blokk
+    // betűmérete arányosan kisebb lesz (mint a max-nál, figyelmeztetéssel 22 px alatt) → [sorok, o]
+    function wrapLines(s, o, W, fn) {
+      const out = [];
+      for (const para of String(s).split('\n')) {
+        let line = '';
+        for (const w of para.split(/ +/)) {
+          const t = line ? line + ' ' + w : w;
+          if (line && L.measure(t, o).w > W) { out.push(line); line = w; } else line = t;
+        }
+        out.push(line);
+      }
+      const mw = Math.max(...out.map((t) => L.measure(t, o).w));
+      if (mw > W) { o = Object.assign({}, o, { s: (o.s || 24) * W / mw }); shrinkWarn(fn, String(s), o.s); }
+      return [out, o];
+    }
+    // a doboz (helyi koordinátában) eltolása, hogy a színpad szabad részén (x 0–1360, y 0–1080; margó: a clamp számértéke)
+    // belül maradjon; forgatott/tükrözött transzformációnál nem tol (egyszer figyelmeztet). Ha nem fér el, a bal/felső szél nyer.
+    function clampShift(box, o) {
+      const mg = typeof o.clamp === 'number' ? o.clamp : 0, m = L.ctx.getTransform(), k = L.k || 1;
+      if (m.b || m.c || m.a <= 0 || m.d <= 0) { warnOnce('clamp-rot', 'L.tx / L.pill: a clamp forgatott vagy tükrözött vásznon nem hat.'); return [0, 0]; }
+      const sx = m.a / k, sy = m.d / k, X = (m.a * box.x + m.e) / k, Y = (m.d * box.y + m.f) / k, Wd = box.w * sx, Ht = box.h * sy;
+      const fit = (p, n, lo, hi) => (n > hi - lo || p < lo ? lo - p : p + n > hi ? hi - n - p : 0);
+      return [fit(X, Wd, mg, VW - mg) / sx, fit(Y, Ht, mg, H - mg) / sy];
+    }
+    L.tx = (s, x, y, o = {}) => {
+      if (!o.wrap && !o.clamp) return tx1(s, x, y, o);
+      // v2.3: wrap: W (px) → több sor, sorköz o.lh (alap 1,25 · s); a horgony a b szerint: 'alphabetic' / 'top' – az
+      // ELSŐ sor áll y-on (lefelé folytatódik), 'middle' – a blokk közepe, 'bottom' – az utolsó sor alja. clamp: true |
+      // margó px → az egész blokk a 0–1360 × 0–1080 területen belül marad. Visszaad: a blokk doboza {x, y, w, h, n: sorok}.
+      let lines = [String(s)], q = Object.assign({}, o, { wrap: undefined, clamp: undefined });
+      if (o.wrap) [lines, q] = wrapLines(s, Object.assign({}, q, { max: undefined }), o.wrap === true ? Infinity : o.wrap, 'L.tx');
+      else if (q.max) { const m = L.measure(lines[0], q).w; if (m > q.max) { q = Object.assign({}, q, { s: (q.s || 24) * q.max / m }); shrinkWarn('L.tx', lines[0], q.s); } }
+      q.max = undefined;
+      const sz = q.s || 24, a = q.a || 'left', b = q.b || 'alphabetic', n = lines.length, lh = o.lh || sz * 1.25;
+      const w = Math.max(...lines.map((t) => L.measure(t, q).w));
+      const asc = sz * .74, desc = sz * .24;
+      const first = b === 'middle' ? -(n - 1) * lh / 2 : b === 'bottom' || b === 'ideographic' ? -(n - 1) * lh : 0;   // az 1. sor y-eltolása
+      const t0 = b === 'middle' ? -(asc + desc) / 2 : b === 'top' || b === 'hanging' ? 0 : b === 'bottom' ? -asc - desc : -asc;
+      const box = { x: a === 'center' ? x - w / 2 : a === 'right' || a === 'end' ? x - w : x, y: y + first + t0, w, h: (n - 1) * lh + asc + desc };
+      let dx = 0, dy = 0;
+      if (o.clamp) [dx, dy] = clampShift(box, o);
+      lines.forEach((t, i) => tx1(t, x + dx, y + dy + first + i * lh, q));
+      return { x: box.x + dx, y: box.y + dy, w: box.w, h: box.h, n };
     };
     // a doboz 4 sarka színpad-koordinátában (az aktuális transzformációval)
     function quad(m, b) {
@@ -370,11 +459,13 @@
       const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]), x = Math.min(...xs), y = Math.min(...ys);
       return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
     }
+    let pillId = 0;
     L.pill = (s, x, y, o = {}) => {
       const c = L.ctx, pad = o.pad == null ? 12 : o.pad, sz = o.s || 24, a = o.a || 'left';
+      if (o.wrap || o.clamp) return pillX(s, x, y, o, pad, sz, a);
       let m = L.measure(s, o);
       // max: a szöveg kicsinyítése (mint az L.tx-nél) – a doboz a kicsinyített szöveghez igazodik
-      if (o.max && m.w > o.max) { o = Object.assign({}, o, { s: sz * o.max / m.w, max: undefined }); m = L.measure(s, o); }
+      if (o.max && m.w > o.max) { o = Object.assign({}, o, { s: sz * o.max / m.w, max: undefined }); m = L.measure(s, o); shrinkWarn('L.pill', String(s), o.s); }
       const w = m.w + pad * 2, h = sz * 1.3 + pad * .8, b = o.b || 'middle';
       // ÚJ (v2.2): b (függőleges horgony) csak Lesson.create({pillB: true}) mellett hat; nélküle a doboz y-ra középre áll (régi)
       if (b !== 'middle' && !cfg.pillB && !pillWarned) { pillWarned = true; console.warn(`L.pill: a b: '${b}' csak Lesson.create({pillB: true}) mellett hat – most a doboz közepe áll y-on.`); }
@@ -391,6 +482,46 @@
       }
       return { x: x0, y: y0, w, h };
     };
+    // v2.3: több soros (wrap) és/vagy a színpadra szorított (clamp) pill. A doboz magassága: az egysoros pill magassága +
+    // (sorok − 1) · sorköz; a sorok a doboz a-ja szerint igazodnak (left / center / right). A horgony mint az egysorosnál.
+    function pillX(s, x, y, o, pad, sz, a) {
+      const c = L.ctx;
+      let lines = [String(s)], q = Object.assign({}, o, { wrap: undefined, clamp: undefined, max: undefined });
+      if (o.wrap) [lines, q] = wrapLines(s, q, o.wrap === true ? Infinity : o.wrap, 'L.pill');
+      else if (o.max) { const m = L.measure(lines[0], q).w; if (m > o.max) { q = Object.assign({}, q, { s: sz * o.max / m }); shrinkWarn('L.pill', lines[0], q.s); } }
+      const n = lines.length, lh = o.lh || sz * 1.25, h1 = sz * 1.3 + pad * .8;
+      const w = Math.max(...lines.map((t) => L.measure(t, q).w)) + pad * 2, h = h1 + (n - 1) * lh, b = o.b || 'middle';
+      if (b !== 'middle' && !cfg.pillB && !pillWarned) { pillWarned = true; console.warn(`L.pill: a b: '${b}' csak Lesson.create({pillB: true}) mellett hat – most a doboz közepe áll y-on.`); }
+      const dy = !cfg.pillB || b === 'middle' ? h / 2 : b === 'top' || b === 'hanging' ? 0 : b === 'bottom' || b === 'ideographic' ? h : h1 / 2 + sz * .27;
+      let x0 = a === 'center' ? x - w / 2 : a === 'right' ? x - w : x, y0 = y - dy;
+      if (o.clamp) { const [ex, ey] = clampShift({ x: x0, y: y0, w, h }, o); x0 += ex; y0 += ey; }
+      c.beginPath(); c.roundRect(x0, y0, w, h, o.r == null ? h1 / 2 : o.r);
+      if (o.bg) { c.fillStyle = o.bg; c.fill(); }
+      if (o.bd) { c.strokeStyle = o.bd; c.lineWidth = o.bw || 2; c.stroke(); }
+      const pg = n > 1 ? ++pillId : 0, tq = Object.assign({}, q, { a: a === 'center' || a === 'right' ? a : 'left', b: 'middle' }, pg ? { pg } : {});
+      const tx = a === 'center' ? x0 + w / 2 : a === 'right' ? x0 + w - pad : x0 + pad;
+      const n0 = cur.length;
+      lines.forEach((t, i) => L.tx(t, tx, y0 + h / 2 + (i - (n - 1) / 2) * lh + (q.s || 24) * .02, tq));
+      if (cur.length > n0 && (o.bg || o.bd)) {
+        const qd = quad(c.getTransform(), { x: x0, y: y0, w, h }), pb = aabb(qd);
+        for (let i = n0; i < cur.length; i++) { cur[i].pb = pb; if (cur[i].q) cur[i].pq = qd; }
+      }
+      return { x: x0, y: y0, w, h, n };
+    }
+    // ÚJ (v2.3, opt-in): grafikus elem (ikon, blokk, kártya) bejelentése a QA átfedés-vizsgálatának:
+    // L.qaBox(x, y, w, h, név, {inner: true}) – az aktuális transzformációval és globalAlpha-val. A QA jelzi, ha egy
+    // felirat a dobozba lóg, vagy két doboz egymásra csúszik; inner: true → a dobozon TELJESEN belül álló felirat rendben
+    // van (a doboz saját felirata), csak a határon átlógó számít. A képet nem változtatja. L.boxes: az utolsó képkocka dobozai.
+    L.qaBox = (x, y, w, h, name, o = {}) => {
+      const c = L.ctx, alpha = c.globalAlpha;
+      if (alpha <= .04) return null;
+      const m = c.getTransform(), q = quad(m, { x: Math.min(x, x + w), y: Math.min(y, y + h), w: Math.abs(w), h: Math.abs(h) });
+      const bx = Object.assign({ s: String(name || 'doboz'), a: alpha, inner: !!o.inner }, aabb(q));
+      if (m.b || m.c) bx.q = q;
+      boxes.push(bx);
+      return bx;
+    };
+    L.boxes = [];
 
     function drawReview() {
       const c = L.ctx; c.save(); c.globalAlpha = 1; c.setTransform(L.k, 0, 0, L.k, 0, 0);
@@ -436,9 +567,12 @@
       L.sp += (L.step - L.sp) * (1 - Math.exp(-dt * 5.5)); if (Math.abs(L.step - L.sp) < 0.0005) L.sp = L.step;
       if (cfg.resetCtx) resetCtx(L.ctx);
       L.ctx.setTransform(L.k, 0, 0, L.k, 0, 0);
-      cur = [];
+      cur = []; boxes = [];
       if (cfg.draw) cfg.draw(L);
-      L.marks = cur;
+      L.marks = cur; L.boxes = boxes;
+      for (const h of L.sliders) if (h.live && !h.input.matches(':active')) {   // v2.3: L.slider({live}) – követi az animációt
+        const v = h.live(); if (v != null && isFinite(v) && +h.input.value !== +v) h.set(v);
+      }
       const P = L.pointer; P.pressed = P.released = false; if (P.events.length) P.events = [];
       if (L.review) drawReview();
       requestAnimationFrame(frame);

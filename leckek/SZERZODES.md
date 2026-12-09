@@ -68,9 +68,14 @@ a build hibát ad hiányzó, fölösleges, túl hosszú, rossz egységű vagy ta
   lépésindex áttűnéshez), `L.dir` (+1/−1), `L.prog(a, b)`.
 - Lépés: `settle` (mp, ennyi után nyugalmi az állapot – visszalépéskor innen indul, a QA ezt
   fotózza), `enter(L)` (állítsd vissza a szimulációt), `leave(L)`, `controls(L)`.
-- Vezérlők: `L.slider({label, k, min, max, step, value, format, onInput})`,
-  `L.button(label, fn, k)` – a `k` a .md-kulcs (review módhoz). A `controls` az `enter` ELŐTT
-  fut: kezdőértéket közvetlenül az adatból (`L.num`) vegyen. A csúszka kezelője
+- Vezérlők: `L.slider({label, k, min, max, step, value, format, onInput, live})`,
+  `L.button(label, fn, k)` – a `k` a .md-kulcs (review módhoz). A `controls` alapból az `enter` ELŐTT
+  fut: kezdőértéket közvetlenül az adatból (`L.num`) vegyen. **Új leckében:** `Lesson.create({ enterFirst: true, … })`
+  – a `controls` az `enter` UTÁN fut, így a csúszka kezdőértéke a visszaállított állapotból (`S.x`) jöhet (a régi
+  leckékben nem alapértelmezés: több régi lecke `enter()`-je a már létező csúszkákra támaszkodik). Ha a csúszka mögötti
+  érték magától is mozog (automatikus animáció, lejátszás), add meg a `live: () => S.x`-et: a motor minden képkockán
+  a csúszkát és a kiírást ehhez igazítja (amíg a diák nem húzza; az `onInput`-ot nem hívja) – saját szinkronkód nem
+  kell. A csúszka kezelője
   `{el, input, set(v, o), get()}`: `set(v)` csak a csúszkát és a kiírt értéket állítja, **nem**
   hívja az `onInput`-ot; `set(v, {fire: true})` hívja is (pl. `__qaStates`-ben: a csúszka és az
   állapot együtt mozog). `L.sliders` az aktuális lépés csúszkái (`L.sliders[k]` a kulcs szerint).
@@ -86,6 +91,9 @@ a build hibát ad hiányzó, fölösleges, túl hosszú, rossz egységű vagy ta
   `Lesson.create({idle: (L) => L.st >= camEnd, …})` – a QA (`--det`, `--back`, settle-kép) addig vár.
   A kép nem változik tőle.
 - Tartalom: `L.lab(k)` felirat · `L.num(k)` szám · `L.unit(k)` · `L.val(k, d?)` → „0,92 g/cm³”.
+  Hiányzó kulcsra az `L.lab`, `L.quote`, `L.num`/`val`/`dat` egyformán viselkedik: kulcsonként egy konzolhiba
+  („Hiányzó tartalomkulcs”, a QA ✗) és `⟨k⟩`. Nem kötelező feliratnál: `L.has(k)` (true/false, hiba nélkül), vagy
+  `L.lab(k, def)` / `L.quote(k, def)` – hiányzó kulcsnál csendben a `def`.
 - Szöveg a vásznon: **csak `L.tx(s, x, y, o)` / `L.pill(s, x, y, o)`** – ezekből tudja a QA és a
   review mód, hol van felirat. `o`: `s` px, `w` vastagság, `f` (`F.D` Fraunces, `F.B` Bricolage,
   `F.M` JetBrains Mono), `i` dőlt, `a` igazítás, `b` alapvonal, `c` szín, `ls` betűköz,
@@ -98,6 +106,15 @@ a build hibát ad hiányzó, fölösleges, túl hosszú, rossz egységű vagy ta
   A QA forgatott feliratnál (`c.rotate` után `L.tx`) a forgatott téglalappal számol (függőleges
   tengelycímhez nem kell `qa: false`), és a pill dobozát is: ha egy pill egy másik feliratot takar,
   az átfedés.
+  **Sortörés, szorítás (v2.3):** `wrap: W` – a szöveg W px széles sorokra törik (szóközön és `\n`-en; sorköz `lh`, alap
+  1,25·`s`); a `b` horgony: `'alphabetic'`/`'top'` – az első sor áll `y`-on, `'middle'` – a blokk közepe, `'bottom'` – az
+  utolsó sor alja. `clamp: true` (vagy margó px) – a felirat / pill doboza a 0–1360 × 0–1080 területen belül marad
+  (eltolja; forgatott vásznon nem hat). Mindkettő `L.tx`-en és `L.pill`-en is; visszaad: `{x, y, w, h, n}`. Saját
+  `wrapText`/`fitLabel` helyett ezt használd. Ha a `max` 22 px alá kicsinyítene, a motor `console.warn`-t ír (a QA
+  ✗-ként jelzi) – adj `wrap`-et vagy több helyet.
+  **Ikon, blokk, kártya a QA-nak (v2.3):** `L.qaBox(x, y, w, h, 'név', {inner: true})` – nem rajzol, csak bejelenti a
+  dobozt (az aktuális transzformációval): a QA jelzi, ha egy felirat belelóg, vagy két doboz egymásra csúszik.
+  `inner: true` – a dobozon teljesen belül álló felirat (a kártya saját szövege) rendben van.
 - `U`: `clamp, lerp, smooth, inOut, out, outBack, rng(seed), rngh(seed), hash(x), rgba, mix, fmt(v, d)`
   (`rngh` = seed-keveréses `rng`: új kódban ezt használd, a közeli seedek – `rngh(i)` – is függetlenek; a sima
   `rng(1)`, `rng(2)`… első értéke ≈ 0, korrelált)
@@ -204,7 +221,9 @@ python3 tools/qa_lesson.py leckek/<…>/NN-slug.html --at 1.5,settle --back --re
   állapotok fotója; a `set(L)` közvetlenül az exponálás előtt fut, `L.st = settle` után, így
   `S.t0 = L.st − 2` = „2 mp-cel az indítás után”; `{st: 3.2}` más időpontot, `{wait: 600}` hosszabb
   várakozást ad; a QA figyelmeztet, ha egy állapot nem változtatott a képen),
-  `--poke '{…}'` (a lecke `L.poke(o)`-ja), `--data` (az adatok listája).
+  `--poke '{…}'` (a lecke `L.poke(o)`-ja), `--data` (az adatok listája). A panel CSS-áttűnéseit (beúszás,
+  elmosás) a QA minden fotó előtt a végükre ugratja. Figyelmeztetés még: „HELYŐRZŐ” (a vásznon kitöltetlen `#`
+  maradt), „MOTOR” (a motor `console.warn`-ja, pl. `clamp` forgatott vásznon).
   Ha a lecke ad `L.checks()` függvényt (→ `[{name, ok, got, want}]`), minden képnél lefut.
 - **Ugrópróba** (alapból fut, `--no-jump` kihagyja, `--jump-only` csak ezt futtatja): 1. → utolsó,
   utolsó → 1., véletlen ugrások (számbillentyű: áttűnés közben a **köztes jelenetek is

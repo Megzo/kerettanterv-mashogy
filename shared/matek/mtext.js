@@ -20,6 +20,8 @@
          egyetlen nagybetű (`[A]`, `[C]` – általános jelölés) és a többi betű dőlt marad (`n = m/M`, `c(x)`).
        · chem szöveg: <=> → ⇌; mol/dm3, dm3/mol, g/dm3 → mol/dm³, dm³/mol, g/dm³.
        · minden módban: a töltés állapotjel előtt is felső index: Na^+(aq), SO4^2-(aq) (a v1.1-ben „^+(” nem volt az).
+       v1.4 (2026-12-09, karbantartás 2) – a képlet "…" álló szövegében \" szó szerinti idézőjel: `"=HA(B2>=50;\"igen\";\"nem\")"`
+       (eddig a \" lezárta az álló szöveget); a build Mx ugyanígy. Más bemenet fája változatlan.
        v1.3 (2026-12-06, karbantartás 1) – a „)” utáni index szövegmódban is index: (H_2O)_(m), (C_6H_(10)O_5)_n
        (eddig csak képletben; szövegben „_(m)” maradt). A build Mx ugyanígy (a felirat Unicode-átírása változatlan).
        A fa: 'szöveg' · ['i', 'x'] · ['sup', fa] · ['sub', fa] · ['frac', számláló, nevező] ·
@@ -231,7 +233,8 @@
           push(out, '('); for (const x of inner) push(out, x); push(out, ')'); i = j + 1; continue;
         }
         if (c === ')') { this.errors.push('páratlan zárójel'); push(out, ')'); i++; continue; }
-        if (c === '"') { const j = s.indexOf('"', i + 1); if (j > 0) { push(out, s.slice(i + 1, j)); i = unitEnd = j + 1; continue; } }
+        if (c === '"') { let j = s.indexOf('"', i + 1); while (j > 0 && s[j - 1] === '\\') j = s.indexOf('"', j + 1);   // v1.4: \" szó szerint
+          if (j > 0) { push(out, s.slice(i + 1, j).replace(/\\"/g, '"')); i = unitEnd = j + 1; continue; } }
         if (c === '°' && (s[i + 1] === 'C' || s[i + 1] === 'F') && !(i + 2 < n && IS_WORD.test(s[i + 2]))) { push(out, s.slice(i, i + 2)); i = unitEnd = i + 2; continue; }
         if ((m = at(UNIT_WORD, s, i)) && UNITS.has(m[0].replace('μ', 'µ')) && !(i + m[0].length < n && (IS_WORD.test(s[i + m[0].length]) || '′″‴('.includes(s[i + m[0].length])))) {
           const w = m[0], cont = unitEnd >= 0 && ['/', '·', '*'].includes(s.slice(unitEnd, i).trim());
