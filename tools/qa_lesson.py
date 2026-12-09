@@ -49,6 +49,13 @@ Mindig fut (visszafelé kompatibilisen; a „!” sorok figyelmeztetések, a kil
     'kb. ' + L.val(k), ha az adat maga is becslés) és „..” (ponttal végződő érték után még egy pont; a „...” és a „…” nem);
     „SZÓ”: a lépés panelszövege a lesson-spec maxWords-énél (alap: 55) hosszabb – a build számát használja
     (content.steps[].words: a „> megjegyzés” is beleszámít), így a két eszköz ugyanazt jelzi;
+  · karbantartás 2: minden fotó előtt a panel véges CSS-animációi (lp-anim beúszás, .tt-rejtett elmosás, 0,6 s) a
+    végállapotukba ugranak (PANEL_SETTLE_JS) – az állapotképek eddig az áttűnés közepét fotózták; a vásznat nem érinti;
+    „! MOTOR”: a motor figyelmeztetései (console.warn „L.tx…” / „L.pill…”: clamp forgatott vásznon, pillB nélküli b) –
+    figyelmeztetés, nem hiba (a motor „max miatt 22 px alá” sorát nem ismétli: azt a px-ellenőrzés ✗-ként jelzi); „! HELYŐRZŐ”: egy felirat .md-értékében önálló # áll, és a
+    vásznon kirajzolt szövegben is ott maradt (kitöltetlen helyőrző); L.qaBox (opt-in) dobozai: felirat a dobozba lóg,
+    két doboz egymásra csúszik, doboz a panel alá lóg → ✗ (ahogy a feliratok átfedése); egy több soros (wrap) pill sorai
+    egymást nem „takarják”; a „! ÁLLAPOT … ugyanaz, mint az alapkép” sor az állapot nevét és lépését is megnevezi;
   · ugrópróba (rögzített képkockaidővel): 1. → utolsó, utolsó → 1., 6 véletlen (seedelt) ugrás számbillentyű-
     szerűen (L.go, áttűnéssel – a köztes jelenetek is rajzolódnak, az enter()-jük nélkül!), és betöltés
     közvetlenül az utolsó lépésre (URL #N); bármely JS-hiba ✗. (Egy draw()-ban dobott hiba a motor
@@ -119,12 +126,34 @@ CHECK_JS = r"""() => {
     const a = q[i], b = q[j];
     if (hit(a, b)) { out.push(`VÁSZON: átfedés „${a.s.slice(0, 22)}” × „${b.s.slice(0, 22)}”`); continue; }
     for (const [p, t] of [[a, b], [b, a]]) {    // a pill doboza takarja a másik feliratot (vagy az a pillre lóg)
-      if (!p.pb) continue;
+      if (!p.pb || (p.pg && p.pg === t.pg)) continue;     // v2.3: egy több soros pill sorai egymást nem „takarják”
       const T = t.q || rect(t), Pb = p.pq || rect(p.pb), ov = clipArea(T, Pb);
       if (ov > Math.max(4, .12 * area(T))) { out.push(`VÁSZON: a(z) „${p.s.slice(0, 22)}” doboza (pill) takarja: „${t.s.slice(0, 22)}”`); break; }
     }
   }
-  return { problems: [...new Set(out)], marks: L.marks.length };
+  // karbantartás 2: L.qaBox-szal bejelentett grafikus elemek (ikon, blokk) – felirat × doboz, doboz × doboz
+  const bx = (L.boxes || []).filter((b) => b.a > .3);
+  const inside = (t, b) => { const T = t.q || rect(t), B = b.q || rect(b); return clipArea(T, B) >= area(T) - 1; };
+  for (const b of bx) {
+    const B = b.q || rect(b);
+    if (b.x + b.w > L.VW + 4 && b.x < 1380 + 516) out.push(`DOBOZ: a panel alá lóg (x→${Math.round(b.x + b.w)}): [${b.s.slice(0, 28)}]`);
+    for (const t of q) {
+      const T = t.q || rect(t), ov = clipArea(T, B);
+      if (ov > Math.max(4, .12 * area(T)) && !(b.inner && inside(t, b))) out.push(`VÁSZON: a(z) „${t.s.slice(0, 22)}” felirat a(z) [${b.s.slice(0, 22)}] dobozba lóg`);
+    }
+  }
+  for (let i = 0; i < bx.length; i++) for (let j = i + 1; j < bx.length; j++) {
+    const A = bx[i].q || rect(bx[i]), B = bx[j].q || rect(bx[j]);
+    if (clipArea(A, B) > Math.max(4, .12 * Math.min(area(A), area(B)))) out.push(`VÁSZON: átfedés [${bx[i].s.slice(0, 22)}] × [${bx[j].s.slice(0, 22)}] (doboz)`);
+  }
+  // karbantartás 2: kitöltetlen # helyőrző (figyelmeztetés): a felirat (.md) értékében önálló # áll, és a vásznon is ott maradt
+  const warn = [], labs = (L.content && L.content.labels) || {}, PH = /(^|[\s(„])#(?=$|[\s,.;:!?%)”–—])/;
+  for (const m of ms) {
+    const ks = m.k ? [].concat(m.k) : [];
+    const wordy = (t) => /\p{L}{2,}/u.test(t);     // jelsor („! ? . * # 1”) – ott a # maga a jel, nem helyőrző
+    if (PH.test(m.s) && ks.some((k) => PH.test(labs[k] || '') && wordy(labs[k]))) warn.push(`HELYŐRZŐ: kitöltetlen # a feliratban: „${m.s.slice(0, 40)}” (${ks.join(', ')})`);
+  }
+  return { problems: [...new Set(out)], marks: L.marks.length, warns: [...new Set(warn)] };
 }"""
 
 
@@ -251,6 +280,19 @@ STATE_EFFECT_JS = r"""([i, sn, settle]) => {   // hatott-e az állapot? rögzít
   let diff = 0; for (let k = 0; k < a.length; k += 4) if (a[k] !== b[k] || a[k + 1] !== b[k + 1] || a[k + 2] !== b[k + 2]) diff++;
   return diff;
 }"""
+
+# karbantartás 2: a panel CSS-áttűnései (lp-anim beúszás 0,6 s, a TtTipp elmosása .tt-rejtett 0,6 s …) a végállapotukba
+# ugranak a fotó előtt – különben az állapotképek (250 ms várakozás) az áttűnés közepét fotózták. Csak a panelen belüli,
+# véges animációkat; a vászon és a DOM-réteg (L.layer) animációit nem bántja. → a befejezett animációk száma
+PANEL_SETTLE_JS = r"""(() => {
+  const P = document.getElementById('lesson-panel'); let n = 0;
+  for (const a of document.getAnimations()) {
+    const t = a.effect && a.effect.target;
+    if (!t || !P.contains(t) || a.playState === 'finished') continue;
+    try { const tm = a.effect.getComputedTiming(); if (isFinite(tm.endTime)) { a.finish(); n++; } } catch (e) { /* végtelen animáció */ }
+  }
+  return n;
+})()"""
 
 IDLE_JS = "(() => { const L = window.__lesson; return typeof L.idle !== 'function' || L.idle(); })()"
 
@@ -478,6 +520,11 @@ def main(argv):
         errs = []
         pg.on("pageerror", lambda e: errs.append("JS-HIBA: " + str(e).split("\n")[0]))
         pg.on("console", lambda m: errs.append("KONZOL: " + m.text) if m.type == "error" else None)
+        # karbantartás 2: a motor console.warn-jai (L.tx / L.pill: clamp forgatott vásznon, pillB nélküli b). A „max miatt 22 px
+        # alá zsugorodik” sor nem kell: azt a feliratok px-ellenőrzése úgyis ✗-ként jelzi (VÁSZON: … px < 22 px).
+        engine_warns = []
+        pg.on("console", lambda m: engine_warns.append(m.text) if m.type == "warning" and re.match(r"L\.(tx|pill)\b", m.text)
+              and "22 px alá" not in m.text else None)
 
         def open_(query=""):
             pg.goto(html.as_uri() + query)
@@ -497,6 +544,7 @@ def main(argv):
             pg.wait_for_timeout(wait)
             if idle:
                 wait_idle()
+            pg.evaluate(PANEL_SETTLE_JS)
             pg.screenshot(path=str(out / name))
             return pg.evaluate(CHECK_JS)
 
@@ -570,6 +618,7 @@ def main(argv):
                 # alatt továbbfutna az idő, és a kép a nyugalmat mutatná)
                 r = shoot(i, t, name, idle=at == "settle")
                 warns, chk = extra(pg)
+                warns += r.get("warns", []) + [f"MOTOR: {w}" for w in dict.fromkeys(engine_warns)]; engine_warns.clear()
                 if k == 0 and isinstance(steps[i].get("words"), int) and steps[i]["words"] > max_words:
                     warns.append(f"SZÓ: a panelszöveg {steps[i]['words']} szó (ajánlott ≤ {max_words}; a build számolása – a "
                                  "„> megjegyzés” is beleszámít)")
@@ -588,8 +637,9 @@ def main(argv):
                 pg.evaluate(STATE_JS, [i, sn, steps[i]["settle"]])
                 r = shoot(i, None, f"{i + 1:02d}-{nm}.png", wait=state_wait[(i, sn)], idle=False)
                 warns, chk = extra(pg)
+                warns += r.get("warns", []) + [f"MOTOR: {w}" for w in dict.fromkeys(engine_warns)]; engine_warns.clear()
                 if (i, sn) in no_effect:
-                    warns.append("ÁLLAPOT: a vászon képpontra ugyanaz, mint az állapot nélkül – a set() nem hatott? "
+                    warns.append(f"ÁLLAPOT „{nm}” ({i + 1}. lépés): a vászon képpontra ugyanaz, mint a lépés alapképe (állapot nélkül) – a set() nem hatott? "
                                  "(L.st-hez kötött állapotnál: t0 = L.st − x, vagy adj st-t; ha az állapot a lépés alapképe – pl. a túra "
                                  "vége –, rendben van, de akkor fölösleges)")
                 probs = errs + r["problems"] + chk

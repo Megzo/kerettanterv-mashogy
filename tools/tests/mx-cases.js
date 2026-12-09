@@ -3,7 +3,8 @@
    Mezők: src (forrás), math (képletszakasz belseje), big (képlet: sor), frac (matematikalecke),
    chem (kémialecke), tree (várt fa). Új jelölésnél ide is kerüljön eset. A „pH = -lg…” esettől kezdődő
    próbák: kémia 9–10. (mtext.js v1.2, build B3/B4/B7) – állapotjel, ⇌, álló vegyjel és pH a képletben. A „(H_2O)_(m)”
-   esettől: karbantartás 1 (mtext.js v1.3) – a „)” utáni index szövegben; ½ és • sima szöveg.
+   esettől: karbantartás 1 (mtext.js v1.3) – a „)” utáni index szövegben; ½ és • sima szöveg. Az utolsó kettő: karbantartás 2
+   (mtext.js v1.4) – \" a képlet "…" álló szövegében.
    (A tömbben ne legyen megjegyzés, és itt fent szögletes zárójel se: a build JSON-ként olvassa.) */
 window.MX_CASES = [
  {"src": "F_fel", "tree": ["F", ["sub", ["fel"]]]},
@@ -85,5 +86,7 @@ window.MX_CASES = [
  {"src": "C_(n)(H_2O)_(m)", "chem": true, "tree": ["C", ["sub", ["n"]], "(H", ["sub", ["2"]], "O)", ["sub", ["m"]]]},
  {"src": "(NH4)_2", "chem": true, "tree": ["(NH", ["sub", ["4"]], ")", ["sub", ["2"]]]},
  {"src": "H2 + ½ O2 → H2O", "chem": true, "tree": ["H", ["sub", ["2"]], " + ½ O", ["sub", ["2"]], " → H", ["sub", ["2"]], "O"]},
- {"src": "Cl• + O3 → ClO• + O2", "chem": true, "tree": ["Cl• + O", ["sub", ["3"]], " → ClO• + O", ["sub", ["2"]]]}
+ {"src": "Cl• + O3 → ClO• + O2", "chem": true, "tree": ["Cl• + O", ["sub", ["3"]], " → ClO• + O", ["sub", ["2"]]]},
+ {"src": "\"=HA(B2>=50;\\\"igen\\\";\\\"nem\\\")\"", "math": true, "tree": ["=HA(B2>=50;\"igen\";\"nem\")"]},
+ {"src": "\"=B2*C2\" + x", "math": true, "tree": ["=B2*C2 + ", ["i", "x"]]}
 ];

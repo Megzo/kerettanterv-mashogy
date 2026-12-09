@@ -78,12 +78,16 @@ Szabályok:
 - Egy kulcs csak egyszer szerepelhet a fájlban; mindegy, melyik `##` alatt áll. A feliratok, az adatok és az idézetek
   kulcsai **egy névtérben** vannak: ugyanaz a kulcs nem lehet felirat is és adat is (a review mód a kulcsból keresi
   meg a sort). Ütközésnél a build megmondja, melyik két sorról van szó – nevezd át az egyiket (pl. „lápi póc” adat és
-  „lápi póc felirat”), a lecke HTML-jében is.
+  „lápi póc felirat”), a lecke HTML-jében is. Ha két **lépés** ugyanazt a feliratot használja, írd egyszer, a `## Közös`
+  alá (a build hibaüzenete megnevezi a két lépést); ha más-más szöveg kell, adj két nevet. Két, csak a szóközökben eltérő
+  kulcsra (`nagy kör` / `nagy  kör`) a build figyelmeztet.
 - Lépésenként legfeljebb kb. 55 szó panelszöveg (a build figyelmeztet; a lecke ezt szigoríthatja,
   a történelem 5–6. leckéiben 45 szó). **Minden** panelblokk beleszámít: bekezdés, felsorolás, `képlet:`, a
   `> megjegyzés:` és a `> értelmezés:` doboz is (egy `{kulcs}` és egy `` `képlet` `` 1 szó). A build figyelmeztetése
   megmondja, hány szó van a dobozban; a QA ugyanezt a számot használja („SZÓ”).
-- Feliratban a `#` jel helyére a lecke számot ír (pl. `≈ # felnőtt tömege`).
+- Feliratban a `#` jel helyére a lecke számot ír (pl. `≈ # felnőtt tömege`). A `#` jeleket hagyd meg, a számukat és a
+  sorrendjüket is: ha eggyel kevesebb vagy több, a vásznon kitöltetlen „#” marad, vagy egy szám eltűnik. A build
+  figyelmeztet, ahol látja, hány számot ír bele a lecke; a QA a vásznon maradt `#`-et jelzi („HELYŐRZŐ”).
 - Egy felirat legfeljebb **32 karakter**, ha a lecke (a HTML `lesson-spec` blokkjának `"labels"` listája) mást nem ír
   (`"cím": 60` → 60; `null` → 32). Hosszabbnál a build hibát ad.
 - Becsült adat (`kb. 25 ezer fő`, `~ 3000 km`, `… (becslés)`) a `{kulcs}` helyén eleve „kb.”-vel jelenik meg – elé
@@ -96,6 +100,9 @@ Szabályok:
   figyelmeztet: a lecke nem mutatja, hiába javítod. A lecke készítője ilyenkor törli (a `.md`-ből és a `lesson-spec`-ből),
   vagy – ha a kód generált névvel hivatkozik rá – a `lesson-spec`-ben `"unusedKeys": false`-szal (vagy a kulcsok
   listájával) kikapcsolja.
+
+- Forrás-megjegyzés (`<!-- forrás: … -->`, ahol a lecke kéri) állhat az adatsor mögött, vele egy sorban, **vagy közvetlenül
+  előtte**: két adatsor közti megjegyzés az előzőé, ha annak még nincs forrása, különben az alatta állóé.
 
 ### Évszám, dátum, koordináta, tartomány, becslés
 
@@ -206,7 +213,7 @@ kulccsal. A blokk előtt mindig ott áll, honnan való a szöveg – enélkül a
 - A szöveget **betűhűen**, a megadott kiadás írásmódjával írd (régi írásmód is marad).
 - A `|` a **sormetszet** helye; a leckében nem látszik, de a lecke tudja, hol áll meg a sor.
 - A build megszámolja a szótagokat (= a magánhangzók száma), és szól, ha egy sor nem annyi, amennyit a
-  lecke vár (pl. tizenkettő). Ha a forrásban is eltér, írd a sor végére:
+  lecke vár (pl. tizenkettő; a lecke tartományt is kérhet: 11–12). Ha a forrásban is eltér, írd a sor végére:
   `<!-- szótagszám: 11, a forrásban is -->` – így csak figyelmeztet.
 - A † utáni évszám a szerző (népköltészetnél a gyűjtő, fordításnál a fordító) halálának éve. Ha
   azóta még nem telt el 70 év, a szöveg védett: a build nem engedi idézni.
@@ -254,6 +261,24 @@ python3 tools/build_lesson.py --all --no-unused           # a „nem használt k
   első értéke is független (a sima `U.rng`-é ezeknél ≈ 0, de a régi leckék képe ettől függ, ezért nem változott);
   `Lesson.create({pillB: true})` – az `L.pill` `b`-je (`'top'`, `'bottom'`, `'alphabetic'`) függőleges horgony (nélküle a
   doboz közepe áll `y`-on, mint eddig). Próbaoldal: `python3 tools/qa_lesson.py tools/tests/qa-karb1.html` (0 hiba).
+- Motor v2.3 (karbantartás 2, minden új képesség opt-in – a régi hívások képe nem változott):
+  `L.tx` / `L.pill` `wrap: W` (sortörés, sorköz `lh`), `clamp: true | margó` (a doboz a 0–1360 × 0–1080 területen belül
+  marad); a `max` miatti 22 px alatti zsugorításra `console.warn` (a QA ezt eddig is ✗-ként jelezte); `L.has(k)`,
+  `L.lab(k, def)`, `L.quote(k, def)` (hiányzó kulcsnál csendben a `def`); `Lesson.create({enterFirst: true})` – a
+  `controls()` az `enter()` után fut; `L.slider({…, live: () => S.x})` – a csúszka követi az automatikus animációt;
+  `L.qaBox(x, y, w, h, név, {inner})` – ikon / blokk / kártya dobozát a QA átfedés-vizsgálata is látja.
+  Próbaoldal: `python3 tools/qa_lesson.py tools/tests/qa-karb2.html --states` (lépésképeken 0 hiba; a „kicsi” és az
+  „atfedes” állapot 2 + 1 várt ✗-e és egy „! HELYŐRZŐ”).
+- Fontok (karbantartás 2): a JetBrains Mono latin részhalmazából kikerült a `calt` (ligatúra): `->`, `>=`, `!=`, `==`,
+  `::` a vásznon és a panelen is szó szerint látszik – az `ls: '0.1px'`-es kerülőút már fölösleges (a régi leckékben
+  marad). Új jelek minden családban: ȧ ẏ ſ ʒ (a kombináló U+0307-et csak a + ̇ és y + ̇ párban rakja össze; másutt
+  előre komponált betűt írj). Lásd `shared/fonts/README.md`.
+- Build (karbantartás 2): nem riaszt tizedesponttal a CC-licenc magyar nevére („Így add tovább! 4.0 Nemzetközi”),
+  `Creative Commons 4.0`-ra, `4.0 verzió`-ra, `Web 2.0`-ra, `Bluetooth 5.0`-ra; a `` `"=B2*C2"` `` képlet `*`-a nem
+  „lezáratlan”; a képlet `"…"` szövegében `\"` szó szerinti idézőjel; `"syll": "11–12"` tartomány; a lesson-spec
+  JSON-jában kétszer szereplő kulcsra figyelmeztet.
+- QA (karbantartás 2): a panel CSS-áttűnései (beúszás, elmosás) a fotó előtt a végükre ugranak; „! ÁLLAPOT” megnevezi az
+  állapotot; „! HELYŐRZŐ” (kitöltetlen `#`); „! MOTOR” (a motor `console.warn`-jai); `L.qaBox` dobozai.
 - Motor: `U.mix(a, b, t)` a `#rrggbb` mellett `rgb()`/`rgba()` színt is elfogad, így egymásba ágyazható
   (`U.mix(U.mix(a, b, t), c, s)`); a kimenet `rgb(r,g,b)` marad (átlátszó `rgba()` bemenetnél `rgba(…)`).
 
