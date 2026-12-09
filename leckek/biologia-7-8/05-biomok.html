@@ -125,7 +125,7 @@
    ÁTVETT MODULOK, bájtra azonosan: BioPlot (biologia-7-8/07-populacio), BioNet (biologia-7-8/06-taplalekhalozat),
    FoldClimate (foldrajz-9-10/09-ovezetesseg). Javítani a forrásleckében kell, nem itt.
    ══════════════════════════════════════════════════════════════════════════════════════════ */
-/* ── MODUL: Grafikon (BioPlot) · forrás: biologia-7-8/07-populacio, 2026-11-23 · v1.1 · karbantartás 2026-12-06 ──
+/* ── MODUL: Grafikon (BioPlot) · forrás: biologia-7-8/07-populacio, 2026-11-23 · v1.2 · karbantartás 2026-12-09 ──
    Idősor, fázistér, oszlopdiagram, hisztogram, szórásdiagram háttérmezőkkel (Whittaker),
    S-görbe, húzható pont; lineáris vagy logaritmikus tengely, magyar számformátum.
    Csak a Lesson motorra épül (L.ctx, L.tx, L.measure, L.fonts, L.pointer, Lesson.U.fmt); minden
@@ -164,7 +164,10 @@
    pl.band(x0, x1, {col, a})          – függőleges sáv (időszak kiemelése)
    pl.text(s, x, y, o)                – L.tx adatkoordinátában (o.k: a .md-kulcs)
    pl.arrow(pts, i, {col, size = 16}) – irány-nyílhegy a görbén az i. pontnál (fázistér)
-   pl.legend(items: [{s, k, col, dash, w}], {x, y, dir: 'down' | 'right', s = 22, gap = 28}) → {w, h}
+   pl.legend(items: [{s, k, col, dash, w}], {x, y, dir: 'down' | 'right', s = 22, gap = 28, a, abs}) → {w, h}
+        a: SZORZÓ (a bejövő globalAlpha × a – mint minden BioPlot-rajzolónál: axes, line, vline, band …); ha a lecke
+        már al(a)-val beállította az alfát, ne add meg újra (különben a² lesz). abs: true (v1.2) → az a ABSZOLÚT alfa
+        (a bejövő globalAlpha-t figyelmen kívül hagyja) – ez váltja ki az „al(1); legend(…, {a: a * GA})” kerülőutat.
    pl.drag(id, get, set, {r = 30, snap(x, y) → [x, y]})
         húzható pont: ha a gomb a get() → [x, y] pont r px-es körzetében megy le, megfogja; húzás közben
         set(x, y)-t hívja adatkoordinátában (a dobozra vágva). Visszaad: true, amíg húzzák.
@@ -177,6 +180,8 @@
        math-részhalmazában megvan, U+207B – a „nincs ⁻ glif” megjegyzés tévedés volt); BioPlot.sup /
        pow10; pl.bars vin ('auto' alap: a tengelynévbe ütköző érték az oszlopba kerül – ütközés nélkül a kép
        változatlan); pl.nameBox. A régi hívások képe változatlan.
+   v1.2 (karbantartás 2026-12-09): pl.legend abs (abszolút alfa) + az a szorzó jellegének dokumentálása. Az alapérték
+       (szorzás) marad: a többi rajzolóval egységes, és a meglévő leckék erre épülnek (a csere képet változtatna).
    ──────────────────────────────────────────────────────────────────────────────────────────── */
 const BioPlot = (() => {
   'use strict';
@@ -365,7 +370,7 @@ const BioPlot = (() => {
     pl.text = (s, x, y, q = {}) => L.tx(s, pl.X(x), pl.Y(y), q);
     pl.legend = (items, q = {}) => {
       const c = L.ctx, s = q.s || 22, gap = q.gap || 28; let x = q.x, y = q.y, w = 0;
-      c.save(); c.globalAlpha *= q.a == null ? 1 : q.a;
+      c.save(); if (q.abs) c.globalAlpha = q.a == null ? 1 : q.a; else c.globalAlpha *= q.a == null ? 1 : q.a;   // v1.2: abs – a az abszolút alfa
       for (const it of items) {
         c.beginPath(); c.moveTo(x, y); c.lineTo(x + 34, y); c.strokeStyle = it.col; c.lineWidth = it.w || 4; c.lineCap = 'round'; c.setLineDash(it.dash || []); c.stroke(); c.setLineDash([]); c.lineCap = 'butt';
         const m = L.tx(it.s, x + 44, y, { s, w: 600, b: 'middle', c: it.tc || COL.ink, k: it.k });
@@ -717,7 +722,7 @@ const BioNet = (() => {
   return { create, chain, puffs, pyramid, dot, arrow, hash, COL, STY };
 })();
 /* ── MODUL VÉGE ── */
-/* ── MODUL: Klímadiagram (FoldClimate) · forrás: foldrajz-9-10/09-ovezetesseg, 2026-11-24 ─────────────────────
+/* ── MODUL: Klímadiagram (FoldClimate) · forrás: foldrajz-9-10/09-ovezetesseg, 2026-11-24 · v1.1 · karbantartás 2026-12-09 ──
    Éghajlati (Walter-féle) diagram: havi középhőmérséklet (vonal) + havi csapadék (oszlop), a két tengely aránya
    10 °C ↔ 20 mm; 100 mm fölött a csapadéktengely tízszeresen sűrített (Walter–Lieth: 10 °C ↔ 200 mm), a sűrített
    rész sötétebb; a „száraz” hónapok (2 · T > P) okker jelölése; hónapkurzor; statisztika; két állomás közti áttűnés.
@@ -738,10 +743,13 @@ const BioNet = (() => {
                           cursor: i | null (kiemelt hónap), ticks: true (tengelyszámok), right: true (mm-tengely számai),
                           months: [12 felirat] | null (hónapbetűk a tengely alatt; {s, k} a kulccsal: q.monthsK),
                           tLab: {s, k} (°C tengely címe, bal felül), pLab: {s, k} (mm tengely címe, jobb felül),
-                          card: false (kártyaháttér), tc / pc (vonal- és oszlopszín, #rrggbb), lw (vonalvastagság)}
+                          card: false (kártyaháttér), tc / pc (vonal- és oszlopszín, #rrggbb), lw (vonalvastagság),
+                          hi: i | [i…] (v1.1: kiemelt hónap(ok) – tinta keret az oszlopon, nagyobb, gyűrűs hőmérséklet-pont,
+                          félkövér hónapbetű; a többi hónap oszlopa és száraz sávja dim alfájú), dim (alap .35)}
                      A ctx állapotát (globalAlpha, lineWidth, dash, lineCap/Join) visszaállítja.
      D.legend(x, y, items, q) → {w, h}   jelmagyarázat: items = [{kind: 't' | 'p' | 'dry' | 'comp', s, k}], q = {gap: 34}
    Színek: hőmérséklet cinóber #c8401c, csapadék kék #1b5a94 (kitöltés rgba(70,150,215,.45)), száraz okker #8f5a0c.
+   v1.1 (karbantartás 2026-12-09): draw hi / dim (hónap kiemelése). A régi hívások képe változatlan.
    ───────────────────────────────────────────────────────────────────────────────────────────────────────── */
 const FoldClimate = (() => {
   'use strict';
@@ -776,6 +784,8 @@ const FoldClimate = (() => {
       const g0 = c.globalAlpha; c.save();
       if (q.a != null) c.globalAlpha = g0 * q.a;
       const grow = q.grow == null ? 1 : U.clamp(q.grow), tc = q.tc || RED, pc = q.pc || WATER, bw = W / 12 * .62;
+      const GA = c.globalAlpha, hiS = q.hi == null ? null : new Set([].concat(q.hi)), dimA = q.dim == null ? .35 : q.dim;   /* v1.1: hónap kiemelése */
+      const mA = (i) => (hiS && !hiS.has(i) ? dimA : 1);
       c.lineCap = 'butt'; c.lineJoin = 'round';
       if (q.card) { c.beginPath(); c.roundRect(X - 8, Y - 8, W + 16, H + 16, 8); c.fillStyle = CARD; c.fill(); }
       /* rács (°C-osztásonként) */
@@ -793,19 +803,24 @@ const FoldClimate = (() => {
       for (let i = 0; i < 12; i++) {
         const p = st.P[i] * grow, x0 = D.xm(i) - bw / 2;
         if (p <= 0) continue;
+        if (hiS) c.globalAlpha = GA * mA(i);
         const yp = D.yP(p), yc = comp != null && p > comp ? D.yP(comp) : yp;
         c.fillStyle = 'rgba(70,150,215,.45)'; c.fillRect(x0, yc, bw, y0 - yc);
         if (yp < yc) { c.fillStyle = U.rgba(pc, .78); c.fillRect(x0, yp, bw, yc - yp); }
         c.strokeStyle = pc; c.lineWidth = 2; c.strokeRect(x0, yp, bw, y0 - yp);
+        if (hiS && hiS.has(i)) { c.strokeStyle = INK; c.lineWidth = 3; c.strokeRect(x0 - 1.5, yp - 1.5, bw + 3, y0 - yp + 3); }
       }
+      if (hiS) c.globalAlpha = GA;
       /* száraz hónapok: a hőmérséklet-vonal az oszlop fölött (okker sáv a kettő között) */
       if (q.dry !== false) {
         for (let i = 0; i < 12; i++) {
           const t = st.T[i], p = st.P[i] * grow; if (!(2 * t > p) || t <= 0) continue;
           const a = D.yT(t), b = D.yP(p);
+          if (hiS) c.globalAlpha = GA * mA(i);
           c.fillStyle = 'rgba(201,150,60,.42)'; c.fillRect(D.xm(i) - bw / 2, Math.min(a, b), bw, Math.abs(b - a));
           c.strokeStyle = OCHRE; c.lineWidth = 2; c.setLineDash([4, 4]); c.strokeRect(D.xm(i) - bw / 2, Math.min(a, b), bw, Math.abs(b - a)); c.setLineDash([]);
         }
+        if (hiS) c.globalAlpha = GA;
       }
       /* tengelyek */
       c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath();
@@ -825,7 +840,7 @@ const FoldClimate = (() => {
       }
       if (q.months) {
         const mk = q.monthsK || null;
-        q.months.forEach((m, i) => L.tx(m, D.xm(i), Math.max(y0, D.yT(tMin)) + 30, { f: F.B, s: 22, w: 600, a: 'center', c: MUT, k: mk }));
+        q.months.forEach((m, i) => L.tx(m, D.xm(i), Math.max(y0, D.yT(tMin)) + 30, { f: F.B, s: 22, w: hiS && hiS.has(i) ? 800 : 600, a: 'center', c: hiS && hiS.has(i) ? INK : MUT, k: mk }));
       }
       if (q.tLab) L.tx(q.tLab.s, X, Y - 18, { f: F.B, s: 22, w: 700, c: RED, k: q.tLab.k });
       if (q.pLab) L.tx(q.pLab.s, X + W, Y - 18, { f: F.B, s: 22, w: 700, c: WATER, a: 'right', k: q.pLab.k });
@@ -844,6 +859,9 @@ const FoldClimate = (() => {
       c.stroke();
       c.fillStyle = tc;
       for (let i = 0; i <= Math.min(11, Math.floor(n + 1e-9)); i++) { c.beginPath(); c.arc(D.xm(i), D.yT(st.T[i]), (q.lw || 4) * 1.15, 0, Math.PI * 2); c.fill(); }
+      if (hiS) for (const i of hiS) if (i >= 0 && i <= Math.min(11, Math.floor(n + 1e-9))) {
+        c.beginPath(); c.arc(D.xm(i), D.yT(st.T[i]), (q.lw || 4) * 2.1, 0, Math.PI * 2); c.fill(); c.strokeStyle = CARD; c.lineWidth = 3; c.stroke();
+      }
       c.restore();
       c.restore(); c.globalAlpha = g0;
     };

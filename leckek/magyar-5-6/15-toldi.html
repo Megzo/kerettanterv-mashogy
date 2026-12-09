@@ -536,7 +536,7 @@ const MagVers = (() => {
 })();
 /* ── MODUL VÉGE ── */
 
-/* ── MODUL: Cselekmény (MagStory) · forrás: magyar-5-6/13-pal-utcai-fiuk, 2026-11-24 ── */
+/* ── MODUL: Cselekmény (MagStory) · forrás: magyar-5-6/13-pal-utcai-fiuk, 2026-11-24 · v1.1 · karbantartás 2026-12-09 ── */
 /* Epikus mű szerkezete és szereplői a vásznon: egységek (fejezetek, énekek, részek), szerkezeti görbe,
    szereplőháló az időben, szereplők szálai, tárgy útja, funkciósáv, történetidő ↔ elbeszélési idő.
    Csak a Lesson motorra épül (Lesson.U, Lesson.FONTS, L.tx, L.pill, L.measure, L.lab, L.slider); minden felirat
@@ -557,7 +557,9 @@ const MagVers = (() => {
        chars  [{id, name?: {s, k}, side?: oldal-id, real?: true}]   (id = a rel-adat szereplőneve; egy oldal ELSŐ
               szereplője a vezér: a hálóban középen áll)
        places [{id, name: {s, k}, x, y}]   (saját koordináták; a track az o.pt-vel vetíti, alap: azonos)
-       sides  [{id, name: {s, k}, c: szín, x: 0..1, w: 0..1}]   (a hálódoboz szélességének arányában: közép, szélesség)
+       sides  [{id, name: {s, k}, c: szín, x: 0..1, w: 0..1, y, h, startAngle}]   (a hálódoboz arányában: közép,
+              szélesség; startAngle (v1.1): az első gyűrűhely szöge fokban, alap −90 = fent, az óramutató járása szerint)
+       chars[].c (v1.1): saját szín a hálóban (felülírja az oldalét)
      S.n · S.uname(i) → 'VIII.' (vagy units[i].name) · S.uidx('VIII') → 7
      S.span('III–VII') → {fi, ti} | null      S.spans('kapitány (I) · elnök (II–X)') → [{s, fi, ti}] | null
      S.rank(spans, at) → az at-ra (kerekítve) érvényes szöveg | null
@@ -570,17 +572,26 @@ const MagVers = (() => {
                                  celláival egy vonalban, ha ugyanaz a box.x, box.w); phases = [{fi, ti, name: {s, k}, c}]
                                  sávok a tengely alatt (ütköző feliratnál két sorban); u: kirajzolás 0..1; at: kurzor;
                                  mark = [{at, c, s, k}] a diák jelölései (tűk a görbén, azonos helyen egymás fölött; a felirat
-                                 balra fordul, ha jobbra túllógna az o.right határon – alap: box jobb széle + 40)
+                                 balra fordul, ha jobbra túllógna az o.right határon – alap: box jobb széle + 40);
+                                 top (v1.1): ha a tű feje e fölé érne, a tű a görbe ALÁ fordul (lefelé halmozva)
      S.net(c, box, {at, edges, hi, a, sub, r, kinds, halo}) → {pos: {id: [x, y]}, hit(x, y) → id | null}
                                  szereplőháló: oldalanként gyűrű, a vezér középen; a helyek fixek (a látogató a saját
                                  oldala felőli helyre ül), az egységek között zárt képlettel úszik; az élek edgeA szerint
                                  tűnnek fel; hi: id | [id] (a többi és éleik halványak); sub(id, k) → alcím (pl. rang);
                                  halo: a név alatti alap színe (false: nincs)
+                                 v1.1: vis: {id: alfa} | fn(id, at) → alfa (csúcs elrejtése / áttűnése; az élei vele
+                                 halványulnak; 0-nál a pos-ból és a hit-ből is kimarad); color: fn(id, k) → szín (k = a
+                                 kerekített egység); sideColor: 'current' → az aktuális oldal (sideAt) színe (alap: a saját
+                                 oldalé); bend: {fajta: szorzó} | fn(e) → szorzó (az él ívének iránya / mértéke: −1 a
+                                 másik oldalra – pl. szolgál és szerelem ugyanazon pár között)
      S.netPos(box, edges, at) → {id: [x, y]}   a háló helyei rajzolás nélkül (ellenőrzéshez, kattintáshoz)
      S.lanes(c, box, {rows, edges, at, u, meet, pull, from, to, a, labW}) → {X(at), Y(id, at), hit(x, y) → id | null}
                                  szereplők szálai (vízszintes tengely: egységek); a meet fajtájú élek (alap: barát,
                                  szerelem, család) pull arányban egymás felé húzzák a szálakat; az at-ban élő élek
-                                 színes ívek a kurzornál
+                                 színes ívek a kurzornál. v1.1: spans: {id: [fi, ti]} – részleges szál (csak a fi…ti
+                                 egységekben; késői kezdetnél pötty a szál elején; a kurzor-ív csak élő szálak között);
+                                 nameAt: 'start' – a név a szál elejének magasságában (alap: az alap-y, mint v1.0); k: az
+                                 egységfeliratok tartalék .md-kulcsa (review mód; alap: a units[].name kulcsa)
      S.track(c, {path, at, pt, glyph, c, s, trail, dx, dy, a}) → {x, y, moving}
                                  tárgy útja: path = [hely-id egységenként] vagy [{at, place | char}]; két egység között
                                  a középső 60 %-ban íven halad; trail: a megtett út pöttyözve (alap: true); glyph: 'flag' |
@@ -588,11 +599,18 @@ const MagVers = (() => {
      S.pos(id, at) → [x, y] | null   a legutóbb rajzolt net/lanes szerint
      S.strip(c, box, {cells, u, hi, a, gap, s, h}) → {rects, hit(x, y) → index | −1}
                                  funkciósáv: cells = [{name: {s, k}, sub?: {s, k}, icon?: fn(c, cx, cy, size, col)}];
-                                 u: cellánkénti beúszás 0..1; hi: kiemelt index (vagy [index])
+                                 u: cellánkénti beúszás 0..1; hi: kiemelt index (vagy [index]); v1.1: a cellanév „\n”
+                                 mentén több sorba tör; wrap: true – a cellába nem férő név magától két sorba (különben
+                                 kicsinyít, mint v1.0); k: tartalék .md-kulcs a kulcs nélküli nevekhez (review mód)
      S.timing(c, box, {u, a, labels: {x: {s, k}, y: {s, k}}, names}) → {X(narr), Y(t), cum}
                                  történetidő (függőleges, units[].t) ↔ elbeszélési idő (vízszintes, units[].n összege);
-                                 ahol a t visszaesik (visszatekintés), szaggatott piros ugrás
+                                 ahol a t visszaesik (visszatekintés), szaggatott piros ugrás; k (v1.1): tartalék kulcs az
+                                 egységnevekhez (review mód)
      S.legend(c, x, y, kinds, {names: {fajta: {s, k}}, a, s}) → {w, h}
+   Átlátszóság: minden rajzoló a bejövő globalAlpha-t szorozza az o.a-val.
+   v1.1 (karbantartás 2026-12-09): lanes spans / nameAt / k; net vis / color / sideColor / bend, sides[].startAngle,
+       chars[].c; arc top; strip „\n” / wrap / k; timing k; az egységfeliratok a units[].name kulcsával (review mód).
+       A régi hívások képe változatlan.
    ──────────────────────────────────────────────────────────────────────────────── */
 const MagStory = (() => {
   const U = Lesson.U, F = Lesson.FONTS;
@@ -638,6 +656,7 @@ const MagStory = (() => {
     const kOf = (nm) => (nm && typeof nm === 'object' ? nm.k : undefined);
     const nameOf = (id) => { const ch = byId[id]; return ch ? txt(ch.name, ch.id) : String(id); };
     const A0 = (c) => c.globalAlpha;
+    const ukey = (i, fb) => { const u = units[Math.round(i)]; return (u && kOf(u.name)) || fb || undefined; };   // v1.1: review-mód
 
     S.uname = (i) => { const u = units[Math.round(i)]; return u ? txt(u.name, u.id + '.') : '?'; };
     S.uidx = (id) => { id = String(id).trim(); return units.findIndex((u) => String(u.id) === id); };
@@ -732,10 +751,12 @@ const MagStory = (() => {
       const seen = {};
       (ao.mark || []).forEach((m) => {
         if (m.at == null) return;
-        const k = Math.round(m.at), st = seen[k] = (seen[k] || 0) + 1, x = X(m.at), y = Y(m.at), top = y - 46 - (st - 1) * 46;
+        const k = Math.round(m.at), st = seen[k] = (seen[k] || 0) + 1, x = X(m.at), y = Y(m.at);
+        let top = y - 46 - (st - 1) * 46; const down = ao.top != null && top - 14 < ao.top;   // v1.1: ao.top fölé nem lóg – a tű a görbe alá fordul
+        if (down) { const sd = seen['d' + k] = (seen['d' + k] || 0) + 1; seen[k]--; top = y + 46 + (sd - 1) * 46; }
         c.globalAlpha = a0 * al * (m.a == null ? 1 : m.a);
         c.strokeStyle = m.c || CIN; c.lineWidth = 3; c.lineCap = 'round';
-        c.beginPath(); c.moveTo(x, y - 8); c.lineTo(x, top + 12); c.stroke();
+        c.beginPath(); c.moveTo(x, down ? y + 8 : y - 8); c.lineTo(x, down ? top - 12 : top + 12); c.stroke();
         c.fillStyle = m.c || CIN; c.beginPath(); c.arc(x, top, 12, 0, U.TAU); c.fill();
         if (m.s || m.k) { const s = m.s != null ? m.s : L.lab(m.k), right = x + 30 + L.measure(s, { s: 22, w: 650 }).w > (ao.right || box.x + box.w + 40);
           L.pill(s, right ? x - 18 : x + 18, top, { a: right ? 'right' : 'left', s: 22, w: 650, c: CARD, bg: m.c || CIN, pad: 8, k: m.k }); }
@@ -762,7 +783,8 @@ const MagStory = (() => {
         const own = chars.filter((ch) => ch.side === sd.id && ch !== hub);
         const vis = chars.filter((ch) => ch.side !== sd.id && units.some((u, k) => S.sideAt(ch.id, k, edges) === sd.id));
         const N = own.length + vis.length, ang = [];
-        for (let j = 0; j < N; j++) ang.push(-Math.PI / 2 + j * U.TAU / Math.max(1, N));
+        const a0d = (sd.startAngle == null ? -90 : sd.startAngle) * Math.PI / 180;   // v1.1: sides[].startAngle (fok, alap −90 = fent)
+        for (let j = 0; j < N; j++) ang.push(a0d + j * U.TAU / Math.max(1, N));
         const free = ang.map((a, j) => j), take = {};
         vis.forEach((ch) => {                // a látogató a saját oldala felőli helyre ül
           const hc = center[ch.side]; const dir = hc ? Math.atan2(hc[1] - cy, hc[0] - cx) : Math.PI;
@@ -792,7 +814,8 @@ const MagStory = (() => {
       const edges = no.edges || [], at = no.at || 0, lay = layout(box, edges), r = no.r || 28, a0 = A0(c), al = no.a == null ? 1 : no.a;
       const kinds = no.kinds ? new Set(no.kinds) : null;
       const hiSet = no.hi == null ? null : new Set([].concat(no.hi));
-      const pos = {}; chars.forEach((ch) => { const p = posAt(lay, ch.id, at); if (p) pos[ch.id] = p; });
+      const visOf = (id) => (no.vis == null ? 1 : typeof no.vis === 'function' ? U.clamp(+no.vis(id, at) || 0, 0, 1) : U.clamp(no.vis[id] == null ? 1 : no.vis[id], 0, 1));   // v1.1
+      const pos = {}; chars.forEach((ch) => { const p = posAt(lay, ch.id, at); if (p && visOf(ch.id) > .004) pos[ch.id] = p; });
       const near = new Set(); if (hiSet) edges.forEach((e) => { if (edgeA(e, at) > .5 && (hiSet.has(e.a) || hiSet.has(e.b))) { near.add(e.a); near.add(e.b); } });
       c.save();
       edges.forEach((e, i) => {
@@ -801,10 +824,11 @@ const MagStory = (() => {
         const pa = pos[e.a], pb = pos[e.b]; if (!pa || !pb) return;
         const st = KINDS[e.kind] || KINDS['barát'], dimmed = hiSet && !(hiSet.has(e.a) || hiSet.has(e.b));
         const dx = pb[0] - pa[0], dy = pb[1] - pa[1], len = Math.hypot(dx, dy); if (len < 2 * r + 4) return;
-        const ux = dx / len, uy = dy / len, bend = e.kind === 'vezet' ? 0 : .14 * len;
+        const bm = no.bend == null ? 1 : typeof no.bend === 'function' ? no.bend(e) : no.bend[e.kind] == null ? 1 : no.bend[e.kind];   // v1.1: −1 → a másik oldalra ível
+        const ux = dx / len, uy = dy / len, bend = e.kind === 'vezet' ? 0 : .14 * len * (bm == null ? 1 : bm);
         const x1 = pa[0] + ux * (r + 4), y1 = pa[1] + uy * (r + 4), x2 = pb[0] - ux * (r + 6), y2 = pb[1] - uy * (r + 6);
         const mx = (x1 + x2) / 2 - uy * bend, my = (y1 + y2) / 2 + ux * bend;
-        c.globalAlpha = a0 * al * ea * (dimmed ? .16 : 1);
+        c.globalAlpha = a0 * al * ea * (dimmed ? .16 : 1) * Math.min(visOf(e.a), visOf(e.b));
         c.strokeStyle = st.c; c.fillStyle = st.c; c.lineWidth = st.w; c.lineCap = 'round'; c.setLineDash(st.dash || []);
         c.beginPath(); c.moveTo(x1, y1); c.quadraticCurveTo(mx, my, x2, y2); c.stroke(); c.setLineDash([]);
         if (st.dir) arrowHead(c, x2, y2, Math.atan2(y2 - my, x2 - mx), 14 + st.w);
@@ -813,8 +837,9 @@ const MagStory = (() => {
       const fontN = { s: 24, w: 650, a: 'center', c: INK };
       chars.forEach((ch) => {
         const p = pos[ch.id]; if (!p) return;
-        const sd = sideById[ch.side], col = sd ? sd.c : MUTED, dim = hiSet && !hiSet.has(ch.id) && !near.has(ch.id);
-        const na = a0 * al * (dim ? .3 : 1), hub = sd && chars.find((x) => x.side === ch.side) === ch, rr = hub ? r * 1.25 : r;
+        const sd = sideById[ch.side], dim = hiSet && !hiSet.has(ch.id) && !near.has(ch.id);
+        const col = (no.color && no.color(ch.id, Math.round(at))) || ch.c || (no.sideColor === 'current' && sideById[S.sideAt(ch.id, Math.round(at), edges)] ? sideById[S.sideAt(ch.id, Math.round(at), edges)].c : sd ? sd.c : MUTED);
+        const na = a0 * al * (dim ? .3 : 1) * visOf(ch.id), hub = sd && chars.find((x) => x.side === ch.side) === ch, rr = hub ? r * 1.25 : r;
         c.globalAlpha = na; c.fillStyle = U.mix(col, '#ffffff', .78); c.strokeStyle = col; c.lineWidth = hiSet && hiSet.has(ch.id) ? 6 : 3.5;
         c.beginPath(); c.arc(p[0], p[1], rr, 0, U.TAU); c.fill(); c.stroke();
         c.fillStyle = col; c.beginPath(); c.arc(p[0], p[1] - rr * .22, rr * .28, 0, U.TAU); c.fill();
@@ -840,6 +865,8 @@ const MagStory = (() => {
       const labW = lo.labW == null ? 180 : lo.labW, x0 = box.x + labW, w = box.w - labW, rh = box.h / Math.max(1, rows.length);
       const a0 = A0(c), al = lo.a == null ? 1 : lo.a, u = lo.u == null ? 1 : U.clamp(lo.u);
       const base = {}; rows.forEach((id, i) => { base[id] = box.y + rh * (i + .5); });
+      const spanOf = (id) => (lo.spans && lo.spans[id] ? lo.spans[id] : null);   // v1.1: részleges szál [fi, ti]
+      const alive = (id, at) => { const sp = spanOf(id); return !sp || (at >= sp[0] - 1e-9 && at <= sp[1] + 1e-9); };
       const X = (at) => x0 + ((at - from) / span) * w;
       const yK = (id, k) => {
         let s = 0, m = 0;
@@ -849,14 +876,17 @@ const MagStory = (() => {
       const Y = (id, at) => { if (base[id] == null) return null; const a = U.clamp(at, 0, S.n - 1), k0 = Math.floor(a), k1 = Math.min(S.n - 1, k0 + 1); return U.lerp(yK(id, k0), yK(id, k1), U.smooth(a - k0)); };
       c.save(); pal(c);
       c.globalAlpha = a0 * al; c.strokeStyle = 'rgba(28,36,64,.12)'; c.lineWidth = 1.5;
-      for (let k = Math.ceil(from); k <= to; k++) { const x = X(k); c.beginPath(); c.moveTo(x, box.y); c.lineTo(x, box.y + box.h); c.stroke(); L.tx(S.uname(k), x, box.y + box.h + 30, { s: 22, w: 600, a: 'center', c: MUTED }); }
+      for (let k = Math.ceil(from); k <= to; k++) { const x = X(k); c.beginPath(); c.moveTo(x, box.y); c.lineTo(x, box.y + box.h); c.stroke(); L.tx(S.uname(k), x, box.y + box.h + 30, { s: 22, w: 600, a: 'center', c: MUTED, k: ukey(k, lo.k) }); }
       const end = from + u * span;
       rows.forEach((id) => {
         const ch = byId[id], sd = ch && sideById[ch.side], col = (lo.colors && lo.colors[id]) || (sd ? sd.c : INK);
-        c.globalAlpha = a0 * al; L.tx(nameOf(id), x0 - 16, base[id] + 8, { s: 24, w: 650, a: 'right', c: col, k: ch && kOf(ch.name) });
-        if (end <= from) return;
+        const sp = spanOf(id), f0 = sp ? Math.max(from, sp[0]) : from, f1 = sp ? Math.min(end, sp[1]) : end;
+        const ny = lo.nameAt === 'start' ? Y(id, Math.min(Math.max(f0, from), to)) : base[id];   // v1.1: a név a szál elejének magasságában
+        c.globalAlpha = a0 * al; L.tx(nameOf(id), x0 - 16, ny + 8, { s: 24, w: 650, a: 'right', c: col, k: ch && kOf(ch.name) });
+        if (end <= from || f1 <= f0 - 1e-9) return;
+        if (sp && sp[0] > from) { c.fillStyle = col; c.beginPath(); c.arc(X(f0), Y(id, f0), 6, 0, U.TAU); c.fill(); }
         c.strokeStyle = col; c.lineWidth = 5; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath();
-        for (let a = from; a <= end + 1e-6; a += .05) { const aa = Math.min(a, end); a === from ? c.moveTo(X(aa), Y(id, aa)) : c.lineTo(X(aa), Y(id, aa)); }
+        for (let a = f0; a <= f1 + 1e-6; a += .05) { const aa = Math.min(a, f1); a === f0 ? c.moveTo(X(aa), Y(id, aa)) : c.lineTo(X(aa), Y(id, aa)); }
         c.stroke();
       });
       pal(c);
@@ -864,7 +894,7 @@ const MagStory = (() => {
         const xa = X(lo.at); c.globalAlpha = a0 * al; c.setLineDash([6, 7]); c.strokeStyle = 'rgba(28,36,64,.45)'; c.lineWidth = 2;
         c.beginPath(); c.moveTo(xa, box.y); c.lineTo(xa, box.y + box.h); c.stroke(); c.setLineDash([]);
         edges.forEach((e) => {
-          const ea = edgeA(e, lo.at); if (ea < .01 || base[e.a] == null || base[e.b] == null) return;
+          const ea = edgeA(e, lo.at); if (ea < .01 || base[e.a] == null || base[e.b] == null || !alive(e.a, lo.at) || !alive(e.b, lo.at)) return;
           const st = KINDS[e.kind] || KINDS['barát'], ya = Y(e.a, lo.at), yb = Y(e.b, lo.at);
           c.globalAlpha = a0 * al * ea; c.strokeStyle = st.c; c.lineWidth = st.w; c.setLineDash(st.dash || []);
           c.beginPath(); c.moveTo(xa, ya); c.quadraticCurveTo(xa + Math.min(60, Math.abs(yb - ya) * .4), (ya + yb) / 2, xa, yb); c.stroke(); c.setLineDash([]);
@@ -937,8 +967,19 @@ const MagStory = (() => {
         const top = cell.sub ? 38 : 6, bot = cell.name ? 36 : 6;                       // az ikon a két felirat közé kerül
         if (hasIcon) cell.icon(c, x + cw / 2, y + (top + box.h - bot) / 2, Math.min(cw, box.h - top - bot + 20) * .42, col);
         pal(c); c.globalAlpha = a0 * al * ca;
-        if (cell.name) L.tx(txt(cell.name, ''), x + cw / 2, y + (hasIcon ? box.h - 16 : box.h / 2 + 9), { s: so.s || 24, w: 650, a: 'center', c: col, k: kOf(cell.name), max: cw - 14 });
-        if (cell.sub) L.tx(txt(cell.sub, ''), x + cw / 2, y + 30, { s: 22, w: 500, a: 'center', c: MUTED, k: kOf(cell.sub), max: cw - 14 });
+        const nk = kOf(cell.name) || so.k, sk = kOf(cell.sub) || so.k, ns = so.s || 24;   // v1.1: so.k – tartalék review-kulcs
+        let nl = cell.name ? String(txt(cell.name, '')).split('\n') : [];
+        if (so.wrap && nl.length === 1 && L.measure(nl[0], { s: ns, w: 650 }).w > cw - 14) {   // v1.1: so.wrap – két sorba tör
+          const ws = nl[0].split(' '); let best = null;
+          for (let j = 1; j < ws.length; j++) { const a2 = ws.slice(0, j).join(' '), b2 = ws.slice(j).join(' '), m = Math.max(L.measure(a2, { s: ns, w: 650 }).w, L.measure(b2, { s: ns, w: 650 }).w); if (!best || m < best[0]) best = [m, [a2, b2]]; }
+          if (best) nl = best[1];
+        }
+        if (nl.length === 1) L.tx(nl[0], x + cw / 2, y + (hasIcon ? box.h - 16 : box.h / 2 + 9), { s: ns, w: 650, a: 'center', c: col, k: nk, max: cw - 14 });
+        else if (nl.length > 1) {
+          const lh = ns * 1.12, yl = hasIcon ? box.h - 16 - lh * (nl.length - 1) : box.h / 2 + 9 - lh * (nl.length - 1) / 2;
+          nl.forEach((t, j) => L.tx(t, x + cw / 2, y + yl + lh * j, { s: ns, w: 650, a: 'center', c: col, k: nk, max: cw - 14 }));
+        }
+        if (cell.sub) L.tx(txt(cell.sub, ''), x + cw / 2, y + 30, { s: 22, w: 500, a: 'center', c: MUTED, k: sk, max: cw - 14 });
       });
       c.restore();
       const hit = (x, y) => rects.findIndex((r) => x >= r.x && x <= r.x + r.w && y >= r.y - 8 && y <= r.y + r.h + 8);
@@ -965,7 +1006,7 @@ const MagStory = (() => {
           c.beginPath(); c.moveTo(xa, yp); c.lineTo(xa, y); c.stroke(); c.setLineDash([]);
         }
         c.strokeStyle = INK; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(xa + 3, y); c.lineTo(Math.max(xa + 3, xb - 3), y); c.stroke(); c.lineCap = 'butt';
-        if (mo.names !== false) { const s = S.uname(i), w = L.measure(s, { s: 22, w: 600 }).w; if (w < X(cum[i + 1]) - xa - 4) L.tx(s, (xa + X(cum[i + 1])) / 2, box.y + box.h + 30, { s: 22, w: 600, a: 'center', c: MUTED }); }
+        if (mo.names !== false) { const s = S.uname(i), w = L.measure(s, { s: 22, w: 600 }).w; if (w < X(cum[i + 1]) - xa - 4) L.tx(s, (xa + X(cum[i + 1])) / 2, box.y + box.h + 30, { s: 22, w: 600, a: 'center', c: MUTED, k: ukey(i, mo.k) }); }
       }
       c.restore();
       return { X, Y, cum };

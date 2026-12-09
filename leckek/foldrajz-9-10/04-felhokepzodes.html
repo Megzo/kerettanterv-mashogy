@@ -871,7 +871,7 @@ const TortSource = (() => {
   return { create, COL };
 })();
 /* ── MODUL VÉGE: Forráskártya ── */
-/* ── MODUL: Keresztmetszet (FoldSection) · forrás: foldrajz-9-10/03-foldrenges-vulkan, 2026-11-23 ──────────
+/* ── MODUL: Keresztmetszet (FoldSection) · forrás: foldrajz-9-10/03-foldrenges-vulkan, 2026-11-23 · v1.1 · karbantartás 2026-12-09 ──
    Földrajzi keresztmetszet-nézet (pilot/foldrajz-9-10/terv.md, 4. fejezet): kőzetburok, víztartók, légoszlop.
    Lecke-független: változtatás nélkül átemelhető (később shared/foldrajz/section.js). Függ: a lecke-motor L
    objektuma (L.ctx, L.tx, L.pill, L.measure, Lesson.FONTS, Lesson.U). Szöveget csak a hívótól kap ({s, k}).
@@ -909,14 +909,29 @@ const TortSource = (() => {
      S.slip(x, z, ang, len, o)         elcsúszás jele egy törés mentén: két ellentétes félnyíl (ang: a törés iránya, fok)
      S.blob(x, z, r, o)                csomag: magma, buborék, légcsomag, szennyezésfolt – o = {pat | fill, stroke, a, sq}
      S.well(x, zTop, zBot, o)          kút / fúrás: o = {w (px), level (vízszint, km), color}
+     S.water(level, o) → {top, bot, z(x)} | null   (v1.1) víztest a meder fölött: a felszín z = level + tilt · (x − pivot)
+                                       (+ hullám), a meder o.P (profile) | o.bed (fn(x) → z | szám; alap: a nézet alja);
+                                       csak ott fest, ahol a víz a meder fölött van (sziget, part magától kimarad).
+                                       o = {P, bed, from, to (km), tilt (km/km – billenő víztükör, szél), pivot (km, alap a
+                                       közép), wave (px), t (idő, pl. L.st), pat ('víz') | fill, a (alap .9), line (szín |
+                                       false), w}
      S.axisZ(o)                        függőleges tengely: o = {side: 'left' | 'right', step (km), depth: true (a felirat
                                        −z, „mélység”), unit: 'km' | 'm', title: {s, k}, from, to (km), dx (px)}
                                        (a függőleges cím qa: false – a motor QA-doboza nem követi a forgatást)
+                                       → {x, y, w, h, margin} (v1.1): a tengely a feliratokkal és a címmel; margin = a
+                                       szükséges px a rect mellett (16 + a leghosszabb szám + a cím kb. 52 px-e – címmel
+                                       jellemzően 110–140 px). o.measure: true → csak kiszámítja, nem rajzol (a rect
+                                       elrendezéséhez: S.axisZ({…, measure: true}).margin).
      S.scaleBar(x, y, km, lab, o)      vízszintes léptékvonal; lab = {s: '# km', k} (# → a km-érték)
      S.vexStamp(x, y, T, o) → box      KÖTELEZŐ torzításjelző bélyeg (bal-közép igazítás, −3°): T = {torz: {s:
                                        'függőleges torzítás #×', k}, arany: {s: 'méretarányos', k}}; 0,95 < vex < 1,05 →
                                        „méretarányos”, különben a # helyére a kerekített szorzó. o.vex: kézi érték.
+     FoldSection.vexStamp(L, x, y, T, {vex, color}) → box   (v1.1) ugyanez metszet nélkül (tömbszelvény, saját
+                                       hosszmetszet, FoldRelief.block: vex = B.vex) – az o.vex kötelező.
    Állapot nincs a modulban: minden hívás a megadott értékekből rajzol (a mozgást a hívó számolja L.st-ből).
+   Minden rajzoló az aktuális globalAlpha-t szorozza az o.a-val.
+   v1.1 (karbantartás 2026-12-09): S.axisZ visszaadja a dobozát / margóját (o.measure); S.water; FoldSection.vexStamp
+       metszet nélkül. A régi hívások képe változatlan. Zsilip-segéd nincs (a lecke rajzolja – 10-vizi-ut).
    ───────────────────────────────────────────────────────────────────────────────────────── */
 const FoldSection = (() => {
   'use strict';
@@ -984,6 +999,15 @@ const FoldSection = (() => {
     P.lon = (xx) => D.axis === 'lat' ? deg(xx) : D.fix;
     P.lat = (xx) => D.axis === 'lat' ? D.fix : deg(xx);
     return P;
+  }
+
+  /* torzításbélyeg metszet nélkül is (pl. tömbszelvény, saját hosszmetszet): o.vex kötelező */
+  function vexStamp(L, x, y, T, q = {}) {
+    const ctx = L.ctx, v = q.vex, one = v > .95 && v < 1.05;
+    const t = one ? T.arany : T.torz, s = one ? t.s : t.s.replace('#', U.fmt(v, v >= 9.5 ? 0 : 1));
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-3 * Math.PI / 180);
+    const b = L.pill(s, 0, 0, { f: F.B, s: 22, w: 600, ls: '1.76px', bg: CARD, bd: q.color || MUT, bw: 2, c: q.color || MUT, pad: 9, r: 6, k: t.k });
+    ctx.restore(); return b;
   }
 
   function create(L, o = {}) {
@@ -1102,20 +1126,50 @@ const FoldSection = (() => {
     S.axisZ = (q = {}) => {
       const ctx = c(), right = q.side === 'right', X0 = (right ? R[0] + R[2] : R[0]) + (q.dx || 0), dir = right ? 1 : -1;
       const lo = q.from == null ? V.z0 : q.from, hi = q.to == null ? V.z1 : q.to, st = q.step || 100;
+      const lab = (z) => { const v = (q.depth ? -z : z) * (q.unit === 'm' ? 1000 : 1); return U.fmt(Math.abs(v) < 1e-9 ? 0 : v, q.dec || 0); };
+      const yA = S.Y(Math.max(lo, V.z0)), yB = S.Y(Math.min(hi, V.z1));
+      if (q.measure) {                                  /* v1.1: csak a hely (margó) kiszámítása, rajz nélkül */
+        let tw = 0, last = -1e9;
+        for (let z = Math.ceil(Math.max(lo, V.z0) / st) * st; z <= Math.min(hi, V.z1) + 1e-9; z += st) {
+          const Y = S.Y(z); if (Math.abs(Y - last) < 30) continue; last = Y; tw = Math.max(tw, L.measure(lab(z), T22).w);
+        }
+        const ext = 16 + tw + (q.title ? 10 + 14 + 28 : 0);
+        return { x: right ? X0 : X0 - ext, y: Math.min(yA, yB) - 14, w: ext, h: Math.abs(yA - yB) + 28, margin: ext };
+      }
       ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(X0, S.Y(Math.max(lo, V.z0))); ctx.lineTo(X0, S.Y(Math.min(hi, V.z1))); ctx.stroke();
       const tk = []; let last = -1e9;
       for (let z = Math.ceil(Math.max(lo, V.z0) / st) * st; z <= Math.min(hi, V.z1) + 1e-9; z += st) {
         const Y = S.Y(z); if (Math.abs(Y - last) < 30) continue; last = Y;
         ctx.beginPath(); ctx.moveTo(X0, Y); ctx.lineTo(X0 + dir * 10, Y); ctx.stroke();
-        const v = (q.depth ? -z : z) * (q.unit === 'm' ? 1000 : 1), d = q.dec || 0;
-        tk.push(L.tx(U.fmt(Math.abs(v) < 1e-9 ? 0 : v, d), X0 + dir * 16, Y, Object.assign({}, T22, { a: right ? 'left' : 'right', b: 'middle' })));
+        tk.push(L.tx(lab(z), X0 + dir * 16, Y, Object.assign({}, T22, { a: right ? 'left' : 'right', b: 'middle' })));
       }
+      const tw = Math.max(0, ...tk.map((b) => b.w));
       if (q.title) {
-        const tw = Math.max(0, ...tk.map((b) => b.w)), tx = X0 + dir * (26 + tw + 14);
-        ctx.save(); ctx.translate(tx, (S.Y(Math.max(lo, V.z0)) + S.Y(Math.min(hi, V.z1))) / 2); ctx.rotate(-Math.PI / 2);
+        const tx = X0 + dir * (26 + tw + 14);
+        ctx.save(); ctx.translate(tx, (yA + yB) / 2); ctx.rotate(-Math.PI / 2);
         L.tx(q.title.s, 0, 0, { f: F.B, s: 22, w: 600, c: MUT, a: 'center', b: right ? 'top' : 'bottom', k: q.title.k, qa: false });   // forgatott: a motor QA-doboza nem forog
         ctx.restore();
       }
+      const ext = 16 + tw + (q.title ? 10 + 14 + 28 : 0);
+      return { x: right ? X0 : X0 - ext, y: Math.min(yA, yB) - 14, w: ext, h: Math.abs(yA - yB) + 28, margin: ext };
+    };
+    S.water = (level, q = {}) => {                       /* v1.1: víztest a meder fölött (tó, folyó, billenő víztükör) */
+      const bed = q.P ? q.P.at : typeof q.bed === 'function' ? q.bed : (x) => (q.bed == null ? V.z0 - 1 : q.bed);
+      const a = q.from == null ? (q.P ? Math.max(q.P.x0, V.x0) : V.x0) : q.from, b = q.to == null ? (q.P ? Math.min(q.P.x1, V.x1) : V.x1) : q.to;
+      if (!(b > a)) return null;
+      const n = Math.max(8, Math.min(800, Math.ceil((S.X(b) - S.X(a)) / 4))), xm = q.pivot == null ? (a + b) / 2 : q.pivot;
+      const amp = (q.wave || 0) / S.kz, ph = (q.t || 0) * 2.2;
+      const zs = (x) => level + (q.tilt || 0) * (x - xm) + (amp ? amp * (Math.sin(S.X(x) / 46 + ph) * .7 + Math.sin(S.X(x) / 23 - ph * 1.3) * .3) : 0);
+      const top = [], bot = []; let lo = Infinity;
+      for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n, zt = zs(x), zb = Math.min(bed(x), zt); top.push([x, zt]); bot.push([x, zb]); lo = Math.min(lo, zb); }
+      if (!(lo < Math.max(...top.map((p) => p[1])))) return null;
+      S.poly(top.concat(bot.slice().reverse()), { pat: q.fill ? null : (q.pat || 'víz'), fill: q.fill, stroke: false, a: q.a == null ? .9 : q.a });
+      if (q.line !== false) {                            /* a felszínvonal csak ott, ahol víz van */
+        let seg = [];
+        const flush = () => { if (seg.length > 1) S.line(seg, { color: q.line || '#1b5a94', w: q.w || 2.5, a: q.a }); seg = []; };
+        top.forEach((p, i) => { if (p[1] > bot[i][1] + 1e-9) seg.push(p); else flush(); }); flush();
+      }
+      return { top, bot, z: zs };
     };
     S.scaleBar = (x, y, km, lab, q = {}) => {
       const ctx = c(), w = km * S.kx;
@@ -1123,13 +1177,7 @@ const FoldSection = (() => {
       ctx.moveTo(x, y - 8); ctx.lineTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y - 8); ctx.stroke();
       return L.tx(lab.s.replace('#', U.fmt(km)), x + w / 2, y - 14, { f: F.M, s: 22, w: 600, a: 'center', c: q.color || INK, k: lab.k });
     };
-    S.vexStamp = (x, y, T, q = {}) => {
-      const ctx = c(), v = q.vex == null ? S.vex : q.vex, one = v > .95 && v < 1.05;
-      const t = one ? T.arany : T.torz, s = one ? t.s : t.s.replace('#', U.fmt(v, v >= 9.5 ? 0 : 1));
-      ctx.save(); ctx.translate(x, y); ctx.rotate(-3 * Math.PI / 180);
-      const b = L.pill(s, 0, 0, { f: F.B, s: 22, w: 600, ls: '1.76px', bg: CARD, bd: q.color || MUT, bw: 2, c: q.color || MUT, pad: 9, r: 6, k: t.k });
-      ctx.restore(); return b;
-    };
+    S.vexStamp = (x, y, T, q = {}) => vexStamp(L, x, y, T, Object.assign({}, q, { vex: q.vex == null ? S.vex : q.vex }));
     S.legend = (items, x, y, q = {}) => {
       const ctx = c(), sw = q.sw || 40, gap = q.gap || 40, LF = { f: F.B, s: 22, w: 600, c: INK };
       const w = Math.max(...items.map((it) => L.measure(it.s, LF).w)) + sw + 14, h = items.length * gap;
@@ -1145,7 +1193,7 @@ const FoldSection = (() => {
     };
     return S;
   }
-  return { create, lerpView, profile, PAT };
+  return { create, lerpView, profile, vexStamp, PAT };
 })();
 /* ── MODUL VÉGE: Keresztmetszet ── */
 /* ── MODUL: Áramlásmező (FoldFlow) · forrás: foldrajz-9-10/05-legkorzes, 2026-11-23 ──────────────────────
@@ -1399,7 +1447,7 @@ const FoldFlow = (() => {
   return { create, rotate, wrap };
 })();
 /* ── MODUL VÉGE: Áramlásmező ── */
-/* ── MODUL: Adatgrafikon (FoldChart) · forrás: foldrajz-9-10/10-nepesseg, 2026-11-23 ─────────────────────────
+/* ── MODUL: Adatgrafikon (FoldChart) · forrás: foldrajz-9-10/10-nepesseg, 2026-11-23 · v1.1 · karbantartás 2026-12-09 ──
    Földrajzi adatgrafikonok (terv.md 4. fejezet): tengelyek magyar számformátummal, lineáris és logaritmikus
    skála, vonal, sáv, terület, halmozott terület, oszlop (halmozott is), buborék, korfa, előrejelzés-zóna +
    bélyeg, forrássor, ütközésmentes végcímkék. Csak a Lesson motorra épül (Lesson.U, Lesson.FONTS, L.tx,
@@ -1424,12 +1472,25 @@ const FoldFlow = (() => {
    C.band(xs, lo, hi, o)        kitöltés két görbe között (pl. alsó–felső változat): o = {fill, upTo, y2}
    C.area(xs, ys, o)            kitöltés a görbe és o.base (alap: 0 / a tengely alja) között: o = {fill, upTo, y2}
    C.diff(xs, a, b, o)          kitöltés a és b között, előjel szerint két színnel: o = {pos, neg, upTo}
-   C.stack(xs, layers, o)       halmozott terület: layers = [{v: […], fill, c (felső vonal), w}] alulról felfelé
+   C.stack(xs, layers, o)       halmozott terület: layers = [{v: […], fill, c (felső vonal), w}] alulról felfelé;
+                                o = {upTo, split, base, a, neg}. neg: true (v1.1) → előjeles halmozás: a pozitív értékek a
+                                bázis fölé, a negatívak alá halmozódnak (pl. export / import), a vonal a réteg külső
+                                szélén; neg nélkül a v1.0 (a negatív érték a halom tetejéből von le)
    C.bars(xs, vals, o)          oszlopok: vals = […] vagy halmozott [[…], […]] (rétegenként); o = {bw (px), c / cols
                                 (rétegszínek, #rrggbb – az áttetszőséget a modul adja), stroke, proj: (i) => bool (szaggatott keret, halvány kitöltés), y2,
-                                labels: [{s, k}|null] (az oszlop fölé), lf (feliratfont), a}
+                                labels: [{s, k}|null] (az oszlop fölé; v1.1: a bázis alá nyúló, negatív oszlopnál az
+                                oszlop ALÁ, ha a rajzterület aljáig elfér – különben a v1.0 helyén, az oszlop fölött / a
+                                bázisvonalon; ilyenkor a lecke vegye lejjebb az ys.min-t), lf (feliratfont), a,
+                                colOf: (i, j, v) → '#rrggbb' (v1.1: kategóriánkénti / előjeles szín; előnyt élvez a
+                                cols/c-vel szemben; null → a régi szín)}
+   C.rangeBar(xs, lo, hi, o) → [{px, top, bot} | null]   (v1.1) tartományoszlop lo…hi között (napi min–max, változatok
+                                sávja): o = {bw, c, cols: [i-enként], colOf(i), fa (kitöltés alfája, .45), stroke,
+                                mid: [érték] (vízszintes jel, pl. átlag), midC, y2, a}
    C.dot(x, y, o)               pont: o = {r, c, ring (fehér gyűrű), y2}
-   C.cursor(x, o)               függőleges kurzorvonal: o = {c, w, label: {s, k} (felül, középre), a}
+   C.cursor(x, o)               függőleges kurzorvonal: o = {c, w, label: {s, k} (felül, középre), a, ly (a felirat
+                                közepe, alap y − 22), dodge: true (v1.1: ha a felirat a C.axes y-/y2-címébe vagy a log-
+                                jelbe ütközne, vízszintesen mellé tér ki, vékony vezetővonallal)}. A C.axes a felső
+                                címek dobozát C.titles-be teszi (v1.1).
    C.bubbles(pts, o) → hits     buborékok (méret = terület): pts = [{x, y, v, c (#rrggbb), id, hl?, a?, label?: {s, k}}],
                                 o = {rmax, vmax, rmin, alpha}; a nagyobbat rajzolja előbb; vissza: [{id, px, py, r}]
    C.trail(pts, o)              buborék csóvája: pts = [{x, y}] (régitől újig), o = {c, w}
@@ -1458,6 +1519,10 @@ const FoldFlow = (() => {
           FoldChart.interp(xs, ys, x) – lineáris interpoláció (null-t átugorja) · FoldChart.cross(xs, ys, lev) – az
           első x, ahol ys eléri a lev szintet (lineárisan), vagy null
           FoldChart.wrap(L, s, maxW, font) – sortörés · FoldChart.COL – a paletta
+   Átlátszóság (dokumentálva v1.1): minden rajzoló o.a-ja SZORZÓ – a bejövő ctx.globalAlpha × o.a (a lecke al(A)-ja
+          és az o.a együtt hat; a pyramid is). A bubbles a pontonkénti p.a-t ugyanígy szorozza.
+   v1.1 (karbantartás 2026-12-09): bars – negatív felirat az oszlop alá, ha elfér (javítás), colOf; rangeBar; stack neg;
+          cursor ly / dodge; C.titles. A régi hívások képe változatlan, kivéve a negatív oszlopok feliratát.
    ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
 const FoldChart = (() => {
   const F = Lesson.FONTS, U = Lesson.U;
@@ -1590,13 +1655,14 @@ const FoldChart = (() => {
         });
         if (SY2) { let lt = 1e9; SY2.ticks.forEach((t) => { const py = SY2(t); if (py > lt - 26) return; lt = py; c.beginPath(); c.moveTo(x + w, py); c.lineTo(x + w + 7, py); c.stroke(); L.tx(SY2.fmt(t), x + w + 13, py, Object.assign({}, TICK, { a: 'left', b: 'middle' })); }); }
       }
-      if (q.yTitle) L.tx(q.yTitle.s, x, y - 18, Object.assign({}, TITLE, { k: q.yTitle.k }));
-      if (q.y2Title) L.tx(q.y2Title.s, x + w, y - 18, Object.assign({}, TITLE, { a: 'right', k: q.y2Title.k }));
+      C.titles = [];                     /* v1.1: a felső címek dobozai (C.cursor dodge-hoz) */
+      if (q.yTitle) C.titles.push(L.tx(q.yTitle.s, x, y - 18, Object.assign({}, TITLE, { k: q.yTitle.k })));
+      if (q.y2Title) C.titles.push(L.tx(q.y2Title.s, x + w, y - 18, Object.assign({}, TITLE, { a: 'right', k: q.y2Title.k })));
       if (q.xTitle) L.tx(q.xTitle.s, x + w, y + h + 66, Object.assign({}, TITLE, { a: 'right', k: q.xTitle.k }));
       if (q.logLabel) {          /* a log tengely címe mellé: y (vagy mindkettő) → az y-cím után; csak x → az x-cím elé */
         const t = q.logLabel, PO = { f: F.B, s: 22, w: 600, i: true, c: MUT, bg: U.rgba(CARD, .9), bd: U.rgba(MUT, .6), pad: 7, r: 6, k: t.k };
         if (SX.log && !SY.log) { const tw = q.xTitle ? L.measure(q.xTitle.s, TITLE).w + 16 : 0; L.pill(t.s, x + w - tw, y + h + 59, Object.assign(PO, { a: 'right' })); }
-        else { const tw = q.yTitle ? L.measure(q.yTitle.s, TITLE).w + 16 : 0; L.pill(t.s, x + tw, y - 25, PO); }
+        else { const tw = q.yTitle ? L.measure(q.yTitle.s, TITLE).w + 16 : 0; const pb = L.pill(t.s, x + tw, y - 25, PO); if (pb) C.titles.push(pb); }
       }
       c.restore();
     };
@@ -1677,6 +1743,19 @@ const FoldChart = (() => {
     };
     C.stack = (xs, layers, q = {}) => {
       let acc = xs.map(() => (q.base != null ? q.base : base(SY)));
+      if (q.neg) {                       /* v1.1: előjeles halmozás – a pozitív rész fölfelé, a negatív a bázis alá */
+        let pos = acc.slice(), neg = acc.slice();
+        c.save(); if (q.a != null) c.globalAlpha *= q.a;
+        const out = [];
+        for (const ly of layers) {
+          const lo = [], hi = [];
+          xs.forEach((_, i) => { const v = ly.v[i] == null ? 0 : ly.v[i]; if (v >= 0) { lo.push(pos[i]); hi.push(pos[i] + v); pos[i] += v; } else { hi.push(neg[i]); lo.push(neg[i] + v); neg[i] += v; } });
+          C.clip(() => fillBetween(xs, lo, hi, SY, q.upTo, ly.fill || 'rgba(28,36,64,.15)'));
+          out.push({ lo, hi, edge: xs.map((_, i) => ((ly.v[i] || 0) >= 0 ? hi[i] : lo[i])) });
+        }
+        layers.forEach((ly, i) => { if (ly.c) C.line(xs, out[i].edge, { c: ly.c, w: ly.w || 2.5, split: q.split, upTo: q.upTo }); });
+        c.restore(); return out.map((o2) => o2.edge);
+      }
       c.save(); if (q.a != null) c.globalAlpha *= q.a;
       const tops = [];
       for (const ly of layers) { const top = acc.map((v, i) => v + (ly.v[i] == null ? 0 : ly.v[i])); C.clip(() => fillBetween(xs, acc, top, SY, q.upTo, ly.fill || 'rgba(28,36,64,.15)')); tops.push(top); acc = top; }
@@ -1692,13 +1771,27 @@ const FoldChart = (() => {
         for (let j = 0; j < layers.length; j++) {
           const v = layers[j][i]; if (v == null) continue;
           const y0 = S(acc), y1 = S(acc + v); acc += v;
-          const col = (q.cols && q.cols[j]) || q.c || TEAL;
+          const col = (q.colOf && q.colOf(i, j, v)) || (q.cols && q.cols[j]) || q.c || TEAL;
           c.beginPath(); c.rect(px - bw / 2, Math.min(y0, y1), bw, Math.abs(y1 - y0));
           c.fillStyle = pr ? U.rgba(col, .22) : U.rgba(col, .78); c.fill();
           c.strokeStyle = q.stroke || col; c.lineWidth = 2; if (pr) c.setLineDash([8, 6]); c.stroke(); c.setLineDash([]);
         }
-        const top = S(acc); out.push({ px, top });
-        if (q.labels && q.labels[i]) L.tx(q.labels[i].s, px, top - 10, Object.assign({ f: F.M, s: 22, w: 700, c: INK, a: 'center' }, q.lf || {}, { k: q.labels[i].k }));
+        const top = S(acc), ls = (q.lf && q.lf.s) || 22, down = acc < base(S) && !S.log && top + 10 + ls * 1.2 <= y + h; out.push({ px, top });
+        /* v1.1: a bázis alá nyúló (negatív) oszlop felirata az oszlop ALÁ kerül – ha a rajzterület aljáig elfér */
+        if (q.labels && q.labels[i]) L.tx(q.labels[i].s, px, down ? top + 10 : top - 10, Object.assign({ f: F.M, s: 22, w: 700, c: INK, a: 'center' }, down ? { b: 'top' } : {}, q.lf || {}, { k: q.labels[i].k }));
+      }
+      c.restore(); return out;
+    };
+    C.rangeBar = (xs, lo, hi, q = {}) => {   /* v1.1: tartományoszlop (lo … hi), pl. napi min–max, bizonytalansági sáv */
+      const S = YY(q), bw = q.bw || 24, out = [];
+      c.save(); if (q.a != null) c.globalAlpha *= q.a;
+      for (let i = 0; i < xs.length; i++) {
+        const a = lo[i], b = hi[i]; if (a == null || b == null || isNaN(a) || isNaN(b)) { out.push(null); continue; }
+        const px = SX(xs[i]), y0 = S(Math.min(a, b)), y1 = S(Math.max(a, b)), col = (q.colOf && q.colOf(i)) || (q.cols && q.cols[i]) || q.c || TEAL;
+        c.beginPath(); c.rect(px - bw / 2, y1, bw, Math.max(1, y0 - y1)); c.fillStyle = U.rgba(col, q.fa == null ? .45 : q.fa); c.fill();
+        c.strokeStyle = q.stroke || col; c.lineWidth = 2; c.stroke();
+        if (q.mid && q.mid[i] != null) { const ym = S(q.mid[i]); c.strokeStyle = q.midC || INK; c.lineWidth = 3; c.beginPath(); c.moveTo(px - bw / 2 - 4, ym); c.lineTo(px + bw / 2 + 4, ym); c.stroke(); }
+        out.push({ px, top: y1, bot: y0 });
       }
       c.restore(); return out;
     };
@@ -1713,7 +1806,21 @@ const FoldChart = (() => {
       const px = SX(xv);
       c.save(); if (q.a != null) c.globalAlpha *= q.a;
       c.strokeStyle = q.c || INK; c.lineWidth = q.w || 2; c.beginPath(); c.moveTo(px, y); c.lineTo(px, y + h); c.stroke();
-      let b = null; if (q.label) b = L.pill(q.label.s, px, y - 22, { f: F.M, s: 22, w: 700, a: 'center', c: CARD, bg: q.c || INK, pad: 8, r: 6, k: q.label.k });
+      let b = null;
+      if (q.label) {
+        const PF = { f: F.M, s: 22, w: 700, a: 'center', c: CARD, bg: q.c || INK, pad: 8, r: 6, k: q.label.k };
+        let lx = px, ly = q.ly != null ? q.ly : y - 22;
+        if (q.dodge && C.titles && C.titles.length) {    /* v1.1: a tengelycímek mellé tér ki (vízszintesen, a rajzterületen belül) */
+          const pw = L.measure(q.label.s, PF).w + 16, ph = 22 * 1.3 + 16;
+          for (const t of C.titles) {
+            if (!t || ly + ph / 2 < t.y - 2 || ly - ph / 2 > t.y + t.h + 2 || lx + pw / 2 < t.x - 6 || lx - pw / 2 > t.x + t.w + 6) continue;
+            const right = t.x + t.w + 10 + pw / 2, left = t.x - 10 - pw / 2;
+            lx = right + pw / 2 <= x + w + 40 && (Math.abs(right - px) <= Math.abs(left - px) || left - pw / 2 < x - 40) ? right : left;
+          }
+          if (lx !== px) { c.strokeStyle = q.c || INK; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px, y); c.lineTo(lx, ly + ph / 2 - 6); c.stroke(); }
+        }
+        b = L.pill(q.label.s, lx, ly, PF);
+      }
       c.restore(); return b;
     };
     C.nearest = (px, xs) => { let bi = 0, bd = 1e9; xs.forEach((v, i) => { const d = Math.abs(SX(v) - px); if (d < bd) { bd = d; bi = i; } }); return bi; };

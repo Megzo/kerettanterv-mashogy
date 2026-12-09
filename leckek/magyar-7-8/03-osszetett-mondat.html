@@ -393,7 +393,7 @@ const MagText = (() => {
 })();
 /* ── MODUL VÉGE ── */
 
-/* ── MODUL: Ágrajz (MagAgrajz) · forrás: magyar-7-8/01-mondatresz-agrajz, 2026-12-08 ── */
+/* ── MODUL: Ágrajz (MagAgrajz) · forrás: magyar-7-8/01-mondatresz-agrajz, 2026-12-08 · v1.1 · karbantartás 2026-12-09 ── */
 /* Mondatelemzés a vásznon: iskolai ágrajz, egysoros mondat szerep-aláhúzással, szórend-animáció, húzós helyek,
    tagmondat-mód. Csak a Lesson motorra épül (L.ctx, L.tx, L.pill, L.measure, L.lab, Lesson.U, Lesson.FONTS); a terv
    sorrendje szerint a MagText blokk után áll, de nem használja. A lecke kódjára nem hivatkozik.
@@ -462,7 +462,18 @@ const MagText = (() => {
            a szülője alatt, nyíllal a szülő utalószavára (ha a szövegben megvan, különben a doboz aljára), mellette a rel.
            Az utalószót a MELLÉKMONDAT elemében add meg (a szó a szülő szövegében van: {id: 'm', parent: 'f', utalószó: 'azt'}).
            comma: true → vessző a tagmondat elé (a vesszőről a .md dönt; az írásjel maga kódban van, qa: false). Ha nem fér el, kicsinyít.
+           A vessző helye (v1.1): mellérendelésnél kötőszó-pill (kötőszó) vagy sortörés mellett az ELŐZŐ tagmondat doboza
+           után, a vonal és a pill előtt („A, – és – B”; v1.0: a pill után, B elé); kötőszó nélkül B elé (mint v1.0);
+           alárendelt tagmondatnál (van szülője) a doboz BELSEJÉBEN, a szöveg előtt („, hogy …”; a doboz ennyivel
+           szélesebb; v1.0: a doboz bal szélén kívül, a semmiben).
+           o.wrap: true (v1.1) → a szülő nélküli lánc sorokba tör, ha nem fér el box.w-ben (kicsinyítés helyett; csak
+           akkor kicsinyít, ha egy sor így sem fér el és a betű ≥ 24 px marad). A sorok balra igazítva, a sorköz o.rowGap
+           (alap 56 · sc); a sorvégi kapcsolat töröttvonal: az előző tagmondat (és alárendeltjei) jobb széle → le a sorközbe →
+           balra a sor elejéig → be a következő tagmondat elé; a kötőszó és a rel ezen a bevezető szakaszon áll.
+           lay.rows: a sorok száma.
      G.drawClauses(lay, {u, hi, commas: 0..1, a})
+   v1.1 (karbantartás 2026-12-09): clauses – vessző kötőszó-pill és alárendelés mellett (javítás; a meglévő lecke ezt
+       nem használja, a képe változatlan), o.wrap (sortörő lánc). A régi hívások képe változatlan.
 */
 const MagAgrajz = (() => {
   'use strict';
@@ -851,23 +862,46 @@ const MagAgrajz = (() => {
         const fs = (o.s || 30) * sc, f = { f: F.D, s: fs, w: 500 }, pad = 16 * sc, lh = fs * 1.3, maxW = (o.maxW || 560) * sc;
         const gapH = 70 * sc, rowH = 100 * sc;
         const sz = {};
-        list.forEach((q) => { const ln = wrap(q.S.s, maxW, f), w = Math.max(...ln.map((t) => L.measure(t, f).w)) + pad * 2; sz[q.id] = { ln, w, h: ln.length * lh + pad * 2 }; });
+        const cmW = fs * .6 + 4;                        // v1.1: az alárendelt tagmondat vesszője a dobozban, a szöveg előtt
+        const inComma = (q) => q.comma && q.parent != null && list.some((p) => p.id === q.parent);
+        list.forEach((q) => { const ox = inComma(q) ? cmW : 0, ln = wrap(q.S.s, maxW - ox, f), w = Math.max(...ln.map((t) => L.measure(t, f).w)) + pad * 2 + ox; sz[q.id] = { ln, w, h: ln.length * lh + pad * 2, ox }; });
         const gapOf = (q) => Math.max(90 * sc, q.KOT ? L.measure(q.KOT.s, Object.assign({}, f, { i: true })).w + 50 * sc : 0, q.REL ? L.measure(q.REL.s, { f: F.B, s: 22, w: 600 }).w + 24 : 0);
         const subW = (q, d = 0) => { const ks = d > 10 ? [] : kidsOf(q.id); return Math.max(sz[q.id].w, ks.reduce((s, k, j) => s + subW(k, d + 1) + (j ? gapH : 0), 0)); };
         const total = tops.reduce((s, q, j) => s + subW(q) + (j ? gapOf(q) : 0), 0);
-        if (total > box.w && pass < 4) { sc *= Math.max(.6, box.w / total * .98); continue; }
+        /* v1.1: o.wrap – a lánc sorokba tör (nem kicsinyít), ha a betű a 24 px-es alsó határ alá menne */
+        const subH = (q, d = 0) => { const ks = d > 10 ? [] : kidsOf(q.id); return sz[q.id].h + (ks.length ? rowH + Math.max(...ks.map((k) => subH(k, d + 1))) : 0); };
+        let rows = null;
+        if (o.wrap && total > box.w) {
+          rows = [[]]; let rw = 0;
+          tops.forEach((q, j) => { const lead = j ? gapOf(q) : 0, need = lead + subW(q); if (rows[rows.length - 1].length && rw + need > box.w) { rows.push([]); rw = 0; } rows[rows.length - 1].push(q); rw += need; });
+          const widest = Math.max(...rows.map((r) => r.reduce((s2, q, j) => s2 + subW(q) + (j || rows.indexOf(r) ? gapOf(q) : 0), 0)));
+          if (widest > box.w && pass < 4 && fs * Math.max(.6, box.w / widest * .98) >= 24) { sc *= Math.max(.6, box.w / widest * .98); continue; }
+        } else if (total > box.w && pass < 4) { sc *= Math.max(.6, box.w / total * .98); continue; }
         const cl = {}, links = [];
         const place = (q, left, y, d = 0) => {
           const sw = subW(q), z = sz[q.id], x = left + (sw - z.w) / 2;
-          cl[q.id] = { id: q.id, x, y, w: z.w, h: z.h, ln: z.ln, fs, pad, lh, q, sc };
+          cl[q.id] = { id: q.id, x, y, w: z.w, h: z.h, ln: z.ln, fs, pad, lh, q, sc, ox: z.ox, sl: left, sr: left + sw };
           const ks = d > 10 ? [] : kidsOf(q.id), kw = ks.reduce((s, k, j) => s + subW(k) + (j ? gapH : 0), 0);
           let l = left + (sw - kw) / 2;
           ks.forEach((k) => { place(k, l, y + z.h + rowH, d + 1); links.push({ type: 'alá', from: k.id, to: q.id }); l += subW(k) + gapH; });
         };
         let left = box.x + (box.w - total) / 2, prev = null;
-        tops.forEach((q, j) => { if (j) left += gapOf(q); place(q, left, box.y); if (prev) links.push({ type: 'mell', from: prev.id, to: q.id }); prev = q; left += subW(q); });
+        if (rows) {
+          const rowGap = o.rowGap == null ? 56 * sc : o.rowGap;
+          let y = box.y;
+          rows.forEach((r, ri) => {
+            let lx = box.x; const rh = Math.max(...r.map((q) => subH(q)));
+            r.forEach((q, j) => {
+              if (j || ri) lx += gapOf(q);
+              place(q, lx, y);
+              if (prev) links.push(Object.assign({ type: 'mell', from: prev.id, to: q.id }, j ? {} : { wrap: true, gy: y - rowGap / 2, lx: box.x }));
+              prev = q; lx += subW(q);
+            });
+            y += rh + rowGap;
+          });
+        } else tops.forEach((q, j) => { if (j) left += gapOf(q); place(q, left, box.y); if (prev) links.push({ type: 'mell', from: prev.id, to: q.id }); prev = q; left += subW(q); });
         let maxY = box.y; Object.values(cl).forEach((b) => { maxY = Math.max(maxY, b.y + b.h); });
-        lay = { kind: 'clauses', cl, links, box: { x: box.x, y: box.y, w: box.w, h: maxY - box.y }, f, k: o.k || null };
+        lay = { kind: 'clauses', cl, links, box: { x: box.x, y: box.y, w: box.w, h: maxY - box.y }, f, k: o.k || null, rows: rows ? rows.length : 1 };
         break;
       }
       /* utalószó helye a szülő szövegében */
@@ -881,7 +915,7 @@ const MagAgrajz = (() => {
           ws.forEach((w, wi) => {
             const pre = acc; acc += (wi ? ' ' : '') + w;
             if (lk.ux == null && toks(w)[0] === u) {
-              const x0 = P.x + P.pad + L.measure(pre + (wi ? ' ' : ''), lay.f).w, ww = L.measure(w.replace(/[,.;:!?]+$/, ''), lay.f).w;
+              const x0 = P.x + P.pad + (P.ox || 0) + L.measure(pre + (wi ? ' ' : ''), lay.f).w, ww = L.measure(w.replace(/[,.;:!?]+$/, ''), lay.f).w;
               lk.ux = x0 + ww / 2; lk.uy = P.y + P.pad + P.lh * li + P.fs * 1.12; lk.u0 = x0; lk.u1 = x0 + ww; lk.tx = lk.ux;   // a nyíl a doboz aljáig, a szó alá
             }
           });
@@ -902,9 +936,14 @@ const MagAgrajz = (() => {
         const A = lay.cl[lk.from], B = lay.cl[lk.to], a = Math.min(rev(A), rev(B)); if (a <= .004) continue;
         set(a * .85); c.strokeStyle = INK; c.lineWidth = 2.6; c.setLineDash([]);
         if (lk.type === 'mell') {
-          const y = Math.min(A.y + A.h / 2, B.y + B.h / 2), x0 = A.x + A.w + 6, x1 = B.x - 6 - (B.q.comma && cm > .004 ? B.fs * .6 + 10 : 0);   // a vessző elé
-          c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke();
-          const q = B.q;
+          const q = B.q, cmW = B.fs * .6 + 10, after = q.comma && cm > .004 && (q.KOT || lk.wrap);   // v1.1: kötőszó-pill vagy sortörés mellett a vessző az ELŐZŐ tagmondat után áll
+          let y = Math.min(A.y + A.h / 2, B.y + B.h / 2), x0 = A.x + A.w + 6 + (after ? cmW : 0), x1 = B.x - 6 - (q.comma && cm > .004 && !after ? cmW : 0);   // a vessző elé
+          if (lk.wrap) {                              // sortörés: A jobb széle → le a sorköz közepéig → balra a sor elejéig → B elé
+            const ya = A.y + A.h / 2, xr = Math.max(x0 + 12, A.sr + 14);
+            y = B.y + B.h / 2; x0 = lk.lx + 4;
+            c.beginPath(); c.moveTo(A.x + A.w + 6 + (after ? cmW : 0), ya); c.lineTo(xr, ya); c.lineTo(xr, lk.gy); c.lineTo(lk.lx, lk.gy); c.lineTo(lk.lx, y); c.lineTo(x1, y); c.stroke();
+          } else { c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); }
+          if (after) { set(a * cm); L.tx(',', A.x + A.w + 4, A.y + A.h / 2 + A.fs * .3, { f: F.D, s: A.fs * 1.4, w: 800, a: 'left', c: RED, qa: false }); set(a * .85); }
           if (q.KOT) { set(a); L.pill(q.KOT.s, (x0 + x1) / 2, y, { f: F.D, s: B.fs * .85, w: 600, i: true, a: 'center', b: 'middle', c: INK, bg: PAPER, pad: 6, r: 6, k: q.KOT.k || undefined }); }
           if (q.REL) { set(a); L.tx(q.REL.s, (x0 + x1) / 2, y - B.fs * .8 - 6, { f: F.B, s: 22, w: 600, a: 'center', b: 'bottom', c: MUT, k: q.REL.k || undefined }); }
         } else {
@@ -920,8 +959,10 @@ const MagAgrajz = (() => {
         const hc = hiC(b); set(a);
         c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 12); c.fillStyle = CARD; c.fill();
         c.lineWidth = hc ? 3.2 : 2; c.strokeStyle = hc || 'rgba(28,36,64,.35)'; c.setLineDash(b.q.kind === 'mellék' ? [9, 6] : []); c.stroke(); c.setLineDash([]);
-        b.ln.forEach((t, li) => { L.tx(t, b.x + b.pad, b.y + b.pad + b.lh * li + b.fs * .98, { f: F.D, s: b.fs, w: 500, c: INK, k: b.q.S.k || lay.k || undefined }); });
-        if (b.q.comma && cm > .004) { set(a * cm); L.tx(',', b.x - 8, b.y + b.h / 2 + b.fs * .3, { f: F.D, s: b.fs * 1.4, w: 800, a: 'right', c: RED, qa: false }); }
+        b.ln.forEach((t, li) => { L.tx(t, b.x + b.pad + (b.ox || 0), b.y + b.pad + b.lh * li + b.fs * .98, { f: F.D, s: b.fs, w: 500, c: INK, k: b.q.S.k || lay.k || undefined }); });
+        const mellLk = lay.links.find((lk) => lk.type === 'mell' && lk.to === b.id);
+        if (b.q.comma && cm > .004 && b.ox) { set(a * cm); L.tx(',', b.x + b.pad, b.y + b.pad + b.fs * .98, { f: F.D, s: b.fs * 1.4, w: 800, a: 'left', c: RED, qa: false }); }
+        else if (b.q.comma && cm > .004 && !(mellLk && (b.q.KOT || mellLk.wrap))) { set(a * cm); L.tx(',', b.x - 8, b.y + b.h / 2 + b.fs * .3, { f: F.D, s: b.fs * 1.4, w: 800, a: 'right', c: RED, qa: false }); }
       }
       for (const lk of lay.links) {                                   // az utalószó aláhúzása a dobozok fölött
         if (lk.u0 == null) continue;

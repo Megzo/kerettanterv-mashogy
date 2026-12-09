@@ -459,6 +459,8 @@ határok” réteg.
   forrássorban; más csak jóváhagyással. Kép, atlaszlap, műholdfelvétel nem kerül be.
 - **QA:** modellnél mindkét szélső beállítás (`--states`) és kézi ellenőrző számolás; gömbnél a
   hátoldal is; időcsúszkánál az első és az utolsó adatév; `--data` kiírja az adatok évét és jelölőit.
+- **Karbantartás 2 (2026-12-09):** a FoldChart, FoldSection, FoldClimate (és a 7–8-as FoldRelief, FoldBudget)
+  v1.1 – md5 és új opciók: 26. fejezet, „Karbantartás 2”.
 
 ## 16. Közös modulok és párhuzamos gyártás
 
@@ -685,6 +687,7 @@ build-jelölések a terv 5. fejezetéhez képest egyszerűbbek: **ez a fejezet �
   (`/* ── MODUL: Verstan (MagVers) · forrás: magyar-5-6/10-janos-vitez-vers, <dátum> ── */ … /* ── MODUL VÉGE ── */`),
   `Mag…` névtérrel és API-leírással (16. fejezet). A történelemmodulokat (TortMap, TortGlobe,
   TortTimeline, TortSource, TortCards, TortScene) bájtra azonosan vedd át a legfrissebb leckéből.
+  **Karbantartás 2 (2026-12-09):** a MagStory v1.1 (md5 és új opciók: 27. fejezet, „Karbantartás 2”).
 - **Minden `.md`** végén `<!-- Vitatott / bizonytalan pontok: … -->` blokk a tanári review-hoz: a
   szövegforrás(ok) és eltéréseik, a választott tankönyvi rendszer, az értelmezésként jelölt
   állítások, a kitalált szavak listája (ha van).
@@ -1164,6 +1167,10 @@ build-helyzet (6.).
     true})` – új kódban ezt használd (a sima `rng` közeli seedekre korrelált, de a régi leckék képe miatt változatlan);
   - TortMap: a `labels` helye csak a bemenettől függ (eddig az előző képkocka helyére emlékezett, így ugrásnál és
     visszalépésnél más lehetett a kép); a régi viselkedés `sticky: true`-val kérhető.
+- **Karbantartás 2 (2026-12-09):** **BioPlot v1.2** `0f70af8d` minden leckében (53): `pl.legend(…, {a, abs:
+  true})` – az `a` alapból szorzó (mint minden BioPlot-rajzolónál); `abs: true` mellett abszolút alfa (az
+  `al(1); legend(…, {a: a * GA})` kerülőút helyett). Más változás nincs; a 28. fejezet `8cfac999`-e helyett ezt vedd
+  át.
 - **Új modul** csak a kijelölt gazdában, a terv 4.2 API-jával: **BioProt** (`01-enzim`), **BioCell**
   (`02-elet-eredete`), **BioDNS** (`03-dns-feherje`). A felhasználó lecke csak a gazda **commitja után** veheti
   át (terv 4.4). Negyedik új modult és bővítést ne vezess be; javaslatot a jelentésbe írj.
@@ -1263,6 +1270,33 @@ fejezetének 7. („Határok, nevek”) és 8. („Érzékeny témák”) pontja
   A felhasználó lecke csak a gazda **commitja után** veheti át (terv 4.5). Harmadik új modult és bővítést ne
   vezess be; javaslatot a jelentésbe írj. A `FOLD_DOMBORZAT`-ot új leckében csak a `FoldRelief`-en át olvasd (a
   tt 5–6 és a magyar 5–6 saját kódját ne másold).
+- **Karbantartás 2 – földrajzi modulok (2026-12-09):** minden használó lecke (földrajz, történelem, természettudomány,
+  biológia, kémia) ugyanazt a változatot másolja, bármelyik leckéből átvehető – új lecke ezeket veszi át (a fenti
+  „Modulok – átvétel” sor régi md5-jei helyett): **FoldChart v1.1** `fcd45146` (47 lecke), **FoldSection v1.1**
+  `384e577c` (21), **FoldClimate v1.1** `0034aeb8` (8), **FoldRelief v1.1** `34e04605` (4),
+  **FoldBudget v1.1** `78d67527` (8). Részletek: `pilot/karbantartas-2/E.md`.
+  - FoldBudget: a `store.overflow: 'id'` a felső korlát fölötti többletet a megnevezett készletbe vezeti (`túlfolyás:<id>`
+    áram, láncolható – saját túlfolyás-kód nem kell); `at(R, t, {left: true})` – egész lépéshatáron (és t1-ben) az
+    előző lépés árama (a `Math.min(m, 11.999)`-féle trükk helyett); `check(R, {rel})` a készlet nagyságához mért
+    tűréssel (nagy készletnél sem téves riasztás); `fmt` a `NaN`/∞ értéket „–”-ként írja, és egyszer `console.error`-t
+    ad (a QA elkapja); `tank` `lid: 'fül'` (pénztárca), `tickUnit: ''`, a vödör `side`-os jelölőfelirata a
+    perem mellett, nem a fogantyú alatt; `arrow` / `chain` `eps` (ennél kisebb áram = nincs nyíl); `chain({clock:
+    L.st, left})` – a részecskék a futás vége után is mozognak; a `balance` a „+#”/„−#” pillt csak akkor írja ki, ha
+    a kerekített különbség nem 0 (nincs „−0”).
+  - FoldSection: `S.water(szint, {P, bed, from, to, tilt, pivot, wave, t, pat, fill, a, line, w})` – vízfelszín a
+    meder fölött (csak ahol víz van); `S.axisZ({measure: true})` → `{x, y, w, h, margin}` rajz nélkül (a rect bal
+    oldalán ennyi hely kell; a rajzoló hívás is ezt adja vissza); `FoldSection.vexStamp(L, x, y, T, {vex})`
+    szelvény nélkül. Zsilip-/vízszint-segéd nincs (a lecke rajzolja).
+  - FoldRelief: a `drawContours` `every` a **magassághoz** igazítja a vastag szintvonalat (z / lépés osztható
+    `every`-vel; `step` megadható), nem a szintlista sorszámához – 0-tól induló, egyenletes szintsornál ugyanaz.
+  - FoldChart: `bars({colOf(i, j, v)})` – kategóriánkénti szín (pozitív/negatív szétválogatás nem kell); negatív
+    oszlop értékfelirata az oszlop alá kerül, ha a rajzterület aljáig elfér (javítás; különben a régi helyén – vedd
+    lejjebb az `ys.min`-t); `stack({neg: true})` – előjeles halmozás (a negatív sávok
+    lefelé); `C.rangeBar(xs, lo, hi, {bw, c, cols, colOf, fa, stroke, mid, midC, y2, a})` – tartományoszlop;
+    `cursor({dodge: true, ly})` – a felirat kitér az y-tengely címe elől. Az `a` minden rajzolónál szorzó (a bejövő
+    `globalAlpha`-val).
+  - FoldClimate: `draw(D, {hi: hónap | [hónapok], dim})` – kiemelt hónap (a többi halványabb, a kiemelt oszlop
+    kerettel, nagyobb pont, vastag hónapbetű).
 - **Adat:** a 15. fejezet négyféle adata és forrássora. A briefben *(ellenőrizendő)* jelölt szám csak forrással
   kerülhet a vászonra, különben tartomány, „kb.” vagy kihagyás. *(részben)* jelzésnél a brief által megadott alak.
   Ahol a briefben két forrás eltér (Balaton-méretek, MAVIR ↔ Ember, Ruhr-bányászlétszám, Csád-tó, Hu-vonal 1935),
@@ -1396,6 +1430,17 @@ olvasmány:** `pilot/magyar-7-8/terv.md` – a saját briefed (3. fejezet), az �
   A felhasználó lecke (02, 03, illetve 06) csak a gazda **commitja után** veheti át (terv 4.4). Harmadik új
   modult és bővítést ne vezess be. A 10-es versláb-illesztés a lecke saját kódja (terv 4.3). Javaslatot a
   jelentésbe írj.
+- **Karbantartás 2 – magyar modulok (2026-12-09):** **MagAgrajz v1.1** `bc5b45a6` (01, 02, 03) és **MagStory
+  v1.1** `a6751a50` (10 lecke: magyar 5–6 és 7–8) – minden másolat azonos, bármelyik leckéből átvehető (a fenti
+  `28c524df` helyett). Részletek: `pilot/karbantartas-2/E.md`.
+  - MagAgrajz `clauses`: `wrap: true` (+ `rowGap`) – a hosszú lánc sorokba tör (kicsinyítés helyett), a sorvégi
+    kapcsolat töröttvonal; a vessző kötőszó-pill mellett az előző tagmondat után áll („A, – és – B”), alárendelt
+    tagmondatnál a doboz belsejében, a szöveg előtt (javítás; a `03` saját `layKM`-je marad).
+  - MagStory: `lanes({spans: {id: [fi, ti]}, nameAt: 'start', k})` – részleges szál, név a szál elejének
+    magasságában; `net({vis, color, sideColor: 'current', bend})`, `sides[].startAngle`, `chars[].c` – csúcs
+    elrejtése, saját / aktuális oldalszín, az él ívének iránya (szolgál ↔ szerelem ugyanazon pár között); `arc({top})`
+    – a tű a görbe alá fordul, ha fölül kilógna; `strip` – „\n” és `wrap: true` (kétsoros név), `k`; az
+    egységfeliratok review-kulcsa a `units[].name` kulcsa (`lanes` / `timing` `k`).
 - **Nyelvtani rendszer** (01–03, 05): a 18. fejezet szabálya. A mondatrész-jelölés (aláhúzások, rövidítések) a
   terv 01-es briefjének rendszere; a panel egyszer kimondja: „Más tankönyv másképp is jelölheti.” Helyesírási
   szabály az AkH. 12. pontszámával (`<!-- AkH. 12. … § -->`); a pontszámot gyártás előtt ellenőrizd.
