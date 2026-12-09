@@ -41,7 +41,7 @@ A **felezési idő** (`T`) alatt a magok fele elbomlik. ==Hány mag marad {felez
 > megjegyzés: Előbb szavaztasd meg az osztályt, csak utána kattints!
 
 ### Feliratok
-- kérdés: 400 magból hány marad 3 T múlva?
+- kérdés: # magból hány marad # T múlva?
 - tipp 0: 0
 - tipp 50: kb. 50
 - tipp 100: kb. 100

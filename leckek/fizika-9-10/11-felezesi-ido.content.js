@@ -74,7 +74,7 @@ window.LESSON_CONTENT = {
   "tengely t felezés": "t (felezési idő)",
   "proton": "proton",
   "neutron": "neutron",
-  "kérdés": "400 magból hány marad 3 T múlva?",
+  "kérdés": "# magból hány marad # T múlva?",
   "tipp 0": "0",
   "tipp 50": "kb. 50",
   "tipp 100": "kb. 100",

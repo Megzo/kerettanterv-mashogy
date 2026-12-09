@@ -119,7 +119,7 @@ Egy udvaron tyúkok és nyulak vannak: összesen 35 fej és 94 láb. Hány tyúk
 - próbálgatás: Próbálgatás:
 - fej: fej
 - láb: láb
-- pont annyi: pont 94 láb!
+- pont annyi: pont # láb!
 - hiányzik láb: még # láb hiányzik
 - sok láb: # lábbal több
 - nyúl ad: Ha egy tyúk helyére nyúl kerül, a fejek száma marad, a lábaké 2-vel nő.

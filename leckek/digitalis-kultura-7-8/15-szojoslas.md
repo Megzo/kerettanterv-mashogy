@@ -113,7 +113,7 @@ A gép egy mondata: folyékony, magabiztos – de ==ilyen mondat nincs a szöveg
 - tévhit mondat: Holnap elmarad a dolgozat.
 - gép mondata felirat: A gép mondata:
 - keres gomb: Keresd a szövegben!
-- darab felirat: ez a pár a #. mondatból
+- darab felirat: a szám = a mondat sorszáma
 - nincs találat felirat: Ilyen mondat nincs a szövegben.
 - szöveg szerint felirat: A szöveg szerint:
 
