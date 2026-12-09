@@ -28,3 +28,63 @@ A sorozat 2026-12-08-án indult, Team-előfizetéssel, a felhasználó egyéb mu
 | 14 | ajanlo | 8 | 231 314 | ~25 perc | ✓ nincs hiba (`L.checks` 8/8, 26 állapot) | **kötelező lektor (online biztonság)**; tipp (két focis videó után mit ajánl harmadiknak? – hasonló nézők), profil (kattintható nyomok: átugrás 0, megállás 1, végignézés 2, kedvelés 3 pont – modell), együttes szűrés kattintható „te” sorral (MatChart; 3. videó 5 pont), tipp: a buborék (7 nap × 10 javaslat; felfedezés nélkül 6 → 2 téma), felfedezés-csúszka (20 %-kal 4 téma marad), automatikus lejátszás (17 videó + 4 hirdetés, „nincs természetes megállóhely”, tévhit: „figyelmeddel fizetsz”), beállítások (négy kapcsoló, „Szólj egy felnőttnek, akiben megbízol”), adatközpontok áramfogyasztása (IEA: 2024 kb. 415 TWh, 1,5 %, „frissítendő”), összefoglaló kör + a te két kapcsolód; ellenőrizve 2026-12-08: IEA Energy and AI (2025), IEA Key questions (2026: 2025-ben ~485 TWh – tanári jegyzet), WHO/Europe 2024-09-25 (problémás közösségimédia-használat – a függőség megfogalmazása; a 7 → 11 % csak a tanári jegyzetben), EP 20231208IPR15767; terv-javítás: a buborékmodell kidolgozva és dokumentálva (arányos kiosztás, első 3 megnézve, +2 pont, rögzített „kockadobás”), a függőség-megfogalmazás a WHO szerint, nem diagnosztizál, az adatközpont-szám minden szolgáltatásra vonatkozik, „Előzmények szüneteltetése” → „törlése”; hiányok: `DigUI.para` `o.a` = igazítás (nem alfa), `DigUI.phone` alapszélessége kis magasságnál keskeny, TtTipp: 3 tippgomb + 1 panelgomb túlcsordul (gomb a vászonra), a QA az átmenet közepét nem fotózza; lektor: a modellek egyszerűsítése, „hirdetésből él”, IEA-szám frissítése, a 7. lépés függőség-mondata és a négy beállítási tanács (megtalálhatók-e a programokban), hangnem |
 | 15 | szojoslas | 8 | 123 732 | ~21 perc | ✓ nincs hiba | tipp (honnan tudja, hogy „dolgozat” jön? – megszámolta), szópárok megszámolása (17 saját mondat, 78 szópár, zsetonsorok), a legnagyobb szám nyer (kattintható telefon, valószínűség-sávok: „holnap” után lesz 2/3), írás gépi módra (a mohó írás körbe-körbe jár, véletlen-csúszka; Shannon 1948 megjegyzésben), tévhit: ami jól hangzik, az igaz? („Holnap elmarad a dolgozat.” – minden szópárja megvan, a mondat nincs), azt ismétli, ami gyakori (vidám hétfős mondatok csúszkával; háromtól nyer), a javítás is számol (kerek/kérek a szomszéd szó alapján), nagy nyelvi modellek (1 vagy 2 szó előzmény; jelöld, ellenőrizd, ne adj meg személyes adatot), összefoglaló; a koordinátor szúrópróbával ellenőrizte a táblaszámokat (a → dolgozat 5/15, lesz → a 3 / . 2); ellenőrizve 2026-12-08: Shannon, BSTJ 27 (1948) 3. fejezet 6. pont („Second-order word approximation” – a lecke nem állítja, hogy táblázatot használt); terv-javítás: a brief „a matekdolgozat elmarad” példája a mintából nem rakható ki (→ „Holnap elmarad a dolgozat.”), a torzítás külön lépés, új helyesírás-lépés (a briefből hiányzott; a 7–8. brief-lépés összevonva), a 17. mintamondat nélkül a mohó írás nem járna körbe; hiányok: `L.lab` hiányzó kulcsra `⟨k⟩`-t ad és hiányt jelez, a lecke `title()` segédje fix x = 40; lektor (informatikus/nyelvtechnológia): a nagy nyelvi modellekről szóló mondat, „a valódi billentyűzetek sokféleképpen számolják”, a javító-modell, a „hallucináció” egyszerűsítése |
 | 04 | klonok | 9 | 118 261 (tömörítés után; a valódi több) | ~45 perc | ✓ nincs hiba (`L.checks` 6/6, `enter()`-figyelmeztetés nincs) | **DigBlock v1.3 gazda (md5 f470b15a)**: szálas futás (`threads`, körforgó ütemező, objektumonként `U.rngh(seed+':'+ob)`), új blokkok (`klónként indulva`, `ha üzenet jön`, `küldd mindenkinek`, `klónozd magad`, `töröld ezt a klónt`), R: `objects`, `threads`, `varsAt(t, ob)`, `stateAt`, `roundAt`, `count`, ritkított képkockák; javítva: `varsAt` eljárásparaméterekkel (`o.params`), a korlát-pill az IGAZ/HAMIS után; visszafelé kompatibilis (a 02 tesztjei és egy v1.2-program azonosak); nem javítva: „saját” szín, szerkesztő-kiemelés a definícióba; tipp (50 / 10 / 1 program), objektum (tulajdonságok + viselkedés, kattintható számok), klón (saját sebesség ↔ közös változó kapcsoló), esemény (indításkor / klónként indulva / ha földet ér), üzenet (a Nap „kisüt” – 31 fogadó), animáció (kis ugrások, szél, lassítás, nagyító), tipp: tényleg egyszerre? (felváltva – lépésenként), paraméterek csúszkán (szél, darabszám a korlát kétszereséig, várakozás; 100-as modell-klónkorlát, élő klónok grafikonja), összefoglaló; terv-javítás: a tipp a Nap nélkül (50/10/1), „osztály” helyett „minta”, klónkorlát 300 → 100 (3000 blokk/s mellett elérhető), sebesség-csúszka kimaradt (panel-túlcsordulás), a 3. lépés magja változatosabb sebességet ad; hiányok: `L.tx` nem tör sort (saját `wrapT`), TtTipp visszajelzés kézzel illesztve, a dk78-02 `t2.js` néhány elvárása elavult (v1.2-re is); szépséghibák: a 3. lépés kijelölés-feliratában egy szó a 2. sorban, sűrű hónál a pelyhek átfutnak a „minta” címkén; lektor: az ütemező a lecke modellje (a vásznon jelölve), az 5. lépés „harminc pehely” mondata a determinisztikus futásból jön |
+
+## Összesítés
+
+- 18 al-ügynök (1 terv, 17 lecke), egyszerre legfeljebb 2, kilenc körben (8 pár + a 04-es; ez végül a 15-össel
+  párban futott, mert a 2-es korlát engedte). Javítókör egyik leckénél sem kellett. Egyszer az 5 órás limit
+  állította meg a 02 és a 12 ügynökét (429) – a limit után folytatták. A koordinátor a QA-t minden leckén
+  újrafuttatta, minden kontaktlapot átnézett, és szúrópróbával maga is számolt: 13 (szimuláció 1 → 600),
+  05 (DH-értékek, 617 jegy), 10 (súlyok t = 0,3-nál), 08 (az „esőkabát” bájtjai cp1252 / ISO 8859-2 szerint),
+  17 (zlib 600 → 30 → 39 → 50), 15 (szópár-táblák).
+- Al-ügynök-tokenek összesen: **legalább 2 763 112** (ebből a terv 132 181) – a 01–05, 07, 11–13, 16 és a 04
+  sora a kontextus-összefoglalás (02, 12: limit-szünet is) miatt hiányos, a 09, 14, 15, 17 ügynöke is
+  tömörítést jelzett, tehát a valódi összeg nagyobb. Al-ügynök-munkaidő: **~10 óra** (terv ~23 perc + leckék
+  ~574 perc). Falióra a terv commitjától az utolsó leckéig kb. **5 óra 30 perc** (2026-12-08 18:38 –
+  2026-12-09 00:08), 2-es párhuzamossággal, benne a limit-szünettel.
+- Egy lecke átlagosan: **~34 perc**, **~155 ezer** token (alulbecslés; a teljesnek tűnő sorok – 06, 08, 10,
+  14 – átlaga ~244 ezer).
+- **Új és bővített modulok:** **DigSheet v1.0** (11, táblázatkezelő modell + képletkiértékelő + rajz, md5
+  971a4cd7), **DigBlock v1.2** (02, listák, függvények, kódnézet, md5 a6202b5e) és **v1.3** (04, szálak,
+  klónok, üzenetek, md5 f470b15a – visszafelé kompatibilis), **DigRobot v1.2** (07, szenzorok, motor, md5
+  c83b38f6). A többit (TtTipp, DigUI, DigDoc, DigBit, DigPixel, MatChart, MatGraf, BioPlot, TortCards) bájtra
+  azonosan vették át.
+- **Lektori review:**
+  - **kötelező (online biztonság):** 14 (ajánlórendszer, függőség-megfogalmazás a WHO szerint, beállítási
+    tanácsok), 16 (mém, megosztás, jogok);
+  - ajánlott: 05 (titkosítás – adatbiztonság), 15 (nyelvtechnológia: a nagy nyelvi modellekről szóló mondat,
+    „hallucináció”), 17 (a tömörítő és a JPEG-modell egyszerűsítése), 08 (hasábhatárok, kódolás), 06 és 04
+    (a robot- és az ütemező-modell mint modell), 07 (érzékelő-modell).
+- **A tervben talált hibák** (az ügynökök javították – a tanári review-nak érdemes elsőként látnia):
+  - számok, amelyek nem a lecke modelljéből jöttek: 17 (a 600 → 30 → 39 zlib-érték, nem a modellé), 01 (a hibás
+    változat 1000-ből 333 célon akad el, nem csak a 999-en), 03 (92 blokk, nem „>100”), 07 (A/B értékek,
+    tartomány, küszöbképlet), 12 (16 diák 3 osztályban), 05 („akár 617 jegyű”);
+  - szakmai pontatlanság: 08 (a magyar böngésző tartalék-kódolása ISO-8859-2; latin-1 ≠ cp1252), 06 (a brief
+    két önálló „ha”-ja nem egyenértékű az állapotgéppel), 10 (a simítás logikája), 17 („képkorrekció
+    elcsúsztatja a blokkokat” mérve nem igaz; „újratömörítve egyik sem lesz kisebb” veszteségesnél hamis),
+    15 (a brief példamondata a mintából nem rakható ki);
+  - ismétlés: 10 (a 8. lépés a dk 5–6/13-at ismételte volna).
+  **Tanulság:** ha a lecke saját modellel számol, a briefbe ne kerüljön kész szám – „a modellből számolandó”.
+- **Ismert modul-, motor- és build-hiányok** (a leckékben megkerülve, egy karbantartási körben javítandók):
+  - **DigSheet:** a JetBrains Mono ligatúrát rajzol a szerkesztőlécen (`>=` → ≥); átlós `deps` nyíl átfut a
+    cellákon; `sortAnim` átfedés.
+  - **DigBlock:** (v1.3-ban javítva: `varsAt` eljárásparaméterekkel, a korlát-pill helye) – maradt: a „saját”
+    kategória színe = „vezérlés”, az `editor` kiemelése nem követi a futást a definícióba, `DigBlock.text` /
+    `list` ligatúra és sortörés, a `tollszín` nem fogad kifejezést. A v1.2-t használó leckék (02, 03, 06, 13)
+    egységesíthetők v1.3-ra.
+  - **DigRobot:** a motor minden pontos mozdulat után forgás nélküli ütemet tesz; `fromProg` `{k}` literál; a
+    `draw` tollnyoma csak `run` mellett.
+  - **DigUI:** `para` `o.a` = igazítás (nem alfa); `phone` alapszélessége kis magasságnál keskeny; `browser`
+    keskeny ablakban a címet 22 px alá kicsinyítené.
+  - **DigPixel:** kilógó `src`-nél üres rács.
+  - **MatGraf:** egysoros körfelirat, élfelirat nincs.
+  - **TtTipp:** a többi vezérlőt nem rejti a tippig; a `tipFeedback` rácsúszhat a 3. tippgombra; 3 tippgomb +
+    1 panelgomb túlcsordul; a `tipHide()` után a saját gombok sem hozzák vissza a sort; `tipRow` nem tölt ki
+    `#`-et.
+  - **Motor:** `L.pill`/`L.tx` nem tör sort, nem szorít a színpadra, a `max` 22 px alá zsugorít; a
+    `controls()` az `enter()` előtt fut; `L.lab` hiányzó kulcsra `⟨k⟩`.
+  - **Build:** hamis figyelmeztetések (`*` backtickben, „4.0”), a duplikált kulcsot nem mindig jelzi, a `#`
+    helyőrzők számát nem ellenőrzi.
+  - **QA:** a blokkokat és ikonokat nem látja; a panel-elmosás CSS-áttűnése közben fotózhat.
+  - **07-kalibralas:** az `nf()` egészre kerekít (`U.fmt` alapból 0 tizedes) – ott egész értékek jelennek meg,
+    de érdemes egy tizedesre javítani.

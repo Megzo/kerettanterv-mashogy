@@ -72,6 +72,13 @@ Letöltés után a repó [`index.html`](index.html)-je dupla kattintással is me
   † ≤ 1955): ezért a 20. század második felének témaköre lecke nélkül maradt, az *Állatfarm* pedig az angol
   eredetiből, saját fordítással dolgozik. Lektort kér a nyelvtörténeti és nyelvjárási lecke (04–07), a Romeo és
   Júlia időszámítása (08) és az *Állatfarm* allegória-megfeleltetése (17)
+- **Digitális kultúra 7–8.**, 17 lecke – [`leckek/digitalis-kultura-7-8/`](leckek/digitalis-kultura-7-8/),
+  [`pilot/digitalis-kultura-7-8/`](pilot/digitalis-kultura-7-8/) – algoritmusok blokkprogramban (bináris
+  keresés, típusalgoritmusok, eljárás, klónok és üzenetek, állapotgép, szenzor-kalibrálás), titkosítás,
+  táblázatkezelés (cellahivatkozás, rendezés és függvények, szimuláció), weblap, animáció, Bézier-görbe,
+  tömörítés, valamint az e-Világ (ajánlórendszer, szójóslás, mém és megosztás); új táblázatkezelő modullal
+  (DigSheet) és a blokkprogram- (DigBlock v1.2–1.3) és robotmodul (DigRobot v1.2) bővítésével. Online
+  biztonsági lektort kér az ajánlórendszer (14) és a mém (16) lecke
 
 Ezzel a nyitóoldal 5–6. évfolyamos oszlopának mind az öt tárgya (matematika, magyar, történelem,
 természettudomány, digitális kultúra) kapott egy-egy sorozatot.
@@ -83,7 +90,8 @@ napon, a Történelem 9–10. ugyanannak a napnak az estéjén, mind a 17 lecke 
 review még nem volt** – a review-pontok sorozatonként a `METRIKAK.md`-ben vannak.
 Szakmai lektorálás nélkül nem használható: három biológialecke (újraélesztés, járvány, magzat), a
 természettudományból a tűz (tűzvédelem) és az emberi test (egészség), a digitális kultúrából a
-jelszó, a digitális lábnyom és az álhír (online biztonság), a Történelem 7–8. sorozatból a holokauszt
+jelszó, a digitális lábnyom és az álhír, a 7–8. sorozatból az ajánlórendszer és a mém (online
+biztonság), a Történelem 7–8. sorozatból a holokauszt
 (történész és emlékezetpedagógus) és további hét lecke: Trianon, a diktatúrák, a második
 világháború, a szovjetizálás, 1956, a rendszerváltoztatás és a határon túli magyarok (történész) –
 így a sorozat 20. századi leckéinek többsége lektort kér. A Történelem 9–10. sorozatból kilenc lecke kér
