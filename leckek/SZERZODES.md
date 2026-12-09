@@ -508,6 +508,29 @@ határok” réteg.
   leckében – utána minden másolat bájtra azonos, bármelyik leckéből átvehető. Új képesség = új opció (a régi hívás
   ugyanazt a képet adja); alapértelmezést csak egyértelmű hibánál változtat, és akkor minden érintett képet
   megnéz. A digitális kultúra moduljainak aktuális md5-je: 28. fejezet, „Karbantartás 2”.
+- **Karbantartás 2 – TtTipp és TortCards (2026-12-09):** minden használó lecke ugyanazt a változatot másolja, bármelyik
+  leckéből átvehető; új lecke ezt veszi át (a fejezetek régi `fa839199` / `2c411077` md5-je helyett): **TtTipp v1.1**
+  `304da404` (118 lecke), **TortCards v1.1** `029721b3` (70 lecke; a `tortenelem-5-6/18-gozgep` más API-jú
+  `c2a85a56` változata nem változott, és továbbra sem vehető át). A teljes API a blokkok elején; részletek:
+  `pilot/karbantartas-2/B1.md`.
+  - TtTipp, javítások (alapértelmezés): a `tipHide` után a tippsor nem marad végleg rejtett – a lecke később
+    megjelenített saját gombja (`b.style.display = ''`) a sort is visszahozza, a `parentNode.style.display`-kerülőút
+    nem kell; a `tipHead` `q2` sorának `#`-jelei is kitöltődnek (a `qv` maradéka vagy `qv2`).
+  - TtTipp, új opciók: `Tip(keys, ok, {veil0, vals, click})` – elmosás az 1. bekezdéstől, a válaszfeliratok `#`-jelei,
+    kattintható vásznas válaszsor; `tipGroup(P1, P2)` – egy lépés több tippje (a panel addig elmosva, amíg mind meg
+    nincs válaszolva); `panelVeil(on, from)`; `tipControls(P, {row, cap, compact, gate})` – új gombsor, kis
+    felirat a sor fölött, kisebb gombok (3 tipp + 1 saját gomb elfér), a lépés többi vezérlője rejtve a tippig;
+    `tipFeedback(P, …, 'auto', …, {k})` – a válaszsor után, ha nem fér, alá (nem ütközik a 3. gombbal), saját
+    felirat-kulcs, `ok: null` (vélemény-tipp: csak `k`-val rajzol); `stamp(kind, x, y, {a, k, qa})` – a visszaadott
+    doboz a régi (forgatott keretbeli, láncoláshoz), `.stage` a színpadi befoglaló doboz és a 4 sarok; `qa: true`
+    a QA-átfedésvizsgálatba veszi; az alfa abszolút (`ga() · a`).
+  - TortCards, javítás (alapértelmezés): a zóna keretén túllógó zónacím a belső szélességre kicsinyít (≥ 22 px; a
+    meglévő leckékben ilyen nincs).
+  - TortCards, új opciók: `wrap: 'auto'` – a tálca vagy a saját zónája keretén 8 px-nél többel túllógó kártya 2–3
+    sorba tör (ha így sem fér: kicsinyít, ≥ 22 px; a tálca legyen elég magas, pl. `tray.h: 'auto'`), `wrap: px` –
+    legnagyobb kártyaszélesség, kézi sortörés `\n`; alap: `false` (a v1.0 képe); `title: {s, y, x, f, w, c, max,
+    wrap}` és zónánként `tt` – a zónacím helye/mérete, `wrap: true` két sorba tör; `head: 'auto'` – a fejléc a címből;
+    `tray.pack: true` – a tálca maradéka átrendeződik (nincs lyuk); `tray.h: 'auto'`, `g.tray`.
 
 ## 17. Természettudomány-kiegészítés (5–6. évfolyam)
 
@@ -1275,8 +1298,8 @@ fejezetének 7. („Határok, nevek”) és 8. („Érzékeny témák”) pontja
   - `FoldClimate` `b4ee5f6c`;
   - `TortTimeline` `9c5cebae`;
   - `TortSource` `a59b1074`;
-  - `TortCards` `2c411077`;
-  - `TtTipp` `fa839199`.
+  - `TortCards` v1.1 `029721b3` (16. fejezet, „Karbantartás 2”);
+  - `TtTipp` v1.1 `304da404`.
 
   **Nem veszel át:** `BioPlot` (grafikon: `FoldChart`), `Kem…`, `Mat…`, `TortFoils`, `DeepTime`; a `FoldFlow`-t
   csak akkor, ha a briefed kéri.
@@ -1435,8 +1458,8 @@ olvasmány:** `pilot/magyar-7-8/terv.md` – a saját briefed (3. fejezet), az �
   - `TortMap` v1.2 `4d4f8d20`;
   - `TortTimeline` `9c5cebae` (a `TortSource` előtt);
   - `TortSource` `a59b1074` (nem az `50d3c6fd`);
-  - `TortCards` `2c411077` (nem a `c2a85a56`);
-  - `TtTipp` `fa839199`;
+  - `TortCards` v1.1 `029721b3` (nem a `c2a85a56`; 16. fejezet, „Karbantartás 2”);
+  - `TtTipp` v1.1 `304da404`;
   - `BioNet` v1.1 `1a38dac4`, utána `BioTree` `161826ff` (csak a 06).
 
   **Nem veszel át:** `TortGlobe`, `TortScene`, `TortTerr`, `FoldChart`, `FoldChoro`, `Mat…`, `Kem…`.
@@ -1566,10 +1589,10 @@ színkódok) és a **16. fejezet** érvényesek – az alábbi eltérésekkel é
   a fontokban; az „í” cp1252-ben láthatatlan feltételes elválasztójelet (U+00AD) ad – rajzold ki vagy kerüld.
 - **Modulok – átvétel** a terv 4.1 táblájának **forrásleckéjéből**, bájtra azonosan, md5-tel ellenőrizve, a
   függőségi sorrendben:
-  - `TtTipp` `fa839199`; `DigUI` `f1db216d`; `DigDoc` v1.1 `2d8e4b65`; `DigPixel` `f273cb2f`; `DigBit` v1.1
+  - `TtTipp` v1.1 `304da404`; `DigUI` `f1db216d`; `DigDoc` v1.1 `2d8e4b65`; `DigPixel` `f273cb2f`; `DigBit` v1.1
     `d0c04117`;
-  - `MatGraf` `1aed606e`; `TortCards` `2c411077` (nem a `c2a85a56`); `BioPlot` v1.1 `8cfac999` (nem a
-    `c38b534d`); `MatChart` v1.1 `02e37100`.
+  - `MatGraf` `1aed606e`; `TortCards` v1.1 `029721b3` (nem a `c2a85a56`; 16. fejezet, „Karbantartás 2”);
+    `BioPlot` v1.1 `8cfac999` (nem a `c38b534d`); `MatChart` v1.1 `02e37100`.
 
   **Nem veszel át:** `TortMap`, `TortTimeline`, `TortSource`, `FoldChart`, `MagHang`, `MagText`, `Kem…`, a többi
   `Bio…` és `Mat…`.
