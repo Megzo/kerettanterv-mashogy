@@ -371,16 +371,50 @@ const TtTipp = (() => {
   return { bind, STAMP, stamp, Tip, tipReset, panelVeil, veilIf, tipGuess, tipHide, tipControls, tipU, rhythm, tipHead, tipRow, tipFeedback };
 })();
 /* ── MODUL VÉGE: TtTipp ── */
-/* ── MODUL: Blokkprogram (DigBlock) · forrás: digitalis-kultura-7-8/02-tipusalgoritmusok, 2026-12-08 · v1.2 ── */
+/* ── MODUL: Blokkprogram (DigBlock) · forrás: digitalis-kultura-7-8/04-klonok, 2026-12-08 · v1.4 · karbantartás 2026-12-09 ── */
 /* A digitális kultúra 5–6. és 7–8. sorozat saját blokknyelve (dk 5–6 terv 4.2, dk 7–8 terv 4.2, szerződés 19., 28.):
    program-adatszerkezet, determinisztikus értelmező (futás-nyomvonal), szerkesztő (paraméter, húzás, paletta,
    töréspont), futásóra, változódoboz, listanézet, folyamatábra, pszeudokód és szöveges kódnézet. Csak a Lesson motorra
    épül (L.ctx, L.tx, L.pill, L.measure, L.lab, L.content, L.pointer, L.button, L.slider, L.st, Lesson.U, Lesson.FONTS); a
    lecke kódjára nem hivatkozik. A robot (világ) külön modul: DigRobot.
-   Előzmény: v1.0–v1.1 forrása digitalis-kultura-5-6/02-ciklus (2026-11-24; v1.1 md5 03e7c84a…). A dk 5–6 leckéi a
-   v1.1-et tartják; a v1.2 minden v1.1-hívást változatlanul (ugyanazzal a képpel) kezel.
+   Előzmény: v1.0–v1.1 forrása digitalis-kultura-5-6/02-ciklus (2026-11-24; v1.1 md5 03e7c84a…), v1.2 forrása
+   digitalis-kultura-7-8/02-tipusalgoritmusok (2026-12-08; md5 a6202b5e…). A v1.3 idején a dk 5–6 leckéi a v1.1-et, a dk 7–8
+   többi DigBlock-leckéje a v1.2-t tartotta; a v1.3 minden v1.1- és v1.2-hívást változatlanul (ugyanazzal a futással és képpel)
+   kezel – az új viselkedés csak új opcióval (threads, params, hatEnd, scripts, th, count, sprite) kapcsol be.
 
-   VÁLTOZÁSNAPLÓ (a v1.0 és a v1.1 hívásai változatlanul működnek)
+   VÁLTOZÁSNAPLÓ (a v1.0–v1.3 hívásai változatlanul működnek, ugyanazzal a képpel)
+   v1.4 (karbantartás 2026-12-09, pilot/karbantartas-2/D.md): a dk 5–6 és a dk 7–8 mind a 13 DigBlock-leckéje ezt
+     másolja (a v1.1/v1.2-es leckék képe a cserétől nem változott, a v1.3 korlát-pill-javítását kivéve). Csak új opciók:
+     · DigBlock.part(R, {prefix} | {def: mélység, fn}) – a futás nézete egy RÉSZLET- vagy DEFINÍCIÓ-szerkesztőre: a futó
+       blokk kerete, a pipák, a „#. kör” és az IGAZ/HAMIS a részlet / az eljárás törzsének blokkjain (lent, Segédek).
+     · Kategóriaszín: DigBlock.bind({cat: {saját: '#…'}}) (az egész leckére) vagy def(op, {…, col}) (egy blokkra) – a
+       sáv, az ikon, a sín és a kifejezés kerete ezt a színt kapja. Alap: a szerződés színei (saját = okker sáv
+       halványan, tinta keret – a 'vezérlés' okkere).
+     · DigBlock.list({wrap: n, rowGap, i0}) – legfeljebb n doboz egy sorban, a többi új sorba tör (az index folytatódik);
+       i0: az első doboz indexe (alap 1) – a hosszú lista több sorban, kézi szeletelés nélkül.
+     · Dokumentálva: a 'tollszín' paramétere kifejezés is lehet (['változó', 'szín']) – a világ az értéket kapja
+       (DigRobot v1.3: szín neve vagy a paletta sorszáma). A DigBlock.text / list / watch a JetBrains Monóval ír: a
+       ligatúrát (>=, <=, <> → egy jel) a font kezeli (A rész, 2. kör), a modul nem kerüli meg.
+   v1.3 (2026-12-08, dk 7–8 terv 4.2; gazda: 04-klonok, a sorozat utolsó DigBlock-leckéje):
+     · SZÁLAS FUTÁS: run(P, world, {threads: true, …}) – minden eseménykezelő minden objektumban (eredeti szereplő és
+       klón) egy SZÁL; a körforgó ütemező körönként minden futó szálat EGY blokkal léptet, a szálak létrehozási
+       sorrendjében (determinisztikus; a kör közben született szál a következő körben indul). Részletek lent, a
+       „Szálas futás” szakaszban. Opció nélkül a v1.2 értelmezője fut, bájtra ugyanúgy.
+     · ÚJ BLOKKOK: esemény: üzenetre (üzenet) · klónként indulva; vezérlés: küldd (üzenet) · klónozd magad · töröld ezt
+       a klónt. Világ-esemény: world.events(s1, s0, ctx) → [{name, target?, all?, arg?}] – a name nevű eseményblokkot
+       (DigBlock.def(név, {shape: 'esemény', body: 1, cat: 'esemény', world: false})) indítja az objektumban.
+     · SAJÁT VÁLTOZÓ: run o.local: [név…] vagy sprite.local – objektumonként külön érték (a klón a szülőétől örököl);
+       a terv 'legyen (változó, érték, {scope: 'saját'})' alakja helyett: a hatókör a változó tulajdonsága, nem a blokké.
+     · run o.params (opt-in): az eljárás/függvény paraméterei a hívás idejére az R.varsAt-ban is megjelennek (v1.2-ben
+       hiányoztak – dk 7–8/03 metrika); a hívás végén a régi érték, vagy egy „eltűnt” bejegyzés (a varsAt kihagyja).
+     · szerkesztő: editor({hatEnd: false}) – az eseményblokk záró sáv nélkül (rövidebb program) · editor({scriptGap: px}) – ennyi
+       hely a felső szintű szkriptek között · editor({scripts:
+       [j…]}) – csak a P.body j. eseménykezelői látszanak, az id-k a teljes programéi (csak edit ≤ 'paraméter') ·
+       E.draw({run: szálas R, t, sprite, th: [szál- vagy objektumazonosító…] (≤ 3 kiemelt szál: cinóber keret, az első
+       jelzései), count: true | 'blokk' | 'szkript' („× 47” – hány szál áll ott), marks}) · a 'klónkorlát felirat' pill
+       a 'klónozd magad' mellett, ha a korlát (maxClones) t-ig megállított egy klónozást.
+     · JAVÍTÁS: a 'korlát felirat' (lépéskorlát) pill a blokk jelzései (pipa, kör, IGAZ/HAMIS) UTÁN áll – v1.2-ben az
+       IGAZ/HAMIS helyére került (dk 7–8/01 metrika). Más v1.2-kép nem változik.
    v1.2 (2026-12-08, dk 7–8 terv 4.2; a dk 5–6 EGYSEGESITES 5. pontjának 1–7. igénye):
      · LISTA (adat kategória, olíva): lista (név) → a lista másolata · elem (lista, i) → az i. elem (1-től indexel;
        nem egész vagy tartományon kívüli i → 'index' hiba) · hossz (lista) → szám · tedd a listába (érték, lista) ·
@@ -431,6 +465,8 @@ const TtTipp = (() => {
    v1.0 (2026-11-24): a dk 5–6/02-ciklus első változata.
 
    BEKÖTÉS (egyszer, legfelső szinten):  DigBlock.bind({ L: () => L, ga: () => GA });   // ga: a lecke alap-alfája
+      v1.4: bind({cat: {saját: '#2a7a4f'}}) – kategóriaszín felülírása az egész leckében (a DigBlock.CAT-ot írja; csak
+      ha a lecke indokolja – a szerződés színei az alapok).
    ALFA: minden rajzoló a globalAlpha-t ga() · a értékre ÁLLÍTJA (nem szoroz), a vonalstílust visszaállítja.
    FELIRATOK (### Feliratok) – minden diák által látott szöveg a .md-ből:
      '<op> blokk'     a blokk felirata, # = paraméterhely, sorrendben (pl. 'fordulj blokk: fordulj # # fokot').
@@ -448,6 +484,9 @@ const TtTipp = (() => {
                       előfordulhat · a '-tól/-től' toldalék is a számhoz igazodik ('ismételd változóval blokk: ismételd:
                       # legyen #-től #-ig' → „1-től”, „3-tól”) · a kódnézet kulcsai: '<op> kód', '<op> közép kód',
                       '<op> vége kód', 'eljárás kód', 'függvény kód' (lent, DigBlock.text).
+     v1.3:            'szálszám felirat' („× #” – E.draw count) · 'klónkorlát felirat' (a klónkorlát jelzése) ·
+                      'üzenetre blokk', 'klónként indulva blokk', 'küldd blokk', 'klónozd magad blokk', 'töröld ezt a
+                      klónt blokk' (+ a '<üzenet> opció' kulcs az üzenet nevéhez).
    NEM rajzol: a világot (DigRobot, lecke-saját konyha, szalag), a 'mondd' kimenetét (frame.val – a lecke írja ki).
 
    ── Program (adat) ──
@@ -467,7 +506,8 @@ const TtTipp = (() => {
         érték, kulcs. Katalógus (v1.0, teljes):
         esemény    indításkor · kattintáskor (cél) · gombra (gomb)
         mozgás     lépj (n) · fordulj (jobbra|balra, fok) · lépj egyet · fordulj balra · fordulj jobbra
-        toll       tollat le · tollat fel · tollszín (tinta|cinóber|kékeszöld|lila|okker|kék)
+        toll       tollat le · tollat fel · tollszín (tinta|cinóber|kékeszöld|lila|okker|kék) – a paraméter kifejezés is
+                   lehet (['tollszín', ['változó', 'szín']]): a világ az értékét kapja (DigRobot v1.3: név vagy sorszám)
         vezérlés   ismételd (n){} · amíg (feltétel){} · mindig{} · ha (f){} · ha-különben (f){}{} · várj (mp) · állj
         érzékelés  érzékelő (név) → érték · ütközik? · fal elöl? · fal jobbra? · fal balra? → logikai
         adat       legyen (változó, érték) · növeld (változó, d) · változó (név) → érték · kérdezd (kérdés) → a
@@ -488,6 +528,8 @@ const TtTipp = (() => {
    DigBlock.def(op, {args, body: 0, shape: 'utasítás', world: true, cat}) – lecke-saját blokk (alap: 'saját'
         kategória; v1.2: cat megadható; a felirata '<op> blokk'). A 'kattintáskor'/'gombra' célja és a 'tollszín'
         értéke választó: az opts a példányban adható meg ({v: 'alma', opts: ['alma', 'körte']}).
+   DigBlock.def(op, {…, col: '#…'}) (v1.4) – a blokk saját színe (sáv, ikon, sín, kifejezéskeret) a kategóriáé helyett;
+        a 'saját' kategória rajza (tinta keret, halvány sáv) marad.
    DigBlock.hideArg(op, i, on = true) (v1.2) – a paraméter rejtett: nem látszik, nem szerkeszthető, a felirat #-ei
         közt nem számít (a futás megkapja az értékét).
       Változatok (v1.1):
@@ -575,6 +617,40 @@ const TtTipp = (() => {
    Kifejezésben futó függvény (v1.2): a futó frame id-ja a kifejezésé ('0.b.1.p1' vagy '0.b.1.p1.d.0') – a szerkesztő a
       tartalmazó utasítást ('0.b.1') keretezi.
 
+   ── Szálas futás (v1.3) ──
+   const R = DigBlock.run(P | [{name, prog: P, s0?, vars?: {saját változók kezdőértéke}, local?: [név…]}…], world, {
+        threads: true, round: 1/60 (egy kör legrövidebb ideje, mp), rate: Infinity (legfeljebb ennyi lépés/mp – több
+        szálnál a kör hosszabb: d = max(round, K/rate); a „sok klón lassítja a gépet” modellje), maxClones: 300 (élő klónok;
+        a terv maxThreads neve is elfogadott; fölötte a 'klónozd magad' nem klónoz, a lépés lim: true, R.log 'korlát'),
+        until: 60 (a futás legfeljebb eddig a modellidőig tart – 'mindig' ciklusnál ez a vége: end 'idő'), maxSteps:
+        200000, seed: 1, local: [név…] (saját változók minden szereplőnél), vars, lists, answers, events: [{t, name,
+        target}] (külső esemény, pl. {t: 3, name: 'kattintáskor', target: 'Nap'} – a t utáni első körben indul),
+        keep: 'mind' | 'ritkít' (alap: 20 000 lépésig 'mind')})
+      Objektum: az eredeti szereplő ('0', '1', … – a lista indexe) és a klónjai ('0#3' – a 0. szereplő 3. klónja). Szál:
+        '<objektum>:<j>' – az objektum programjának j. eseménykezelője (ugyanaz a kezelő újraindítva: a régi leáll).
+      Ütemezés: körönként a futó (nem alvó) szálak, létrehozási sorrendben, egy-egy lépést tesznek; a kör d ideje a K
+        lépés között egyenlően oszlik el (a j. lépés: [t + j·d/K, t + (j+1)·d/K]). Egy lépés egy blokk (a ciklusfejléc
+        is), mint a v1.2-ben. 'várj' – a szál alszik; a függvényhívás kifejezésben atomi (egy lépésben, belső lépések
+        nélkül); az eljáráshívás és a törzse lépésenként fut. Csak eseményblokk alatti utasítás fut. 'indításkor': az
+        eredeti szereplőkben, 0-kor; 'klónként indulva': az új klónban; 'küldd': minden élő objektum 'üzenetre' kezelője;
+        'töröld ezt a klónt': a klón minden szála leáll (az eredetin hatástalan); 'állj': minden leáll.
+      Világ: init(név, i) → s · act(s, op, args, {t, id, ob, sp, n, rnd}) → {s} (a dur itt nem számít) · clone(s, ctx) →
+        a klón kezdőállapota (alap: másolat) · sense(s, név, args, ctx) · events(s1, s0, {ob, sp, t}) → [{name,
+        target?, all?, arg?}]. Az állapot objektumonként külön, a 'véletlen' objektumonként seedelt: U.rngh(seed + ':' +
+        objektum) – egy klón számai nem függnek a többitől (több klónnál az első N ugyanaz marad).
+      → R = {threaded: true, T, end: 'kész' | 'idő' | 'korlát' | 'hiba' | 'állj', err (+ th, ob, sp), errT, n (lépések),
+             log: [{t, kind: 'klón'|'törlés'|'üzenet'|'esemény'|'korlát'|'külső', ob, sp, th, id, name, n (indított
+             szálak)}], rounds: {t0: [], d: [], k: []}, objs: [{id, sp, name, n, parent, born, died}]}
+      R.at(t) → {i, frame, id, u, s (a '0' objektum állapota), mk, vars, th: {szál: {ob, sp, s, id, vars}}} (mint a v1.2)
+      R.threads(t) → [{th, ob, sp, hat, id (az utolsó lépés blokkja), i, run (épp lép)}] – élő szálak, létrehozási sorrendben
+      R.objects(t) → [{id, sp, n, s, born, died}] · R.stateAt(t, ob) · R.varsAt(t, ob?) (közös + az objektum saját
+        változói, {v, pv, tc}) · R.mkAt(t, szál) · R.doneAt(t, szál?) · R.step(i) · R.stepAt(t) (a t-t tartalmazó lépés
+        vagy null) · R.roundAt(t) → {r, t0, d, k} · R.next / prev / until / count (lépéshatárokon, mint a v1.2) ·
+        R.frames: {t0, t1, id, op, th, tix (a szál létrehozási sorszáma), ob, sp, val, test, mk, lim, err} – s0/s1/vars nélkül; keep 'ritkít' mellett csak
+        az első olvasáskor épül fel (a többi lekérdezés a tömör oszlopokból dolgozik, ugyanazt adja). R.look: nincs.
+      Rajz: E.draw({run: R, t, sprite: 0, th: [...], count}) – lásd a változásnaplót; a DigBlock.clock és a controls
+        változatlanul működik („egy lépés” = egy szál egy blokkja).
+
    ── Segédek ──
    DigBlock.clock(L) → K       a futás órája L.st-ből (nem valós időből): visszaléptetés, QA (`__lesson.st`) azonos képet ad
       K.t(st = L.st) · K.start(T, {at: st, from}) (fut T-ig) · K.step(R) (a következő blokkhatárig) · K.pause() ·
@@ -599,11 +675,24 @@ const TtTipp = (() => {
            mark: {i: szín} (keret adott színnel, pl. a talált elem), idx: true (indexsor), label: true (névcímke; false:
            nincs, a dobozsor x-nél kezd), x0 (a dobozsor legkorábbi kezdete – két lista egymás alá igazításához: a
            másik visszaadott x0-ja és ugyanaz a cell), k (a névcímke kulcsa; alap '<név> változó', ha van), vk (az értékek kulcsa; alap
-           k), fmt: (v, i) → szöveg (alap DigBlock.fmt – pl. a takart elem „?”-je), max: n (legfeljebb n doboz látszik)}.
+           k), fmt: (v, i) → szöveg (alap DigBlock.fmt – pl. a takart elem „?”-je), max: n (legfeljebb n doboz látszik),
+           v1.4: wrap: n (legfeljebb n doboz egy sorban, a többi a következő sorba tör; a hi, cmp, mark továbbra is a
+           lista 1-től számolt indexe), rowGap: 34 (a sorok közti hely – benne a következő sor indexe), i0: 1 (az első
+           doboz kiírt indexe – pl. egy lista második fele 11-től)}. Visszaad: v1.4 rows (a sorok száma), h (a teljes
+           magasság); a cells y-ja soronként.
    DigBlock.flow(L, P, {x, y, a, hi: id, edge: true}) → {w, h, boxes}  ugyanaz folyamatábrán: ovális start ('<esemény>
       blokk' vagy 'start felirat') és vége ('stop felirat'), téglalap, rombusz (elágazás, ciklus), visszacsatoló nyíl;
       edge: az ágak felirata ('igaz felirat' / 'hamis felirat'). bare (v1.1): a „ha”, „ha-különben”, „amíg” rombuszában
       csak a feltétel szövege (a „ha … akkor” keret nélkül). Kb. 12 csomópontig.
+   DigBlock.part(R, o) → futás-nézet (v1.4) egy RÉSZLET vagy DEFINÍCIÓ külön szerkesztőjéhez: E.draw({run: part, t}).
+      {prefix: '0.b.1.b.2'} – a teljes program prefix alatti blokkjai a részlet-szerkesztőben '0'-tól (root: '0'); a
+        kerete, pipája, „#. kör”-e, IGAZ/HAMIS-a ott látszik (a motoros futásra – DigRobot.motor – is).
+      {def: 1, fn: false} – egy eljárás (fn: true – függvény) TÖRZSE a definíció-szerkesztőben, amelynek programja
+        [[<fejléc-esemény>, [törzs]]] (a törzs id-ja '0.b.<út>'; root: '0.b.'): a frame-id '.d.' utáni def. része; a
+        hívó frame-je (a hívás maga) nem keretez a definícióban. def: 2 – az eljárásból hívott eljárás törzse.
+      Ki-/bekapcsolható: loops, tests, done (alap: mind true), end (felülírja). Csak az E.draw-hoz (at, doneAt,
+      frames, T, end) – a varsAt, next, until az eredeti R-ből kérdezendő.
+      Pl. Ed.draw({run: DigBlock.part(R, {def: 1}), t}) – a 'ház' törzsében fut a kiemelés, amíg a főprogram hívása tart.
    DigBlock.text(P) → [{s, k, depth, id}]   pszeudokód-sorok a .md feliratokból (a hívó írja ki L.tx-szel)
    DigBlock.text(P, {style: 'kód', defs: [op…]}) → [{s, k, depth, id, def}]   (v1.2) szöveges kódnézet: behúzás, magyar
       kulcsszavak, valódi nyelv utánzása nélkül. Blokkonként a '<op> kód' felirat (# = paraméter), ha nincs, a '<op>
@@ -616,7 +705,7 @@ const TtTipp = (() => {
    DigBlock.fmt(v, d) → '51,4' / '„alma”' / 'IGAZ' / '[3; 4; 5]' (v1.2: lista) – nem egész szám: alapból 1 tizedes (|v| < 1:
       2), a végi nullák nélkül; v1.2: d → legfeljebb d tizedes (fmt(3.68) → '3,7', fmt(3.68, 2) → '3,68') · DigBlock.sfx(n, 'szor') → 'szor'|'szer'|'ször'
       · DigBlock.sfx(n, 'tól') → 'tól'|'től' (v1.2)
-   DigBlock.VERSION → '1.2'
+   DigBlock.VERSION → '1.4'
    DigBlock.CAT → a kategóriaszínek (szerződés 19.)
    ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
 const DigBlock = (() => {
@@ -630,7 +719,11 @@ const DigBlock = (() => {
   const al = (a) => { cx().globalAlpha = ga() * clamp(a); };
   const has = (k) => { const L = Lx(); return !!(L && L.content && L.content.labels && L.content.labels[k] != null); };
   const lab = (k) => { const L = Lx(); return L ? L.lab(k) : k; };
-  const bind = (o = {}) => { if (o.L) getL = o.L; if (o.ga) ga = o.ga; };
+  const bind = (o = {}) => {
+    if (o.L) getL = o.L; if (o.ga) ga = o.ga;
+    if (o.cat) for (const k in o.cat) if (k in CAT && o.cat[k]) CAT[k] = o.cat[k];     // v1.4: kategóriaszín a leckében
+  };
+  const bcol = (B) => (B && B.col) || CAT[B.cat];                                // v1.4: def({col}) – a blokk saját színe
   /* v1.2: a .md kulcsában nem állhat kettőspont → a ':' blokk felirata az 'osztás blokk' kulcsból is jöhet */
   const ALIAS = { ':': 'osztás' };
   const bkey = (op, sfx = ' blokk') => (has(op + sfx) || !ALIAS[op] || !has(ALIAS[op] + sfx) ? op + sfx : ALIAS[op] + sfx);
@@ -696,6 +789,12 @@ const DigBlock = (() => {
     'egészrész': { cat: 'művelet', args: [A('érték')], shape: 'érték' },
     'maradék': { cat: 'művelet', args: [A('érték'), A('érték')], shape: 'érték' },
     'add vissza': { cat: 'saját', args: [A('érték')] },
+    /* v1.3: szálak, klón, üzenet (csak run({threads: true}) mellett futnak) */
+    'üzenetre': { cat: 'esemény', args: [A('választó')], body: 1, shape: 'esemény' },
+    'klónként indulva': { cat: 'esemény', args: [], body: 1, shape: 'esemény' },
+    'küldd': { cat: 'vezérlés', args: [A('választó')] },
+    'klónozd magad': { cat: 'vezérlés', args: [] },
+    'töröld ezt a klónt': { cat: 'vezérlés', args: [] },
   };
   for (const k in BLOCKS) { const b = BLOCKS[k]; b.body = b.body || 0; b.shape = b.shape || 'utasítás'; }
   function def(op, d = {}) {
@@ -727,8 +826,10 @@ const DigBlock = (() => {
     const na = B.args.length, n = { uid: ++UID, op, args: [], body: [] };
     for (let i = 0; i < na; i++) {
       const x = sp[1 + i], t = B.args[i].t;
-      n.args.push(Array.isArray(x) && typeof x[0] === 'string' && (t === 'logikai' || t === 'érték' || t === 'szám' || t === 'szöveg')
-        ? node(x, true) : lit(x === undefined ? (t === 'szám' ? 0 : '') : x));
+      /* v1.4: választó / irány helyén is lehet kifejezés (pl. ['tollszín', ['változó', 'szín']]) – ha egy érték-blokk */
+      const exT = t === 'logikai' || t === 'érték' || t === 'szám' || t === 'szöveg' ||
+        ((t === 'választó' || t === 'irány') && BLOCKS[x && x[0]] && BLOCKS[x[0]].shape !== 'utasítás' && BLOCKS[x[0]].shape !== 'esemény');
+      n.args.push(Array.isArray(x) && typeof x[0] === 'string' && exT ? node(x, true) : lit(x === undefined ? (t === 'szám' ? 0 : '') : x));
     }
     if (!expr) for (let b = 0; b < B.body; b++) { const L0 = sp[1 + na + b]; n.body.push(Array.isArray(L0) ? L0.map((q) => node(q)) : []); }
     if (!expr && B.shape === 'esemény') n.open = sp.length <= 1 + na;
@@ -828,7 +929,7 @@ const DigBlock = (() => {
         const o = {};
         for (const k in hist) {
           const h = hist[k]; let j = -1; for (let q = 0; q < h.length; q++) if (h[q].t <= t + 1e-9) j = q;
-          if (j >= 0) o[k] = { v: h[j].v, pv: j > 0 ? h[j - 1].v : undefined, tc: j > 0 ? h[j].t : -99 };
+          if (j >= 0 && !h[j].gone) o[k] = { v: h[j].v, pv: j > 0 && !h[j - 1].gone ? h[j - 1].v : undefined, tc: j > 0 ? h[j].t : -99 };
         }
         return o;
       },
@@ -861,6 +962,7 @@ const DigBlock = (() => {
     return R;
   }
   function run(P, world, o = {}) {
+    if (o.threads) return runThreads(P, world, o);                             // v1.3: szálas futás (lent)
     const maxSteps = o.maxSteps || 2000, tick = o.tick == null ? .15 : o.tick, rnd = U.rng(o.seed || 1);
     const W = world || { init: () => ({}), act: () => null, sense: () => undefined, lerp: (a, b, u) => (u >= 1 ? b : a) };
     const frames = [], hist = {};
@@ -870,6 +972,9 @@ const DigBlock = (() => {
     for (const k in o.lists || {}) vars[k] = o.lists[k].slice();               // v1.2: listák kezdőértéke
     for (const k in vars) hist[k] = [{ t: 0, v: vars[k] }];
     const setVar = (k, v, tt) => { vars = Object.assign({}, vars, { [k]: v }); (hist[k] = hist[k] || []).push({ t: tt == null ? t : tt, v }); };
+    /* v1.3 (o.params): az eljárás/függvény paramétere a hívás idejére a varsAt-ban is látszik; a hívás után a régi érték
+       (vagy – ha nem volt ilyen változó – „eltűnt” bejegyzés, gone: a varsAt kihagyja) */
+    const pHist = (k, v, gone) => { (hist[k] = hist[k] || []).push(gone ? { t, v: undefined, gone: true } : { t, v }); };
     /* v1.2: listaelem-olvasás (a frame items mezője), függvényhívás mélysége, értékadás ideje */
     let items = null, fnDepth = 0;
     const late = o.assignAt === 'vége';
@@ -920,11 +1025,11 @@ const DigBlock = (() => {
       const keep = { reads, items }; reads = null; items = null;
       push({ id: a.id, op: a.op }, tick);
       const Q = ids(prog(B.proc), a.id + '.d.');
-      ps.forEach((p, i) => { old[p] = p in vars ? { v: vars[p] } : null; vars = Object.assign({}, vars, { [p]: av[i] }); });
+      ps.forEach((p, i) => { old[p] = p in vars ? { v: vars[p] } : null; vars = Object.assign({}, vars, { [p]: av[i] }); if (o.params) pHist(p, av[i]); });
       let out, got = false; fnDepth++;
       try { exec(Q.body); } catch (e) { if (!(e instanceof Ret)) { fnDepth--; throw e; } out = e.v; got = true; }
       fnDepth--;
-      if (ps.length) { const v2 = Object.assign({}, vars); ps.forEach((p) => { if (old[p]) v2[p] = old[p].v; else delete v2[p]; }); vars = v2; }
+      if (ps.length) { const v2 = Object.assign({}, vars); ps.forEach((p) => { if (old[p]) v2[p] = old[p].v; else delete v2[p]; if (o.params) pHist(p, old[p] ? old[p].v : undefined, !old[p]); }); vars = v2; }
       reads = keep.reads; items = keep.items;
       if (!got) return fail(n, a, 'függvény');
       return out;
@@ -985,13 +1090,13 @@ const DigBlock = (() => {
       const av = argv(n), ps = B.params || [], old = {};
       clearUnder(n.id); push(n, tick);
       const Q = ids(prog(B.proc), n.id + '.d.');
-      ps.forEach((p, i) => { old[p] = p in vars ? { v: vars[p] } : null; vars = Object.assign({}, vars, { [p]: av[i] }); });
+      ps.forEach((p, i) => { old[p] = p in vars ? { v: vars[p] } : null; vars = Object.assign({}, vars, { [p]: av[i] }); if (o.params) pHist(p, av[i]); });
       if (B.ret) {                                                               // v1.2: függvény utasításként – az érték elvész
         let got = false; fnDepth++;
         try { exec(Q.body); } catch (e) { if (!(e instanceof Ret)) { fnDepth--; throw e; } got = true; }
         fnDepth--; if (!got) return fail(n, n, 'függvény');
       } else exec(Q.body);
-      if (ps.length) { const v2 = Object.assign({}, vars); ps.forEach((p) => { if (old[p]) v2[p] = old[p].v; else delete v2[p]; }); vars = v2; }
+      if (ps.length) { const v2 = Object.assign({}, vars); ps.forEach((p) => { if (old[p]) v2[p] = old[p].v; else delete v2[p]; if (o.params) pHist(p, old[p] ? old[p].v : undefined, !old[p]); }); vars = v2; }
     }
     function one(n) {
       const B = BLOCKS[n.op], x = n.args;
@@ -1075,6 +1180,356 @@ const DigBlock = (() => {
     return trace(frames, { T: t, end, err, s0, hist, world: W, halt });
   }
 
+  /* ── v1.3: szálas futás – klónok, üzenetek, események (determinisztikus, körforgó ütemező) ── */
+  function runThreads(P0, world, o) {
+    const W = world || { init: () => ({}), act: () => null, sense: () => undefined };
+    const SP = Array.isArray(P0) && P0.length && P0[0] && P0[0].prog ? P0 : [{ name: '0', prog: P0 }];
+    const ROUND = o.round || 1 / 60, RATE = o.rate || Infinity, MAXS = o.maxSteps || 200000;
+    const MAXC = o.maxClones != null ? o.maxClones : o.maxThreads != null ? o.maxThreads : 300;
+    const UNTIL = o.until != null ? o.until : 60, seed = o.seed == null ? 1 : o.seed;
+    /* lépések tömör oszlopokban (egy lépés = egy szál egy blokkja egy körben) */
+    const C = { t0: [], t1: [], th: [], id: [], op: [], val: [], test: [], mk: [], lim: [] };
+    const rounds = { t0: [], d: [], k: [] }, log = [], objs = [], ths = [], byOb = {}, byTh = {};
+    let gv = Object.assign({}, o.vars || {});
+    for (const k in o.lists || {}) gv[k] = o.lists[k].slice();
+    const ghist = {}; for (const k in gv) ghist[k] = [{ t: 0, v: gv[k] }];
+    const MK0 = { loops: {}, tests: {} }, cn = SP.map(() => 0), procs = {};
+    const locs = SP.map((sp) => new Set([].concat(o.local || [], sp.local || [])));
+    let cur = null, end = 'kész', err = null, errT = null, live = 0, ai = 0, pool = [], TT = 0;
+    function Ret(v) { this.v = v; }
+
+    /* ── objektumok (az eredeti szereplők és a klónjaik) és szálak ── */
+    function newObj(sp, parent) {
+      const n = parent ? ++cn[sp] : 0, id = parent ? sp + '#' + n : String(sp), t = parent ? cur.t1 : 0;
+      const s = parent ? (W.clone ? W.clone(parent.s, { ob: id, sp, n }) : Object.assign({}, parent.s))
+        : SP[sp].s0 !== undefined ? SP[sp].s0 : W.init ? W.init(SP[sp].name, sp) : {};
+      const lv = parent ? parent.lv : Object.assign({}, SP[sp].vars || {});
+      const ob = { id, sp, n, s, lv, lh: {}, sh: [{ t, s }], born: t, died: Infinity, alive: true, parent: parent ? parent.id : null,
+        loc: locs[sp], rnd: U.rngh(seed + ':' + id), ths: [] };
+      for (const k in lv) ob.lh[k] = [{ t, v: lv[k] }];
+      objs.push(ob); byOb[id] = ob; if (parent) live++;
+      return ob;
+    }
+    const kill = (T, t) => { if (!T.dead) { T.dead = true; T.died = t; } };
+    function startHat(ob, hat, j, wake) {
+      const id = ob.id + ':' + j;
+      for (const T0 of ob.ths) if (T0.id === id) kill(T0, wake);              // újraindítás: a régi szál leáll
+      const T = { id, ix: ths.length, ob, hat, dead: false, wake, born: wake, died: Infinity, mk: MK0, pv: null, fn: 0, atomic: 0, steps: [] };
+      T.gen = gHat(T); ths.push(T); ob.ths.push(T); pool.push(T); byTh[id] = T;
+      return T;
+    }
+    function trigger(ob, name, arg, wake) {
+      let k = 0;
+      SP[ob.sp].prog.body.forEach((h, j) => {
+        if (h.op !== name || BLOCKS[h.op].shape !== 'esemény') return;
+        if (arg != null && !(h.args[0] && h.args[0].v === arg)) return;
+        startHat(ob, h, j, wake); k++;
+      });
+      return k;
+    }
+    function triggerAll(name, arg, wake) { let k = 0; for (const ob of objs.slice()) if (ob.alive) k += trigger(ob, name, arg, wake); return k; }
+
+    /* ── lépés (a futó szál egy blokkja, a kör egy szeletében) ── */
+    function push(n, x = {}) {
+      const T = cur.T;
+      if (T.atomic) return -1;
+      if (cur.done) throw new Error('DigBlock: egy szelet két lépést tenne (' + n.op + ')');
+      if (C.t0.length >= MAXS) { end = 'korlát'; throw STOP; }
+      const i = C.t0.length;
+      C.t0.push(cur.t0); C.t1.push(cur.t1); C.th.push(T.ix); C.id.push(n.id); C.op.push(n.op);
+      C.val.push(x.val); C.test.push(x.test == null ? null : x.test); C.mk.push(T.mk); C.lim.push(!!x.lim);
+      T.steps.push(i); cur.done = true;
+      return i;
+    }
+    function fail(T, n, sub, kind) {
+      err = { id: sub.id || n.id, sid: n.id, kind, th: T.id, ob: T.ob.id, sp: T.ob.sp };
+      T.atomic = 0; cur.done = false; const i = push(n, {}); errT = C.t0[i]; end = 'hiba'; throw STOP;
+    }
+    const setMk = (T, kind, id, v) => { const m = Object.assign({}, T.mk[kind]); if (v === undefined) delete m[id]; else m[id] = v; T.mk = Object.assign({}, T.mk, { [kind]: m }); };
+    const clearUnder = (T, id) => {
+      const p = id + '.'; let ch = false; const lo = Object.assign({}, T.mk.loops), te = Object.assign({}, T.mk.tests);
+      for (const k in lo) if (k.startsWith(p)) { delete lo[k]; ch = true; }
+      for (const k in te) if (k.startsWith(p)) { delete te[k]; ch = true; }
+      if (ch) T.mk = Object.assign({}, T.mk, { loops: lo, tests: te });
+    };
+    /* változók: a hívás paramétere (szálé) → az objektum saját változója (o.local / sprite.local) → közös */
+    const scope = (T, k) => (T.pv && k in T.pv ? 'p' : T.ob.loc.has(k) ? 'o' : 'g');
+    const hasVar = (T, k) => { const s = scope(T, k); return s === 'p' || (s === 'o' ? k in T.ob.lv : k in gv); };
+    const getVar = (T, k) => { const s = scope(T, k); return s === 'p' ? T.pv[k] : s === 'o' ? T.ob.lv[k] : gv[k]; };
+    function setVar(T, k, v) {
+      const s = scope(T, k), t = cur.t1;
+      if (s === 'p') { T.pv = Object.assign({}, T.pv, { [k]: v }); return; }
+      if (s === 'o') { const ob = T.ob; ob.lv = Object.assign({}, ob.lv, { [k]: v }); (ob.lh[k] = ob.lh[k] || []).push({ t, v }); return; }
+      gv = Object.assign({}, gv, { [k]: v }); (ghist[k] = ghist[k] || []).push({ t, v });
+    }
+    const numOk = (v) => typeof v === 'number' || (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim().replace('−', '-').replace(',', '.')));
+    const numOf = (T, v, n, sub) => {
+      if (typeof v === 'number') return v;
+      if (numOk(v)) return +v.trim().replace('−', '-').replace(',', '.');
+      return fail(T, n, sub, 'típus');
+    };
+    function getList(T, name, n, sub) {
+      if (!hasVar(T, name)) return fail(T, n, sub, 'változó');
+      const v = getVar(T, name); if (!Array.isArray(v)) return fail(T, n, sub, 'típus');
+      return v;
+    }
+    function idxOf(T, v, len, n, sub) { const i = numOf(T, v, n, sub); if (!Number.isInteger(i) || i < 1 || i > len) return fail(T, n, sub, 'index'); return i; }
+    const fmtR = (v) => (typeof v === 'number' ? (Number.isInteger(v) ? String(v) : String(+v.toFixed(6)).replace('.', ',')).replace('-', '−') : typeof v === 'boolean' ? lab(v ? 'igaz felirat' : 'hamis felirat') : v);
+    const ctxOf = (T, id) => ({ t: cur.t0, id, ob: T.ob.id, sp: T.ob.sp, n: T.ob.n, rnd: T.ob.rnd });
+    const argv = (T, n) => n.args.map((a) => (a.op ? ev(T, a, n) : a.k && n.op !== 'lépés' ? lab(a.k) : a.v));
+    const sense = (T, name, args, a) => W.sense ? W.sense(T.ob.s, name, args, ctxOf(T, a.id)) : undefined;
+    function procOf(T, id, B) { const k = T.ob.sp + '|' + id; return procs[k] || (procs[k] = ids(prog(B.proc), id + '.d.')); }
+    /* függvény kifejezésben: egy lépésben, belső lépések nélkül (atomi) */
+    function callFn(T, a, n, B) {
+      const av = a.args.map((q) => (q.op ? ev(T, q, n) : q.k ? lab(q.k) : q.v)), ps = B.params || [], old = T.pv;
+      T.pv = Object.assign({}, T.pv || {}); ps.forEach((p, i) => { T.pv[p] = av[i]; });
+      T.atomic++; T.fn++; let out, got = false;
+      try { const g = gExec(T, procOf(T, a.id, B).body); while (!g.next().done); } catch (e) { if (!(e instanceof Ret)) throw e; out = e.v; got = true; }
+      finally { T.atomic = Math.max(0, T.atomic - 1); T.fn--; T.pv = old; }
+      if (!got) return fail(T, n, a, 'függvény');
+      return out;
+    }
+    function ev(T, a, n) {
+      if (!a.op) return a.k ? lab(a.k) : Array.isArray(a.v) ? a.v.slice() : a.v;
+      const x = a.args, B = BLOCKS[a.op], N = (q) => numOf(T, ev(T, q, n), n, a);
+      switch (a.op) {
+        case 'lista': return getList(T, x[0].v, n, a).slice();
+        case 'elem': { const Lv = getList(T, x[0].v, n, a), i = idxOf(T, ev(T, x[1], n), Lv.length, n, a); return Lv[i - 1]; }
+        case 'hossz': return getList(T, x[0].v, n, a).length;
+        case 'egészrész': return Math.floor(N(x[0]) + 1e-9);
+        case 'maradék': { const p = N(x[0]), q = N(x[1]); if (q === 0) return fail(T, n, a, 'nulla'); return +(p - q * Math.floor(p / q + 1e-12)).toFixed(9); }
+        case 'változó': { const k = x[0].v; if (!hasVar(T, k)) return fail(T, n, a, 'változó'); return getVar(T, k); }
+        case 'válasz': return gv['válasz'] == null ? '' : gv['válasz'];
+        case 'érzékelő': { const v = sense(T, x[0].v, [], a); if (v === undefined) return fail(T, n, a, 'érzékelő'); return v; }
+        case '+': return N(x[0]) + N(x[1]);
+        case '−': return N(x[0]) - N(x[1]);
+        case '·': return N(x[0]) * N(x[1]);
+        case ':': { const p = N(x[0]), q = N(x[1]); if (q === 0) return fail(T, n, a, 'nulla'); return p / q; }
+        case '<': case '>': case '≤': case '≥': { const p = N(x[0]), q = N(x[1]); return a.op === '<' ? p < q : a.op === '>' ? p > q : a.op === '≤' ? p <= q : p >= q; }
+        case '=': { const p = ev(T, x[0], n), q = ev(T, x[1], n); return numOk(p) && numOk(q) ? Math.abs(numOf(T, p, n, a) - numOf(T, q, n, a)) < 1e-9 : String(p) === String(q); }
+        case 'és': return !!ev(T, x[0], n) && !!ev(T, x[1], n);
+        case 'vagy': return !!ev(T, x[0], n) || !!ev(T, x[1], n);
+        case 'nem': return !ev(T, x[0], n);
+        case 'összefűz': return String(fmtR(ev(T, x[0], n))) + String(fmtR(ev(T, x[1], n)));
+        case 'véletlen': { const p = Math.round(N(x[0])), q = Math.round(N(x[1])); return Math.min(p, q) + Math.floor(T.ob.rnd() * (Math.abs(q - p) + 1)); }
+        default:
+          if (B && B.proc && B.ret) return callFn(T, a, n, B);
+          if (B && B.sense) {
+            const av = argv(T, a), nm = typeof B.sense === 'function' ? B.sense(av) : B.sense;
+            const v = sense(T, nm, av, a); if (v === undefined) return fail(T, n, a, 'érzékelő');
+            return B.shape === 'feltétel' ? !!v : v;
+          }
+          return fail(T, n, a, 'ismeretlen');
+      }
+    }
+    /* a világ hajtja végre (a szál objektumának állapotán); utána a világ eseményt jelezhet (world.events) */
+    function act(T, n) {
+      const ob = T.ob, s0 = ob.s, r = W.act ? W.act(s0, n.op, argv(T, n), ctxOf(T, n.id)) : null;
+      if (!r) return fail(T, n, n, 'ismeretlen');
+      push(n, {});
+      if (r.s !== undefined && r.s !== s0) { ob.s = r.s; ob.sh.push({ t: cur.t1, s: r.s }); }
+      const evs = W.events ? W.events(ob.s, s0, { ob: ob.id, sp: ob.sp, t: cur.t1 }) : null;
+      if (evs) for (const e of evs) {
+        const k = e.all ? triggerAll(e.name, e.arg, cur.re) : trigger(e.target != null && byOb[e.target] ? byOb[e.target] : ob, e.name, e.arg, cur.re);
+        log.push({ t: cur.t1, kind: 'esemény', name: e.name, ob: ob.id, sp: ob.sp, th: T.id, n: k });
+      }
+    }
+    function* gExec(T, list) { for (const n of list) yield* gOne(T, n); }
+    function* gHat(T) { clearUnder(T, T.hat.id); push(T.hat, {}); yield; yield* gExec(T, T.hat.body[0]); }
+    function* gCall(T, n, B) {
+      const av = argv(T, n), ps = B.params || [], old = T.pv;
+      clearUnder(T, n.id); push(n, {}); yield;
+      T.pv = Object.assign({}, T.pv || {}); ps.forEach((p, i) => { T.pv[p] = av[i]; });
+      const Q = procOf(T, n.id, B);
+      if (B.ret) {
+        let got = false; T.fn++;
+        try { yield* gExec(T, Q.body); } catch (e) { if (!(e instanceof Ret)) throw e; got = true; } finally { T.fn--; }
+        T.pv = old; if (!got) fail(T, n, n, 'függvény');
+      } else { yield* gExec(T, Q.body); T.pv = old; }
+    }
+    function* gOne(T, n) {
+      const B = BLOCKS[n.op], x = n.args;
+      if (B.shape === 'esemény') { clearUnder(T, n.id); push(n, {}); yield; yield* gExec(T, n.body[0]); return; }
+      switch (n.op) {
+        case 'ismételd változóval': {
+          const vn = x[0].v, a0 = Math.round(numOf(T, ev(T, x[1], n), n, x[1])), b0 = Math.round(numOf(T, ev(T, x[2], n), n, x[2]));
+          for (let k = a0, r = 1; k <= b0; k++, r++) { clearUnder(T, n.id); setMk(T, 'loops', n.id, r); setVar(T, vn, k); push(n, { val: k }); yield; yield* gExec(T, n.body[0]); }
+          setMk(T, 'loops', n.id, undefined); return;
+        }
+        case 'ismételd minden elemre': {
+          const vn = x[0].v, snap = getList(T, x[1].v, n, x[1]).slice();
+          for (let j = 0; j < snap.length; j++) { clearUnder(T, n.id); setMk(T, 'loops', n.id, j + 1); setVar(T, vn, snap[j]); push(n, { val: snap[j] }); yield; yield* gExec(T, n.body[0]); }
+          setMk(T, 'loops', n.id, undefined); return;
+        }
+        case 'tedd a listába': { const v = ev(T, x[0], n), nv = getList(T, x[1].v, n, x[1]).concat([v]); setVar(T, x[1].v, nv); push(n, { val: v }); yield; return; }
+        case 'cseréld': {
+          const Lv = getList(T, x[0].v, n, x[0]), i = idxOf(T, ev(T, x[1], n), Lv.length, n, x[1]), v = ev(T, x[2], n), nv = Lv.slice();
+          nv[i - 1] = v; setVar(T, x[0].v, nv); push(n, { val: v }); yield; return;
+        }
+        case 'ürítsd ki': { const ln = x[0].v; if (hasVar(T, ln) && !Array.isArray(getVar(T, ln))) fail(T, n, x[0], 'típus'); setVar(T, ln, []); push(n, { val: [] }); yield; return; }
+        case 'add vissza': { if (!T.fn) fail(T, n, n, 'függvény'); const v = ev(T, x[0], n); push(n, { val: v }); yield; throw new Ret(v); }
+        case 'ismételd': {
+          const N = Math.round(numOf(T, ev(T, x[0], n), n, x[0]));
+          for (let k = 1; k <= N; k++) { clearUnder(T, n.id); setMk(T, 'loops', n.id, k); push(n, { val: k }); yield; yield* gExec(T, n.body[0]); }
+          setMk(T, 'loops', n.id, undefined); return;
+        }
+        case 'amíg': {
+          for (let k = 1; ; k++) {
+            clearUnder(T, n.id); const v = !!ev(T, x[0], n); setMk(T, 'tests', n.id, v); if (v) setMk(T, 'loops', n.id, k);
+            push(n, { test: v, val: v ? k : null }); yield;
+            if (!v) break; yield* gExec(T, n.body[0]);
+          }
+          setMk(T, 'loops', n.id, undefined); return;
+        }
+        case 'mindig': for (let k = 1; ; k++) { clearUnder(T, n.id); setMk(T, 'loops', n.id, k); push(n, { val: k }); yield; yield* gExec(T, n.body[0]); }
+        case 'ha': { clearUnder(T, n.id); const v = !!ev(T, x[0], n); setMk(T, 'tests', n.id, v); push(n, { test: v }); yield; if (v) yield* gExec(T, n.body[0]); return; }
+        case 'ha-különben': { clearUnder(T, n.id); const v = !!ev(T, x[0], n); setMk(T, 'tests', n.id, v); push(n, { test: v }); yield; yield* gExec(T, v ? n.body[0] : n.body[1]); return; }
+        case 'várj': { const d = Math.max(0, numOf(T, ev(T, x[0], n), n, x[0])); push(n, { val: d }); T.wake = cur.t0 + d; yield; return; }
+        case 'állj': push(n, {}); end = 'állj'; throw STOP;
+        case 'legyen': { const v = ev(T, x[1], n); setVar(T, x[0].v, v); push(n, { val: v }); yield; return; }
+        case 'növeld': {
+          const k = x[0].v; if (!hasVar(T, k)) fail(T, n, x[0], 'változó');
+          const v = numOf(T, getVar(T, k), n, n) + numOf(T, ev(T, x[1], n), n, x[1]); setVar(T, k, v); push(n, { val: v }); yield; return;
+        }
+        case 'kérdezd': {
+          ev(T, x[0], n); const A0 = (o.answers || [])[ai++], ans = A0 == null ? '' : typeof A0 === 'object' ? lab(A0.k) : String(A0);
+          setVar(T, 'válasz', ans); push(n, { val: ans }); yield; return;
+        }
+        case 'mondd': { const v = ev(T, x[0], n); push(n, { val: v }); yield; return; }
+        /* v1.3 */
+        case 'küldd': {
+          const m = n.args[0].v; push(n, { val: m });
+          const k = triggerAll('üzenetre', m, cur.re);
+          log.push({ t: cur.t0, kind: 'üzenet', name: m, ob: T.ob.id, sp: T.ob.sp, th: T.id, id: n.id, n: k }); yield; return;
+        }
+        case 'klónozd magad': {
+          if (live >= MAXC) { push(n, { lim: true }); log.push({ t: cur.t0, kind: 'korlát', ob: T.ob.id, sp: T.ob.sp, th: T.id, id: n.id }); yield; return; }
+          const i = push(n, {}), nob = newObj(T.ob.sp, T.ob); if (i >= 0) C.val[i] = nob.id;
+          const k = trigger(nob, 'klónként indulva', null, cur.re);
+          log.push({ t: cur.t0, kind: 'klón', ob: nob.id, parent: T.ob.id, sp: T.ob.sp, th: T.id, id: n.id, n: k }); yield; return;
+        }
+        case 'töröld ezt a klónt': {
+          push(n, {}); const ob = T.ob;
+          if (ob.n > 0 && ob.alive) {
+            ob.alive = false; ob.died = cur.t1; live--; for (const T2 of ob.ths) kill(T2, cur.t1);
+            log.push({ t: cur.t0, kind: 'törlés', ob: ob.id, sp: ob.sp, th: T.id, id: n.id });
+          }
+          yield; return;
+        }
+        default: {
+          if (B.proc) { yield* gCall(T, n, B); return; }
+          if (!B.world && !B.body) fail(T, n, n, 'ismeretlen');
+          if (B.body) clearUnder(T, n.id);
+          if (B.world) act(T, n); else push(n, {});
+          yield;
+          if (B.body) for (const L0 of n.body) yield* gExec(T, L0);
+        }
+      }
+    }
+
+    /* ── ütemező: körönként minden futó szál egy blokkot lép, a szálak létrehozási sorrendjében ── */
+    try {
+      SP.forEach((sp, i) => newObj(i, null));
+      for (const ob of objs.slice()) trigger(ob, 'indításkor', null, 0);
+      const evs = (o.events || []).slice().sort((p, q) => p.t - q.t);
+      let ei = 0, t = 0;
+      for (;;) {
+        while (ei < evs.length && evs[ei].t <= t + 1e-9) {
+          const e = evs[ei++], k = triggerAll(e.name, e.target == null ? null : e.target, t);
+          log.push({ t, kind: 'külső', name: e.name, target: e.target, n: k });
+        }
+        pool = pool.filter((T) => !T.dead);
+        const due = pool.filter((T) => T.wake <= t + 1e-9);
+        if (!due.length) {
+          let nt = Infinity; for (const T of pool) nt = Math.min(nt, T.wake);
+          if (ei < evs.length) nt = Math.min(nt, evs[ei].t);
+          if (nt === Infinity) { end = 'kész'; break; }
+          if (nt >= UNTIL - 1e-9) { t = UNTIL; end = 'idő'; break; }
+          t = nt; continue;
+        }
+        const K = due.length, d = Math.max(ROUND, K / RATE), dd = d / K;
+        rounds.t0.push(t); rounds.d.push(d); rounds.k.push(K);
+        for (let j = 0; j < K; j++) {
+          const T = due[j]; if (T.dead) continue;
+          cur = { T, t0: t + j * dd, t1: t + (j + 1) * dd, re: t + d, done: false };
+          if (T.gen.next().done) kill(T, T.steps.length ? C.t1[T.steps[T.steps.length - 1]] : cur.t0);
+        }
+        t += d;
+        if (t >= UNTIL - 1e-9) { end = 'idő'; break; }
+      }
+      TT = t;
+    } catch (e) { if (e !== STOP) throw e; TT = C.t1.length ? C.t1[C.t1.length - 1] : 0; }
+    return threadTrace(C, { T: TT, end, err, errT, log, rounds, objs, ths, byOb, byTh, ghist, keep: o.keep, SP });
+  }
+
+  /* a szálas nyomvonal: lekérdezések a tömör oszlopokból (keep: 'mind' → R.frames azonnal; 'ritkít' → csak kérésre) */
+  function threadTrace(C, I) {
+    const N = C.t0.length, { objs, ths, byOb, byTh, ghist, rounds } = I, MK0 = { loops: {}, tests: {} };
+    const bs = (n, get, t) => { let lo = 0, hi = n - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (get(m) <= t + 1e-9) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
+    const idx = (t) => bs(N, (m) => C.t0[m], t);
+    const lastOf = (T, t) => { const S = T.steps, r = bs(S.length, (m) => C.t0[S[m]], t); return r < 0 ? -1 : S[r]; };
+    const hAt = (h, t) => bs(h.length, (m) => h[m].t, t);
+    const first = {}; for (let i = 0; i < N; i++) if (first[C.id[i]] == null) first[C.id[i]] = C.t1[i];
+    const frame = (i) => {
+      const T = ths[C.th[i]];
+      return { t0: C.t0[i], t1: C.t1[i], id: C.id[i], op: C.op[i], th: T.id, tix: T.ix, ob: T.ob.id, sp: T.ob.sp, val: C.val[i], test: C.test[i],
+        mk: C.mk[i], lim: C.lim[i], err: I.err && I.end === 'hiba' && i === N - 1 ? I.err : null, halt: null };
+    };
+    const fillV = (out, H, t) => {
+      for (const k in H) { const h = H[k], j = hAt(h, t); if (j >= 0 && !h[j].gone) out[k] = { v: h[j].v, pv: j > 0 && !h[j - 1].gone ? h[j - 1].v : undefined, tc: j > 0 ? h[j].t : -99 }; }
+      return out;
+    };
+    const stateAt = (t, id) => { const ob = byOb[id == null ? '0' : id]; if (!ob) return undefined; const j = hAt(ob.sh, t); return ob.sh[Math.max(0, j)].s; };
+    let FR = null;
+    const R = {
+      threaded: true, T: I.T, end: I.end, err: I.err, errT: I.errT, halt: null, log: I.log, rounds, n: N, s0: stateAt(0, '0'),
+      objs: objs.map((ob) => ({ id: ob.id, sp: ob.sp, name: I.SP[ob.sp].name, n: ob.n, parent: ob.parent, born: ob.born, died: ob.died })),
+      step: (i) => (i >= 0 && i < N ? frame(i) : null),
+      stepAt(t) { const i = idx(t); return i >= 0 && t < C.t1[i] - 1e-9 ? frame(i) : null; },
+      roundAt(t) { const r = bs(rounds.t0.length, (m) => rounds.t0[m], t); return r < 0 ? null : { r, t0: rounds.t0[r], d: rounds.d[r], k: rounds.k[r] }; },
+      stateAt,
+      varsAt(t, ob) { const out = fillV({}, ghist, t); if (ob != null && byOb[ob]) fillV(out, byOb[ob].lh, t); return out; },
+      objects(t) {
+        const out = [];
+        for (const ob of objs) if (ob.born <= t + 1e-9 && t < ob.died - 1e-9) out.push({ id: ob.id, sp: ob.sp, n: ob.n, s: stateAt(t, ob.id), born: ob.born, died: ob.died });
+        return out;
+      },
+      threads(t) {
+        const out = [];
+        for (const T of ths) {
+          if (T.born > t + 1e-9 || t >= T.died - 1e-9) continue;
+          const i = lastOf(T, t);
+          out.push({ th: T.id, ob: T.ob.id, sp: T.ob.sp, hat: T.hat.id, id: i >= 0 ? C.id[i] : T.hat.id, i, run: i >= 0 && t < C.t1[i] - 1e-9 });
+        }
+        return out;
+      },
+      mkAt(t, th) { const T = byTh[th]; if (!T) return MK0; const i = lastOf(T, t); return i >= 0 ? C.mk[i] : MK0; },
+      doneAt(t, th) {
+        const s = new Set();
+        if (th != null) { const T = byTh[th]; if (T) for (const i of T.steps) { if (C.t1[i] > t + 1e-9) break; s.add(C.id[i]); } return s; }
+        for (const k in first) if (first[k] <= t + 1e-9) s.add(k);
+        return s;
+      },
+      at(t) {
+        const i = idx(t), base = { vars: R.varsAt(t), s: stateAt(t, '0') };
+        Object.defineProperty(base, 'th', { enumerable: true, get() {
+          const m = {}; for (const x of R.threads(t)) { const ob = x.ob; m[x.th] = { ob, sp: x.sp, s: stateAt(t, ob), id: x.id, get vars() { return R.varsAt(t, ob); } }; } return m;
+        } });
+        if (i < 0) return Object.assign(base, { i: -1, frame: null, id: null, u: 0, mk: MK0 });
+        const inside = t > 1e-9 && t < C.t1[i] - 1e-9, d = C.t1[i] - C.t0[i];
+        return Object.assign(base, { i, frame: frame(i), id: inside ? C.id[i] : null, u: inside ? (d > 0 ? clamp((t - C.t0[i]) / d) : 1) : 1, mk: C.mk[i] });
+      },
+      next(t) { const r = bs(N, (m) => C.t1[m], t + 1e-6); return r + 1 < N ? C.t1[r + 1] : R.T; },
+      prev(t) { let r = 0; const i = bs(N, (m) => C.t0[m], t - 2e-6); if (i >= 0) r = C.t0[i]; return r; },
+      until(t, pred) { for (let i = Math.max(0, idx(t + 1e-6) + 1); i < N; i++) if (C.t0[i] > t + 1e-6 && pred(frame(i))) return C.t0[i]; return null; },
+      count(t, pred) { let k = 0; for (let i = 0; i < N; i++) { if (C.t1[i] > t + 1e-9) break; if (!pred || pred(frame(i))) k++; } return k; },
+      look: () => null,
+    };
+    Object.defineProperty(R, 'frames', { enumerable: true, get() { if (!FR) { FR = []; for (let i = 0; i < N; i++) FR.push(frame(i)); } return FR; } });
+    if ((I.keep || (N <= 20000 ? 'mind' : 'ritkít')) === 'mind') void R.frames;
+    return R;
+  }
+
   /* ── rajzelemek ── */
   const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
   function icon(cat, x, y, s, col) {
@@ -1100,6 +1555,19 @@ const DigBlock = (() => {
   function diamond(c, x, y, r) { c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath(); }
 
   /* ── szerkesztő ── */
+  /* v1.3: a szálas futás nézete egy szerkesztőhöz (sprite): kiemelt szálak (≤ 3), jelzések, szálszám, klónkorlát */
+  const stmtOf = (id) => { if (id == null) return null; const j = id.indexOf('.d.'); return (j > 0 ? id.slice(0, j) : id).replace(/(\.p\d+)+$/, ''); };
+  function thrView(R, q) {
+    const t = q.t || 0, sp = q.sprite || 0, live = R.threads(t).filter((x) => x.sp === sp), hiT = [];
+    for (const w of [].concat(q.th == null ? [] : q.th)) for (const x of live) if ((x.th === w || x.ob === w) && hiT.length < 3 && !hiT.includes(x)) hiT.push(x);
+    const cur = new Set(hiT.map((x) => stmtOf(x.id)));
+    const mk = hiT.length ? R.mkAt(t, hiT[0].th) : { loops: {}, tests: {} };
+    const done = hiT.length ? R.doneAt(t, hiT[0].th) : null;
+    const cnt = new Map();
+    if (q.count) for (const x of live) { const k = q.count === 'szkript' ? x.hat : stmtOf(x.id); cnt.set(k, (cnt.get(k) || 0) + 1); }
+    const lim = new Set(); for (const e of R.log) if (e.kind === 'korlát' && e.sp === sp && e.t <= t + 1e-9) lim.add(e.id);
+    return { cur, mk, done, cnt, lim, alive: hiT.length > 0, hi: hiT };
+  }
   const LEVEL = { nincs: 0, paraméter: 1, sorrend: 2, teljes: 3 };
   const OPFAM = [['<', '≤', '>', '≥', '='], ['és', 'vagy'], ['+', '−', '·', ':']];
   const warned = new Set();
@@ -1191,17 +1659,18 @@ const DigBlock = (() => {
               if (!B0.length) { slots.push({ puid: n.uid, br: b, index: 0, x: x + D.ind, y: y + 13 * S }); items.push({ kind: 'üres', node: n, key: n.uid + ':ü' + b, x: x + D.ind, y, w: 140 * S, h: 26 * S }); y += 26 * S + D.gap; }
               else { const r = list(B0, x + D.ind, y, n.uid, b); y = r.y; fw = Math.max(fw, D.ind + r.w); }
             });
-            const ei = { kind: 'vége', node: n, key: n.uid + ':v', x, y, h: D.bar }; items.push(ei);
-            it.rail = [ys + h, y]; it.end = ei; y += D.bar + D.gap;
+            if (o.hatEnd === false && B.shape === 'esemény') { it.rail = [ys + h, y - D.gap]; it.end = null; }      // v1.3: záró sáv nélkül
+            else { const ei = { kind: 'vége', node: n, key: n.uid + ':v', x, y, h: D.bar }; items.push(ei); it.rail = [ys + h, y]; it.end = ei; y += D.bar + D.gap; }
           }
           boxes[n.id] = { x, y: ys, w, h, fb: { x, y: ys, w: fw, h: y - D.gap - ys } };
           it.fw = fw;
+          if (puid == null && o.scriptGap && j < L0.length - 1) y += o.scriptGap * S;                          // v1.3: szkriptek közti hely
         });
         slots.push({ puid, br, index: L0.length, x, y: y - D.gap / 2 });
         let w = 0; L0.forEach((n) => { w = Math.max(w, boxes[n.id].fb.w); });
         return { y, w };
       }
-      const r = list(P.body, x0, y0, null, 0);
+      const r = list(o.scripts ? P.body.filter((n, j) => o.scripts.includes(j)) : P.body, x0, y0, null, 0);     // v1.3: scripts
       // a vége/közép sávok szélessége a feliratukhoz igazodik
       items.forEach((it) => {
         if (it.kind === 'vége' || it.kind === 'közép') {
@@ -1328,14 +1797,16 @@ const DigBlock = (() => {
       const c = L.ctx, a0 = q.a == null ? 1 : q.a;
       if (q.markMax !== undefined) o.markMax = q.markMax;                      // v1.2
       if (a0 <= .003) return;
-      const Lr = current(), cur = q.run ? q.run.at(q.t || 0) : null, cid = cur && cur.id;
+      const TR = q.run && q.run.threaded ? q.run : null, tv = TR ? thrView(TR, q) : null;               // v1.3: szálas futás
+      const Lr = current(), cur = q.run && !TR ? q.run.at(q.t || 0) : null, cid = cur && cur.id;
       const curId0 = cid && cid.indexOf('.d.') > 0 ? cid.slice(0, cid.indexOf('.d.')) : cid;     // eljárás belseje → a hívó blokk
       const curId = curId0 && curId0.replace(/(\.p\d+)+$/, '');               // v1.2: függvényhívás (kifejezés) → az utasítás
       const hlt = q.run && q.run.halt && q.haltMark !== false && (q.t || 0) >= q.run.halt.t - 1e-9 ? q.run.halt : null;
-      const done = q.run && q.marks !== false ? q.run.doneAt(q.t || 0) : null;
+      const done = q.run && q.marks !== false ? (tv ? tv.done : q.run.doneAt(q.t || 0)) : null;
       const dim = new Set([].concat(q.dim || [])), hi = new Set([].concat(q.hi || []));
-      const lastF = q.run && q.run.frames.length ? q.run.frames[q.run.frames.length - 1] : null;
-      const errOn = q.run && q.run.err && lastF && (q.t || 0) >= lastF.t0 - 1e-9 ? q.run.err : null;
+      const lastF = TR ? (TR.n ? TR.step(TR.n - 1) : null) : q.run && q.run.frames.length ? q.run.frames[q.run.frames.length - 1] : null;
+      const errOn = q.run && q.run.err && lastF && (q.t || 0) >= lastF.t0 - 1e-9 && (!TR || TR.err.sp === (q.sprite || 0)) ? q.run.err : null;
+      const mEnd = {};                                                          // v1.3: a jelzések vége blokkonként (korlát felirat)
       const alphaOf = (it) => { let a = a0 * (dim.has(it.node.id) ? .28 : 1); if (q.place) { const pl = q.place(it.node.id, it.kind); if (pl && pl.a != null) a *= pl.a; } return a; };
       const posP = (it) => { const p = posOf(it); if (q.place) { const pl = q.place(it.node.id, it.kind); if (pl) { p.x += pl.dx || 0; p.y += pl.dy || 0; } } return p; };
       // paletta
@@ -1347,9 +1818,11 @@ const DigBlock = (() => {
       // sínek
       for (const it of Lr.items) {
         if (it.kind !== 'blokk' || !it.rail || it.node.uid === Lr.ghost) continue;
-        const p = posP(it), pe = posOf(it.end), col = CAT[BLOCKS[it.node.op].cat], act = cur && cur.mk && cur.mk.loops[it.node.id] != null && cur.id != null;
+        const p = posP(it), col = bcol(BLOCKS[it.node.op]);
+        const pe = it.end ? posOf(it.end) : { x: p.x, y: p.y + (it.rail[1] - it.y) - 8 };                                       // v1.3: hatEnd
+        const act = tv ? tv.alive && tv.mk.loops[it.node.id] != null : cur && cur.mk && cur.mk.loops[it.node.id] != null && cur.id != null;
         al(alphaOf(it)); c.fillStyle = col; const rw = act ? D.rail * 1.5 : D.rail;
-        c.fillRect(p.x + D.strip / 2 - rw / 2 + 2 * S, p.y + it.h - 4, rw, pe.y - (p.y + it.h) + 8 + (q.place && q.place(it.node.id, 'vége') ? (q.place(it.node.id, 'vége').dy || 0) : 0));
+        c.fillRect(p.x + D.strip / 2 - rw / 2 + 2 * S, p.y + it.h - 4, rw, pe.y - (p.y + it.h) + 8 + (it.end && q.place && q.place(it.node.id, 'vége') ? (q.place(it.node.id, 'vége').dy || 0) : 0));
       }
       // blokkok
       for (const it of Lr.items) {
@@ -1359,7 +1832,8 @@ const DigBlock = (() => {
         if (a <= .003) continue;
         if (it.kind === 'üres') { al(a * .7); rr(c, p.x, p.y, it.w, it.h, 8 * S); c.setLineDash([6, 5]); c.strokeStyle = 'rgba(28,36,64,.3)'; c.lineWidth = 2; c.stroke(); c.setLineDash([]); continue; }
         if (it.kind === 'vége' || it.kind === 'közép') { drawBar(it, p, a); continue; }
-        drawBlock(it, p, a, q, { cur: curId === it.node.id, done: done && done.has(it.node.id), hi: hi.has(it.node.id), mk: cur && cur.mk, run: q.run, frame: cur && cur.frame, errOn, hlt });
+        drawBlock(it, p, a, q, { cur: tv ? tv.cur.has(it.node.id) : curId === it.node.id, done: done && done.has(it.node.id), hi: hi.has(it.node.id), mk: tv ? tv.mk : cur && cur.mk, run: q.run, frame: cur && cur.frame, errOn, hlt,
+          cnt: tv ? tv.cnt.get(it.node.id) || 0 : 0, lim: tv ? tv.lim.has(it.node.id) : false, mEnd });
       }
       // húzott blokk a mutatón
       if (E.drag) {
@@ -1373,19 +1847,19 @@ const DigBlock = (() => {
       E.bp.forEach((id) => { const b = Lr.boxes[id]; if (!b) return; al(a0); c.beginPath(); c.arc(b.x - 14 * S, b.y + b.h / 2, 8 * S, 0, U.TAU); c.fillStyle = RED; c.fill(); });
       // lépéskorlát
       if (q.run && q.run.end === 'korlát' && (q.t || 0) >= q.run.T - 1e-6 && q.marks !== false) {
-        const lf = q.run.frames[q.run.frames.length - 1], b = lf && Lr.boxes[lf.id];
-        if (b) { al(a0); L.pill(lab('korlát felirat'), (q.mx || b.x + b.w + 12 * S), b.y + b.h / 2, { k: 'korlát felirat', s: 22 * S, w: 700, f: F.B, c: '#ffffff', bg: RED, pad: 10 * S }); }
+        const lf = lastF, b = lf && Lr.boxes[lf.id], me = lf && mEnd[lf.id];      // v1.3: a jelzések UTÁN (v1.2: az IGAZ/HAMIS helyére került)
+        if (b) { al(a0); L.pill(lab('korlát felirat'), me ? me.x : (q.mx || b.x + b.w + 12 * S), me ? me.y : b.y + b.h / 2, { k: 'korlát felirat', s: 22 * S, w: 700, f: F.B, c: '#ffffff', bg: RED, pad: 10 * S }); }
       }
       c.globalAlpha = 1;
     };
     function drawBar(it, p, a) {
-      const c = L.ctx, col = CAT[BLOCKS[it.node.op].cat];
+      const c = L.ctx, col = bcol(BLOCKS[it.node.op]);
       al(a); rr(c, p.x, p.y, it.w, it.h, 8 * S); c.fillStyle = CARD; c.fill(); c.strokeStyle = U.mix(col, CARD, .45); c.lineWidth = 2; c.stroke();
       c.save(); rr(c, p.x, p.y, it.w, it.h, 8 * S); c.clip(); c.fillStyle = col; c.fillRect(p.x, p.y, D.strip, it.h); c.restore();
       al(a); L.tx(it.s, p.x + D.strip + 12 * S, p.y + it.h / 2 + 1, { s: 22 * S, w: 600, f: F.B, c: MUT, b: 'middle', k: it.k });
     }
     function drawBlock(it, p, a, q, st = {}) {
-      const c = L.ctx, n = it.node, B = BLOCKS[n.op], col = CAT[B.cat], own = B.cat === 'saját';
+      const c = L.ctx, n = it.node, B = BLOCKS[n.op], col = bcol(B), own = B.cat === 'saját';
       const x = p.x, y = p.y, w = it.w, h = it.h, r = 10 * S;
       al(a * (st.lift ? .25 : .12)); rr(c, x + (st.lift ? 6 : 0), y + (st.lift ? 8 : 3), w, h, r); c.fillStyle = INK; c.fill();
       al(a); rr(c, x, y, w, h, r); c.fillStyle = st.hi ? '#eef5f6' : CARD; c.fill();
@@ -1400,20 +1874,32 @@ const DigBlock = (() => {
       // jelzések a blokk mellett: pipa, kör, IGAZ/HAMIS
       // v1.2: markMax mellett a fejléc alatti, fenntartott sorba (it.mrow)
       let mx = it.mrow ? x + D.ind + 4 * S : q.mx != null ? q.mx : x + w + 14 * S;
-      const my = it.mrow ? y + h + D.gap + D.ch / 2 : y + h / 2;
+      const mx0 = mx, my = it.mrow ? y + h + D.gap + D.ch / 2 : y + h / 2;
       if (st.done && !st.cur && q.marks !== false) { check(mx + 9 * S, my, a * .55, MUT); mx += 30 * S; }
-      if (q.marks === false || !st.mk) return;
-      const k = st.mk.loops[n.id];
+      const mko = q.marks !== false && !!st.mk;                               // v1.3: a szálszám jelzések nélkül is látszik
+      const k = mko ? st.mk.loops[n.id] : null;
       if (k != null && st.run && (q.t || 0) < st.run.T - 1e-9) {
         al(a); const b = L.pill(lab('kör felirat').replace('#', U.fmt(k)), mx, my, { k: 'kör felirat', s: 22 * S, w: 700, f: F.B, c: col, bg: CARD, bd: col, bw: 2, pad: 9 * S });
         mx = b.x + b.w + 10 * S;
       }
-      const tv = st.mk.tests[n.id];
+      const tv = mko ? st.mk.tests[n.id] : null;
       if (tv != null) {
         const on = st.cur; al(a * (on ? 1 : .7));
         const b = L.pill(lab(tv ? 'igaz felirat' : 'hamis felirat'), mx, my, { k: tv ? 'igaz felirat' : 'hamis felirat', s: 22 * S, w: 700, f: F.B, c: tv ? (on ? '#ffffff' : TEAL) : MUT, bg: tv && on ? TEAL : CARD, bd: tv ? TEAL : MUT, bw: 2, pad: 9 * S });
         if (b) mx = b.x + b.w + 10 * S;
       }
+      /* v1.3: hány szál áll épp ezen a blokkon (count) · klónkorlát */
+      if (st.cnt) {
+        const ck = has('szálszám felirat') ? 'szálszám felirat' : null;
+        al(a); const b = L.pill((ck ? lab(ck) : '× #').replace('#', U.fmt(st.cnt)), mx, my, { k: ck, s: 22 * S, w: 700, f: F.B, c: INK, bg: CARD, bd: MUT, bw: 2, pad: 9 * S });
+        mx = b.x + b.w + 10 * S;
+      }
+      if (st.lim && has('klónkorlát felirat')) {
+        al(a); const b = L.pill(lab('klónkorlát felirat'), mx, my, { k: 'klónkorlát felirat', s: 22 * S, w: 700, f: F.B, c: RED, bg: CARD, bd: RED, bw: 2.5, pad: 9 * S });
+        mx = b.x + b.w + 10 * S;
+      }
+      if (st.mEnd && mx !== mx0) st.mEnd[n.id] = { x: mx, y: my };            // csak ha volt jelzés (különben a v1.2 helye)
+      if (!mko) return;
       // a hiba- / megállásfelirat helye (v1.1: alapból a jelzések sorában, a blokk mellett)
       const ea = q.errAt == null ? 'mellett' : q.errAt;
       const epos = () => (ea === 'alatt' ? [x, y + h + 26 * S] : ea && typeof ea === 'object' ? [ea.x, ea.y] : [mx, my]);
@@ -1437,13 +1923,13 @@ const DigBlock = (() => {
       const c = L.ctx, p = R0.p;
       if (p.t === 'tx') {
         if (opEd(R0.owner)) {
-          const oc = CAT[BLOCKS[R0.owner.op].cat], hov = E.hover && E.hover.part === 'operátor' && E.hover.r && E.hover.r.owner === R0.owner;
+          const oc = bcol(BLOCKS[R0.owner.op]), hov = E.hover && E.hover.part === 'operátor' && E.hover.r && E.hover.r.owner === R0.owner;
           al(a); rr(c, R0.x - 6 * S, R0.cy - D.ch / 2 + 3 * S, R0.w + 12 * S, D.ch - 6 * S, 6 * S); c.fillStyle = hov ? U.mix(oc, CARD, .8) : CARD; c.fill();
           c.strokeStyle = oc; c.lineWidth = hov ? 2.5 : 1.5; c.stroke();
         }
         al(a); L.tx(p.s, R0.x, R0.cy + 1, { s: D.fs, w: 600, f: F.B, c: INK, b: 'middle', k: p.k }); return;
       }
-      const owner = R0.owner, ocol = CAT[BLOCKS[owner.op].cat];
+      const owner = R0.owner, ocol = bcol(BLOCKS[owner.op]);
       if (p.t === 'lit') {
         const hov = E.hover && E.hover.part === 'paraméter' && E.hover.r && E.hover.r.owner === owner && E.hover.r.p.i === p.i && Math.abs(E.hover.r.x - R0.x) < 1;
         al(a); rr(c, R0.x, R0.y, R0.w, R0.h, R0.h / 2); c.fillStyle = hov ? U.mix(ocol, CARD, .85) : CARD; c.fill();
@@ -1464,7 +1950,7 @@ const DigBlock = (() => {
         return;
       }
       if (p.t === 'ex') {
-        const B = BLOCKS[p.node.op], col = CAT[B.cat], cond = B.shape === 'feltétel';
+        const B = BLOCKS[p.node.op], col = bcol(B), cond = B.shape === 'feltétel';
         al(a); rr(c, R0.x, R0.y, R0.w, R0.h, cond ? 8 * S : R0.h / 2); c.fillStyle = U.mix(col, CARD, .9); c.fill(); c.strokeStyle = col; c.lineWidth = 2; c.stroke();
         if (cond) { diamond(c, R0.x + D.pad + 2 * S, R0.cy, 6 * S); c.fillStyle = col; c.fill(); }
       }
@@ -1583,24 +2069,28 @@ const DigBlock = (() => {
     if (o.x0 != null) x0 = Math.max(x0, o.x0);                                // két lista egymás alá igazítva
     const hi = o.hi, dimA = o.dim == null ? .35 : o.dim, cells = [];
     const cmp = new Set([].concat(o.cmp == null ? [] : o.cmp)), marks = o.mark || {};
-    const cxOf = (i) => x0 + (i - 1) * (cw + gap) + cw / 2;
+    /* v1.4: wrap – legfeljebb ennyi doboz egy sorban (alap: mind egy sorban), rowGap: a sorok közti hely, i0: az első index */
+    const wrap = o.wrap > 0 ? Math.floor(o.wrap) : Infinity, rg = (o.rowGap == null ? 34 : o.rowGap) * S, i0 = o.i0 == null ? 1 : o.i0;
+    const rowOf = (j) => (wrap === Infinity ? 0 : Math.floor(j / wrap + 1e-9)), colOf = (j) => j - rowOf(j) * (wrap === Infinity ? 0 : wrap);
+    const yOf = (j) => y + rowOf(j) * (ch + rg), cxOf = (i) => x0 + colOf(i - 1) * (cw + gap) + cw / 2;
     if (!n) { al(a * .6); rr(c, x0, y, cw, ch, 10 * S); c.setLineDash([6, 5]); c.strokeStyle = CAT.adat; c.lineWidth = 2; c.stroke(); c.setLineDash([]); }
     // reflektor: fénykúp felülről (a dobozok mögött)
     if (hi != null && o.spot !== false && n > 0) {
-      const sx = cxOf(clamp(hi, 1, n)), sh = (o.spotH || 96) * S, top = y - sh, hw0 = 12 * S, hw1 = cw / 2 + 12 * S, yb = y + ch + 8 * S;
+      const hj = clamp(hi, 1, n), yr = yOf(hj - 1);
+      const sx = cxOf(hj), low = rowOf(hj - 1) > 0, sh = low ? Math.max(4, rg - 2 * S) : (o.spotH || 96) * S, top = yr - sh, hw0 = 12 * S, hw1 = cw / 2 + 12 * S, yb = yr + ch + 8 * S;
       const g = c.createLinearGradient(0, top, 0, yb); g.addColorStop(0, 'rgba(236,178,52,.55)'); g.addColorStop(1, 'rgba(236,178,52,.12)');
       al(a); c.beginPath(); c.moveTo(sx - hw0, top); c.lineTo(sx + hw0, top); c.lineTo(sx + hw1, yb); c.lineTo(sx - hw1, yb); c.closePath(); c.fillStyle = g; c.fill();
-      al(a); rr(c, sx - 20 * S, top - 14 * S, 40 * S, 16 * S, 5 * S); c.fillStyle = INK; c.fill();
+      if (!low) { al(a); rr(c, sx - 20 * S, top - 14 * S, 40 * S, 16 * S, 5 * S); c.fillStyle = INK; c.fill(); }
     }
     for (let j = 0; j < n; j++) {
-      const i = j + 1, x = x0 + j * (cw + gap), cell = { x, y, w: cw, h: ch, cx: x + cw / 2 };
+      const i = j + 1, x = x0 + colOf(j) * (cw + gap), y = yOf(j), cell = { x, y, w: cw, h: ch, cx: x + cw / 2 };
       cells.push(cell);
       const inCur = j < cur.length, inPrev = !!(prev && j < prev.length), isNew = anim && inCur && !inPrev, gone = anim && !inCur && inPrev;
       if (!inCur && !gone) continue;
       const lit = hi != null ? clamp(1 - Math.abs(i - hi)) : 0;
       const ca = a * (hi != null ? lerp(dimA, 1, lit) : 1) * (isNew ? smooth(u) : gone ? 1 - u : 1);
       if (ca <= .003) continue;
-      if (o.idx !== false) { al(ca); L.tx(U.fmt(i), cell.cx, y - 16 * S, Object.assign({ a: 'center', b: 'middle', c: lit > .5 ? INK : MUT }, fi)); }
+      if (o.idx !== false) { al(ca); L.tx(U.fmt(i0 + j), cell.cx, y - 16 * S, Object.assign({ a: 'center', b: 'middle', c: lit > .5 ? INK : MUT }, fi)); }
       al(ca); rr(c, x, y, cw, ch, 10 * S); c.fillStyle = lit > 0 ? U.mix(CARD, '#f2cf6e', .65 * lit) : CARD; c.fill();
       c.strokeStyle = lit > .5 ? INK : CAT.adat; c.lineWidth = lit > .5 ? 3 : 2.5; c.stroke();
       if (marks[i]) { al(ca); rr(c, x - 5 * S, y - 5 * S, cw + 10 * S, ch + 10 * S, 13 * S); c.strokeStyle = marks[i]; c.lineWidth = 3.5; c.stroke(); }
@@ -1613,8 +2103,34 @@ const DigBlock = (() => {
       c.restore();
     }
     c.globalAlpha = ga0;
-    const w = (n ? x0 + n * (cw + gap) - gap : x0 + cw) - o.x;
-    return { x: o.x, y, w, h: ch, x0, cw, ch, gap, cells };
+    const nr = n ? rowOf(n - 1) + 1 : 1, nc = Math.min(n, wrap);
+    const w = (n ? x0 + nc * (cw + gap) - gap : x0 + cw) - o.x;
+    return { x: o.x, y, w, h: nr * ch + (nr - 1) * rg, x0, cw, ch, gap, cells, rows: nr };
+  }
+
+  /* ── v1.4: a futás nézete egy részlet- vagy definíció-szerkesztőre (E.draw({run: DigBlock.part(R, o), t})) ── */
+  function part(R, o = {}) {
+    let map;
+    if (o.prefix != null) {
+      const p = o.prefix, root = o.root == null ? '0' : o.root;
+      map = (id) => (id == null ? null : id === p ? root : id.indexOf(p + '.') === 0 ? root + id.slice(p.length) : null);
+    } else {
+      const depth = o.def || 1, fn = !!o.fn, root = o.root == null ? '0.b.' : o.root;
+      map = (id) => {
+        if (!id) return null; const q = id.split('.d.');
+        if (q.length <= depth || /\.p\d+$/.test(q[0]) !== fn) return null;
+        return root + q[depth].replace(/(\.p\d+)+$/, '');
+      };
+    }
+    const mapMk = (mk) => {
+      const out = { loops: {}, tests: {} }; if (!mk) return out;
+      if (o.loops !== false) for (const k in mk.loops) { const m = map(k); if (m != null) out.loops[m] = mk.loops[k]; }
+      if (o.tests !== false) for (const k in mk.tests || {}) { const m = map(k); if (m != null) out.tests[m] = mk.tests[k]; }
+      return out;
+    };
+    return { frames: R.frames, T: R.T, end: o.end || R.end, halt: null, err: null, part: true,
+      at(t) { const q = R.at(t); return Object.assign({}, q, { id: map(q.id), mk: mapMk(q.mk) }); },
+      doneAt(t) { const s = new Set(); if (o.done !== false) R.doneAt(t).forEach((id) => { const m = map(id); if (m) s.add(m); }); return s; } };
   }
 
   /* ── pszeudokód ── */
@@ -1748,12 +2264,12 @@ const DigBlock = (() => {
         } };
     }
     function box(x, y, w, h, n, t) {
-      const ev = BLOCKS[n.op].shape === 'esemény', col = CAT[BLOCKS[n.op].cat];
+      const ev = BLOCKS[n.op].shape === 'esemény', col = bcol(BLOCKS[n.op]);
       al(a); rr(c, x, y, w, h, ev ? h / 2 : 8); c.fillStyle = CARD; c.fill(); c.strokeStyle = o.hi === n.id ? RED : col; c.lineWidth = o.hi === n.id ? 3.5 : 2.5; c.stroke();
       L.tx(t.s, x + w / 2, y + h / 2 + 1, Object.assign({ a: 'center', b: 'middle', c: INK, k: t.k }, FT));
     }
     function rhomb(ax, y, w, h, n, t) {
-      const col = CAT[BLOCKS[n.op].cat];
+      const col = bcol(BLOCKS[n.op]);
       al(a); c.beginPath(); c.moveTo(ax, y); c.lineTo(ax + w / 2, y + h / 2); c.lineTo(ax, y + h); c.lineTo(ax - w / 2, y + h / 2); c.closePath();
       c.fillStyle = CARD; c.fill(); c.strokeStyle = o.hi === n.id ? RED : col; c.lineWidth = o.hi === n.id ? 3.5 : 2.5; c.stroke();
       L.tx(t.s, ax, y + h / 2 + 1, Object.assign({ a: 'center', b: 'middle', c: INK, k: t.k, max: w - 70 }, FT));
@@ -1786,7 +2302,7 @@ const DigBlock = (() => {
     return { w: W0, h: ye + G + oh - y0, boxes };
   }
 
-  return { bind, BLOCKS, CAT, def, hideArg, prog, clone, equal, count, find, walk, spec, run, trace, editor, clock, controls, watch, list, text, flow, fmt, sfx, VERSION: '1.2' };
+  return { bind, BLOCKS, CAT, def, hideArg, prog, clone, equal, count, find, walk, spec, run, trace, part, editor, clock, controls, watch, list, text, flow, fmt, sfx, VERSION: '1.4' };
 })();
 /* ── MODUL VÉGE: Blokkprogram ── */
 /* ── MODUL: Diagramok (MatChart) · forrás: matematika-5-6/17-statisztika, 2026-11-24 · v1.1 (2026-11-24) ──────

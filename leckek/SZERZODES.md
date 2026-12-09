@@ -482,6 +482,11 @@ határok” réteg.
   fájljait is újraírná. QA a saját `--out` mappába (vagy az alapértelmezett `build/qa/<lecke>/`-ba).
 - **Build- vagy QA-igény** (új adattípus, jelölés, QA-ellenőrzés) a jelentésbe kerül, nem a
   `tools/`-ba; addig a lecke a meglévő típusokkal és egy `<!-- -->` megjegyzéssel old meg mindent.
+- **Karbantartási kör** (pl. `pilot/KARBANTARTAS-1.md`, `pilot/karbantartas-2/`): a modul új verziót kap (fejléc:
+  `· v<…> · karbantartás <dátum>`, a leírás végén rövid változásnapló), és szkript cseréli **minden** használó
+  leckében – utána minden másolat bájtra azonos, bármelyik leckéből átvehető. Új képesség = új opció (a régi hívás
+  ugyanazt a képet adja); alapértelmezést csak egyértelmű hibánál változtat, és akkor minden érintett képet
+  megnéz. A digitális kultúra moduljainak aktuális md5-je: 28. fejezet, „Karbantartás 2”.
 
 ## 17. Természettudomány-kiegészítés (5–6. évfolyam)
 
@@ -786,6 +791,9 @@ eltérésekkel.
   egységesen `/* ── MODUL: <név> (<Névtér>) · forrás: digitalis-kultura-5-6/NN-slug, <dátum> ── */` …
   `/* ── MODUL VÉGE: <név> ── */`. A többi modult (terv 4.1: TtTipp, MatGraf, TortCards, TortTimeline,
   TortMap, MagText, MagHang, BioPlot) bájtra azonosan vedd át, az ott megadott md5-tel ellenőrizve.
+  **Karbantartás 2 (2026-12-09):** a dk 5–6 DigBlock-, DigRobot-, DigUI-, DigPixel- és MatGraf-blokkja is a
+  legújabb közös változat (DigBlock v1.4, DigRobot v1.3, DigUI v1.1, DigPixel v1.1, MatGraf v1.1; md5 és API-
+  újdonságok: 28. fejezet, „Karbantartás 2”). Új lecke ezeket veszi át, nem a fenti referencialeckék régi blokkját.
 - **Minden `.md`** végén `<!-- Tanári megjegyzések és források: … -->` blokk: kitalált példák és
   személyek, modell-egyszerűsítések (a robot, a próbálgató gép, a kereső pontozása), a bizonytalan számok
   forrása és bizonytalansága, és az, hogy a lecke blokknyelve miben tér el az órán használt
@@ -1515,6 +1523,29 @@ színkódok) és a **16. fejezet** érvényesek – az alábbi eltérésekkel é
   **commitja után** veheti át a modult (terv 4.4), a gazda jelentésében megadott md5-tel. Más új modult vagy
   bővítést ne vezess be; javaslatot a jelentésbe írj. A blokkhatár: `/* ── MODUL: <név> (<Névtér>) · forrás:
   digitalis-kultura-7-8/NN-slug, <dátum> · v<…> ── */` … `/* ── MODUL VÉGE: <név> ── */`.
+- **Karbantartás 2 – digitális kultúra modulok (2026-12-09):** a fenti „nem frissülnek” már nem érvényes – a dk 5–6
+  és a dk 7–8 minden érintett leckéje (és a MatGraf-os matekleckék) ugyanazt a változatot másolja, bármelyik leckéből
+  átvehető: **DigBlock v1.4** `43a0c378` (13 lecke), **DigRobot v1.3** `28b1bd09` (8), **DigSheet v1.1** `8f70c98f`
+  (4), **DigUI v1.1** `af7da50d` (10), **DigPixel v1.1** `20aa0244` (5), **MatGraf v1.1** `8efb7df3` (9). Új lecke
+  ezeket veszi át (a fenti „Modulok – átvétel” sor régi md5-jei helyett). Részletek: `pilot/karbantartas-2/D.md`.
+  - DigBlock: `DigBlock.part(R, {def: mélység, fn} | {prefix})` – a futás nézete egy definíció- vagy
+    részletszerkesztőre (a kiemelés a hívás alatt a definícióban fut; saját `inner`/`subRun` nem kell);
+    `bind({cat: {saját: szín}})` / `def(op, {col})` – a „saját” blokk külön színe (alap: az okker marad);
+    `list({wrap, rowGap, i0})` – több sorba tördelt lista, eltolt index; a `tollszín` kifejezést is fogad
+    (`['tollszín', ['változó', 'szín']]`).
+  - DigRobot: a `tollszín` értéke név vagy a paletta sorszáma (`world({palette})`, `W.penCol`); `fromProg`
+    körönként törli a ciklustörzs IGAZ/HAMIS jelzéseit (javítás); `fromProg({exactBeat: false})` – pontos mozdulat
+    után nincs üres ütem; akadály `look: 'puha'`, `fill`, `col`, `draw: false`; `draw({trail: R})`. A `{k}`
+    szövegliterál értéke a .md szövege – kulcshoz `fromProg(P, {lab: (k) => k})`.
+  - DigSheet: `deps` / `copyAnim` `{route: 'rács'}` – az átlós nyíl a cellahatárokon fut, nem a köztes cellák
+    szövegén; `sortAnim({cover: true})`, a mozgó kártyák felül. A SZUM a szűréssel rejtett sort is számolja (mint
+    a valódi programok – a rejtettet a RÉSZÖSSZEG hagyja ki), a szám nélküli MIN/MAX 0, a „12 ” szöveg a modell
+    döntése: a lecke ezekről ne állítson mást.
+  - DigUI: `para({align})` (a régi `a: 'center'` is igazít; szám `a` = alfa); `phone({screen})`; a `browser`
+    webcíme és a `window` címe „…”-tal vágva, nem 22 px alá kicsinyítve.
+  - DigPixel: `view` / `grid` `{clamp: true}` – a kilógó ablak a képbe tolva; enélkül a kilógó sáv `bg` színű.
+  - MatGraf: a csúcsfelirat „\n”-nel több soros; `graph({elabel(e, back), eoff, els})` – élfelirat (kétirányú élnél
+    két oldalt).
 - **QA-kiegészítés** (a 9. és a 19. fejezeten felül):
   - [ ] `L.checks()`: a táblázatleckékben minden `<ref> képlet` értelmezhető, nincs körhivatkozás, a függvénynév a
     listán van, és a kiírt eredmény egyezik a `DigSheet` számolásával; a programleckékben a kiírt lépésszám,

@@ -1067,7 +1067,7 @@ const DigDoc = (() => {
 })();
 /* ── MODUL VÉGE: DigDoc ── */
 
-/* ── MODUL: Gráfok és fák (MatGraf) · forrás: matematika-9-10/03-fa-diagram, 2026-11-24 ─────────────────────────
+/* ── MODUL: Gráfok és fák (MatGraf) · forrás: matematika-9-10/03-fa-diagram, 2026-11-24 · v1.1 · karbantartás 2026-12-09 ──
    Terv: pilot/matematika-9-10/terv.md 3. (03-fa-diagram, 15-valoszinuseg) és 5.2 („MatGraf”, leckén belül).
    Csak a Lesson motorra (L.ctx, L.tx, Lesson.U, Lesson.FONTS) épül; lecke-specifikus kódra nem hivatkozik.
    A MatRand.tree (5–6) kis, címkés ágrajzra elég; a MatGraf a nagy (kötegelt) és a nem egyenletes
@@ -1076,6 +1076,13 @@ const DigDoc = (() => {
    Felirat: {s, k} (szöveg + .md-kulcs), sima szöveg (kódban rögzített jel/szám) vagy null; L.tx írja ki.
    Az átlátszóság (o.a) ABSZOLÚT: a hívó szorozza bele a jelenet-áttűnést. Minden rajzoló save/restore-ral
    visszaállítja a vászonállapotot.
+   VÁLTOZÁSNAPLÓ: v1.0 (2026-11-24, md5 1aed606e…). v1.1 (karbantartás 2026-12-09, pilot/karbantartas-2/D.md; a v1.0
+     hívásai ugyanazt a képet adják):
+     · többsoros csúcsfelirat (tree, graph): a szövegben „\n” → sorok, a csúcs közepére függőlegesen középre (sorköz
+       o.lh = 1,1 · betűméret; o.ls nélkül a betűméret a körbe illeszkedik, legalább 22 px). Egysoros felirat változatlan.
+     · élfelirat (graph): o.elabel(e, back) → {s, k} | szöveg | null – az él közepén (o.eoff px-szel a normális irányában
+       eltolva, alap 0) papírkártyán, o.els betűmérettel (alap 22; ≥ 22 px), csak a teljesen kirajzolt élen. Kétirányú
+       élnél (dbl > 0) kétszer hívja: back = false az i → j nyíl oldalán, true a j → i nyílén, a kártya az él mellett.
 
    ── Fa (balról jobbra nő) ──
    const T = MatGraf.layout({x, y, w, h, deg, depth, maxNodes = 40, maxLines = 1500})
@@ -1091,7 +1098,7 @@ const DigDoc = (() => {
           a be nem járt szinteken is, zárt képlettel) · T.index(path) / T.path(i) – a levél sorszáma ↔ út
           (lexikografikus, 0-tól; tömb-deg) · T.hit(px, py, dx = 40) → a legközelebbi levél útja | null
    MatGraf.tree(L, T, o) → T     rajz. o: {t: 0..1 (szintenként nő), a, r = 16 (kör; szám vagy (l) → sugár),
-          lw = 3, col(path) → szín (ág + csúcs; alap tinta), label(path) → {s, k} | szöveg | null (a körben),
+          lw = 3, col(path) → szín (ág + csúcs; alap tinta), label(path) → {s, k} | szöveg | null (a körben; v1.1: „\n” → több sor),
           ls (betű px, alap max(22, 1,15 r)), node(L, path, x, y, al, r) (saját csúcsrajzoló, 'node' mód),
           hi(path) → 0..1 (kiemelés; null: minden teljes), dim = .22, root: true (gyökérpont),
           path: [...] (kiemelt út, minden módban), pathCol = cinóber, pathLw = 5,
@@ -1103,8 +1110,10 @@ const DigDoc = (() => {
    MatGraf.complete(n) → [[0, 1], [0, 2], …, [0, n−1], [1, 2], …]  (csúcsonként az „új” élek, sorban)
    MatGraf.graph(L, {pos, edges, prog (kirajzolt élek száma, tört: az utolsó éppen nő; alap: mind),
           dbl: 0..1 (élenként két ellentétes nyíl), dir: 0..1 (egy nyíl i → j), col(i, e) → élszín (i: az él
-          kezdőcsúcsa, e: sorszáma), lw = 3, r = 24 (csúcs), label(i) → {s, k} | szöveg, ncol(i) → csúcsszín,
-          hi(i) → 0..1, ehi(e) → 0..1, dim = .2, a, ls}) → {mid(e) → [x, y]}
+          kezdőcsúcsa, e: sorszáma), lw = 3, r = 24 (csúcs), label(i) → {s, k} | szöveg (v1.1: „\n” → több sor),
+          ncol(i) → csúcsszín, hi(i) → 0..1, ehi(e) → 0..1, dim = .2, a, ls, lh = 1,1,
+          v1.1: elabel(e, back) → {s, k} | szöveg | null (élfelirat kártyán az él közepén; dbl-nél back: a j → i
+          irány felirata, az él másik oldalán), eoff = 0 (eltolás a normális irányában, px), els = 22}) → {mid(e) → [x, y]}
    ── Pascal-háromszög, útszámlálás ──
    MatGraf.binom(n, k) (pontos 2⁵³-ig) · MatGraf.fall(n, k) = n · (n − 1) · … (k tényező) · MatGraf.prod([…])
    MatGraf.pascal(L, {x (a csúcs közepe), y, rows (0..rows), dx = 64, dy = 56, r = 24, t = 1 (soronként jelenik
@@ -1121,6 +1130,18 @@ const MatGraf = (() => {
   const TX = (x) => (x == null ? null : typeof x === 'string' || typeof x === 'number' ? { s: String(x) } : x);
   const hex = (col) => /^#[0-9a-f]{6}$/i.test(col);
   const rgba = (col, al) => (hex(col) ? U.rgba(col, al) : col);
+  /* v1.1: csúcsfelirat – „\n” mentén több sor, függőlegesen középre; egysoros: a v1.0 hívása */
+  const nlab = (L, lb, x, y, o, fs, col, r) => {
+    const ls = String(lb.s).split('\n');
+    if (ls.length < 2) { L.tx(lb.s, x, y + 1, { k: lb.k, s: fs, w: 700, f: F.B, a: 'center', b: 'middle', c: col }); return; }
+    const k = o.lh || 1.1;
+    if (!o.ls) {                                                          // több sor, o.ls nélkül: a körbe illesztve (≥ 22 px)
+      const mw = Math.max(...ls.map((t) => L.measure(t, { s: 100, w: 700, f: F.B }).w)) / 100;
+      fs = Math.max(22, Math.min(fs, 1.5 * r / (ls.length * k), 1.55 * r / Math.max(mw, .01)));
+    }
+    const F0 = { k: lb.k, s: fs, w: 700, f: F.B, a: 'center', b: 'middle', c: col }, lh = k * fs;
+    ls.forEach((t, i) => L.tx(t, x, y + 1 + (i - (ls.length - 1) / 2) * lh, F0));
+  };
 
   const prod = (arr) => arr.reduce((p, v) => p * v, 1);
   const fall = (n, k) => { let r = 1; for (let i = 0; i < k; i++) r *= (n - i); return r; };
@@ -1266,7 +1287,7 @@ const MatGraf = (() => {
         c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.stroke();
         if (onPath) { c.strokeStyle = o.pathCol || RED; c.lineWidth = 3.5; c.beginPath(); c.arc(x, y, r + 5, 0, TAU); c.stroke(); }
         const lb = o.label ? TX(o.label(nd.path)) : null;
-        if (lb && lb.s) { c.globalAlpha = al; L.tx(lb.s, x, y + 1, { k: lb.k, s: o.ls || Math.max(22, r * 1.15), w: 700, f: F.B, a: 'center', b: 'middle', c: dark(cc) }); }
+        if (lb && lb.s) { c.globalAlpha = al; nlab(L, lb, x, y, o, o.ls || Math.max(22, r * 1.15), dark(cc), r); }
       });
     }
     c.restore();
@@ -1304,7 +1325,22 @@ const MatGraf = (() => {
       c.globalAlpha = al; c.fillStyle = lite(cc); c.strokeStyle = dark(cc); c.lineWidth = 3;
       c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.stroke();
       const lb = o.label ? TX(o.label(i)) : null;
-      if (lb && lb.s) { c.globalAlpha = al; L.tx(lb.s, x, y + 1, { k: lb.k, s: o.ls || Math.max(22, r * .95), w: 700, f: F.B, a: 'center', b: 'middle', c: dark(cc) }); }
+      if (lb && lb.s) { c.globalAlpha = al; nlab(L, lb, x, y, o, o.ls || Math.max(22, r * .95), dark(cc), r); }
+    });
+    if (o.elabel) E.forEach(([i, j], e) => {                              // v1.1: élfelirat
+      if (clamp(prog - e) < 1) return;
+      const [x0, y0] = P[i], [x1, y1] = P[j], d = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / d, ny = (x1 - x0) / d;
+      const em = o.ehi ? lerp(dim, 1, clamp(o.ehi(e))) : 1, cc = o.col ? o.col(i, e) : INK, fs = Math.max(22, o.els || 22);
+      // dbl > 0: két felirat – (e, false) az i → j nyíl (+n) oldalán, (e, true) a j → i nyílé (−n), a kártya az él mellett
+      (dbl > .001 ? [false, true] : [false]).forEach((back) => {
+        const lb = TX(o.elabel(e, back)); if (!lb || !lb.s) return;
+        const tw = L.measure(lb.s, { s: fs, w: 600, f: F.B }).w, bw = tw + 16, bh = fs + 12, sg = back ? -1 : 1;
+        const off = (o.eoff || 0) + (dbl > .001 ? Math.abs(nx) * bw / 2 + Math.abs(ny) * bh / 2 + 12 : 0);
+        const mx = (x0 + x1) / 2 + nx * sg * off, my = (y0 + y1) / 2 + ny * sg * off;
+        c.globalAlpha = a * em * (back ? dbl : 1); c.fillStyle = CARD; c.strokeStyle = rgba(cc, .45); c.lineWidth = 2;
+        c.beginPath(); c.roundRect(mx - bw / 2, my - bh / 2, bw, bh, 8); c.fill(); c.stroke();
+        L.tx(lb.s, mx, my + 1, { k: lb.k, s: fs, w: 600, f: F.B, a: 'center', b: 'middle', c: INK });
+      });
     });
     c.restore();
     return res;

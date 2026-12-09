@@ -469,7 +469,7 @@ const TortCards = (() => {
 })();
 /* ── MODUL VÉGE: Kártyák ── */
 
-/* ── MODUL: Gráfok és fák (MatGraf) · forrás: matematika-9-10/03-fa-diagram, 2026-11-24 ─────────────────────────
+/* ── MODUL: Gráfok és fák (MatGraf) · forrás: matematika-9-10/03-fa-diagram, 2026-11-24 · v1.1 · karbantartás 2026-12-09 ──
    Terv: pilot/matematika-9-10/terv.md 3. (03-fa-diagram, 15-valoszinuseg) és 5.2 („MatGraf”, leckén belül).
    Csak a Lesson motorra (L.ctx, L.tx, Lesson.U, Lesson.FONTS) épül; lecke-specifikus kódra nem hivatkozik.
    A MatRand.tree (5–6) kis, címkés ágrajzra elég; a MatGraf a nagy (kötegelt) és a nem egyenletes
@@ -478,6 +478,13 @@ const TortCards = (() => {
    Felirat: {s, k} (szöveg + .md-kulcs), sima szöveg (kódban rögzített jel/szám) vagy null; L.tx írja ki.
    Az átlátszóság (o.a) ABSZOLÚT: a hívó szorozza bele a jelenet-áttűnést. Minden rajzoló save/restore-ral
    visszaállítja a vászonállapotot.
+   VÁLTOZÁSNAPLÓ: v1.0 (2026-11-24, md5 1aed606e…). v1.1 (karbantartás 2026-12-09, pilot/karbantartas-2/D.md; a v1.0
+     hívásai ugyanazt a képet adják):
+     · többsoros csúcsfelirat (tree, graph): a szövegben „\n” → sorok, a csúcs közepére függőlegesen középre (sorköz
+       o.lh = 1,1 · betűméret; o.ls nélkül a betűméret a körbe illeszkedik, legalább 22 px). Egysoros felirat változatlan.
+     · élfelirat (graph): o.elabel(e, back) → {s, k} | szöveg | null – az él közepén (o.eoff px-szel a normális irányában
+       eltolva, alap 0) papírkártyán, o.els betűmérettel (alap 22; ≥ 22 px), csak a teljesen kirajzolt élen. Kétirányú
+       élnél (dbl > 0) kétszer hívja: back = false az i → j nyíl oldalán, true a j → i nyílén, a kártya az él mellett.
 
    ── Fa (balról jobbra nő) ──
    const T = MatGraf.layout({x, y, w, h, deg, depth, maxNodes = 40, maxLines = 1500})
@@ -493,7 +500,7 @@ const TortCards = (() => {
           a be nem járt szinteken is, zárt képlettel) · T.index(path) / T.path(i) – a levél sorszáma ↔ út
           (lexikografikus, 0-tól; tömb-deg) · T.hit(px, py, dx = 40) → a legközelebbi levél útja | null
    MatGraf.tree(L, T, o) → T     rajz. o: {t: 0..1 (szintenként nő), a, r = 16 (kör; szám vagy (l) → sugár),
-          lw = 3, col(path) → szín (ág + csúcs; alap tinta), label(path) → {s, k} | szöveg | null (a körben),
+          lw = 3, col(path) → szín (ág + csúcs; alap tinta), label(path) → {s, k} | szöveg | null (a körben; v1.1: „\n” → több sor),
           ls (betű px, alap max(22, 1,15 r)), node(L, path, x, y, al, r) (saját csúcsrajzoló, 'node' mód),
           hi(path) → 0..1 (kiemelés; null: minden teljes), dim = .22, root: true (gyökérpont),
           path: [...] (kiemelt út, minden módban), pathCol = cinóber, pathLw = 5,
@@ -505,8 +512,10 @@ const TortCards = (() => {
    MatGraf.complete(n) → [[0, 1], [0, 2], …, [0, n−1], [1, 2], …]  (csúcsonként az „új” élek, sorban)
    MatGraf.graph(L, {pos, edges, prog (kirajzolt élek száma, tört: az utolsó éppen nő; alap: mind),
           dbl: 0..1 (élenként két ellentétes nyíl), dir: 0..1 (egy nyíl i → j), col(i, e) → élszín (i: az él
-          kezdőcsúcsa, e: sorszáma), lw = 3, r = 24 (csúcs), label(i) → {s, k} | szöveg, ncol(i) → csúcsszín,
-          hi(i) → 0..1, ehi(e) → 0..1, dim = .2, a, ls}) → {mid(e) → [x, y]}
+          kezdőcsúcsa, e: sorszáma), lw = 3, r = 24 (csúcs), label(i) → {s, k} | szöveg (v1.1: „\n” → több sor),
+          ncol(i) → csúcsszín, hi(i) → 0..1, ehi(e) → 0..1, dim = .2, a, ls, lh = 1,1,
+          v1.1: elabel(e, back) → {s, k} | szöveg | null (élfelirat kártyán az él közepén; dbl-nél back: a j → i
+          irány felirata, az él másik oldalán), eoff = 0 (eltolás a normális irányában, px), els = 22}) → {mid(e) → [x, y]}
    ── Pascal-háromszög, útszámlálás ──
    MatGraf.binom(n, k) (pontos 2⁵³-ig) · MatGraf.fall(n, k) = n · (n − 1) · … (k tényező) · MatGraf.prod([…])
    MatGraf.pascal(L, {x (a csúcs közepe), y, rows (0..rows), dx = 64, dy = 56, r = 24, t = 1 (soronként jelenik
@@ -523,6 +532,18 @@ const MatGraf = (() => {
   const TX = (x) => (x == null ? null : typeof x === 'string' || typeof x === 'number' ? { s: String(x) } : x);
   const hex = (col) => /^#[0-9a-f]{6}$/i.test(col);
   const rgba = (col, al) => (hex(col) ? U.rgba(col, al) : col);
+  /* v1.1: csúcsfelirat – „\n” mentén több sor, függőlegesen középre; egysoros: a v1.0 hívása */
+  const nlab = (L, lb, x, y, o, fs, col, r) => {
+    const ls = String(lb.s).split('\n');
+    if (ls.length < 2) { L.tx(lb.s, x, y + 1, { k: lb.k, s: fs, w: 700, f: F.B, a: 'center', b: 'middle', c: col }); return; }
+    const k = o.lh || 1.1;
+    if (!o.ls) {                                                          // több sor, o.ls nélkül: a körbe illesztve (≥ 22 px)
+      const mw = Math.max(...ls.map((t) => L.measure(t, { s: 100, w: 700, f: F.B }).w)) / 100;
+      fs = Math.max(22, Math.min(fs, 1.5 * r / (ls.length * k), 1.55 * r / Math.max(mw, .01)));
+    }
+    const F0 = { k: lb.k, s: fs, w: 700, f: F.B, a: 'center', b: 'middle', c: col }, lh = k * fs;
+    ls.forEach((t, i) => L.tx(t, x, y + 1 + (i - (ls.length - 1) / 2) * lh, F0));
+  };
 
   const prod = (arr) => arr.reduce((p, v) => p * v, 1);
   const fall = (n, k) => { let r = 1; for (let i = 0; i < k; i++) r *= (n - i); return r; };
@@ -668,7 +689,7 @@ const MatGraf = (() => {
         c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.stroke();
         if (onPath) { c.strokeStyle = o.pathCol || RED; c.lineWidth = 3.5; c.beginPath(); c.arc(x, y, r + 5, 0, TAU); c.stroke(); }
         const lb = o.label ? TX(o.label(nd.path)) : null;
-        if (lb && lb.s) { c.globalAlpha = al; L.tx(lb.s, x, y + 1, { k: lb.k, s: o.ls || Math.max(22, r * 1.15), w: 700, f: F.B, a: 'center', b: 'middle', c: dark(cc) }); }
+        if (lb && lb.s) { c.globalAlpha = al; nlab(L, lb, x, y, o, o.ls || Math.max(22, r * 1.15), dark(cc), r); }
       });
     }
     c.restore();
@@ -706,7 +727,22 @@ const MatGraf = (() => {
       c.globalAlpha = al; c.fillStyle = lite(cc); c.strokeStyle = dark(cc); c.lineWidth = 3;
       c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.stroke();
       const lb = o.label ? TX(o.label(i)) : null;
-      if (lb && lb.s) { c.globalAlpha = al; L.tx(lb.s, x, y + 1, { k: lb.k, s: o.ls || Math.max(22, r * .95), w: 700, f: F.B, a: 'center', b: 'middle', c: dark(cc) }); }
+      if (lb && lb.s) { c.globalAlpha = al; nlab(L, lb, x, y, o, o.ls || Math.max(22, r * .95), dark(cc), r); }
+    });
+    if (o.elabel) E.forEach(([i, j], e) => {                              // v1.1: élfelirat
+      if (clamp(prog - e) < 1) return;
+      const [x0, y0] = P[i], [x1, y1] = P[j], d = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / d, ny = (x1 - x0) / d;
+      const em = o.ehi ? lerp(dim, 1, clamp(o.ehi(e))) : 1, cc = o.col ? o.col(i, e) : INK, fs = Math.max(22, o.els || 22);
+      // dbl > 0: két felirat – (e, false) az i → j nyíl (+n) oldalán, (e, true) a j → i nyílé (−n), a kártya az él mellett
+      (dbl > .001 ? [false, true] : [false]).forEach((back) => {
+        const lb = TX(o.elabel(e, back)); if (!lb || !lb.s) return;
+        const tw = L.measure(lb.s, { s: fs, w: 600, f: F.B }).w, bw = tw + 16, bh = fs + 12, sg = back ? -1 : 1;
+        const off = (o.eoff || 0) + (dbl > .001 ? Math.abs(nx) * bw / 2 + Math.abs(ny) * bh / 2 + 12 : 0);
+        const mx = (x0 + x1) / 2 + nx * sg * off, my = (y0 + y1) / 2 + ny * sg * off;
+        c.globalAlpha = a * em * (back ? dbl : 1); c.fillStyle = CARD; c.strokeStyle = rgba(cc, .45); c.lineWidth = 2;
+        c.beginPath(); c.roundRect(mx - bw / 2, my - bh / 2, bw, bh, 8); c.fill(); c.stroke();
+        L.tx(lb.s, mx, my + 1, { k: lb.k, s: fs, w: 600, f: F.B, a: 'center', b: 'middle', c: INK });
+      });
     });
     c.restore();
     return res;
@@ -751,7 +787,7 @@ const MatGraf = (() => {
 })();
 /* ── MODUL VÉGE: Gráfok és fák (MatGraf) ── */
 
-/* ── MODUL: Semleges képernyő-elemek (DigUI) · forrás: digitalis-kultura-5-6/15-labnyom, 2026-11-24 ── */
+/* ── MODUL: Semleges képernyő-elemek (DigUI) · forrás: digitalis-kultura-5-6/15-labnyom, 2026-11-24 · v1.1 · karbantartás 2026-12-09 ── */
 /* A Digitális kultúra 5–6. sorozat kitalált, semleges „képernyői” (terv 4.2, szerződés 19.): telefon, ablak, böngésző,
    csevegés, e-mail, poszt, profil, kereső, belépés, kapcsoló, értesítés, monogram, gomb, rajzolt ikonok. Valódi termék,
    logó, márkaszín nincs: papír alap, tinta körvonal, a projekt palettája. Csak a Lesson motorra épül (L.ctx, L.tx,
@@ -767,16 +803,24 @@ const MatGraf = (() => {
    VISSZATÉRÉS: a rajzolók a téglalapjukat adják vissza ({x, y, w, h}, néhol + parts: részletek dobozai színpad-
      koordinátában) – kattintáshoz: DigUI.clicked(L, r); kirakóshoz: post().parts[id].
 
+   VÁLTOZÁSNAPLÓ: v1.0 (2026-11-24, md5 f1db216d…). v1.1 (karbantartás 2026-12-09, pilot/karbantartas-2/D.md):
+     · para: o.align – az igazítás egyértelmű neve; a régi o.a szövegként ('center') ugyanígy igazít, SZÁMKÉNT alfa.
+     · phone: o.screen – a képernyő arányszáma (alacsony telefonhoz); alap (w nélkül) változatlanul h·0,5.
+     · browser (webcím) és window (cím): ha a szöveg 22 px-en nem fér el, „…”-tal vágva – v1.0: a betű 22 px alá
+       kicsinyült (a vetítési alsó határ alá). Ami elfér, változatlan.
+
    BEKÖTÉS (egyszer, legfelső szinten):  DigUI.bind({ ga: () => GA });   // a lecke alap-alfája (áttűnés); alap: () => 1
 
    DigUI.C                                   színek: INK, MUT, RED, TEAL, GOOD, BAD, OKR, PUR, OLV, CARD, SCR (képernyő),
                                              LINE, SOFT, ME (saját buborék), YOU (másik buborék)
-   DigUI.phone(L, {x, y, h, w?, a}) → scr    telefonkeret, (x, y) a bal felső sarok, w alap h·0,5; visszaad: a képernyő
-                                             téglalapja (ide rajzol a többi elem)
+   DigUI.phone(L, {x, y, h, w?, screen?, a}) → scr   telefonkeret, (x, y) a bal felső sarok, w alap h·0,5 (v1.1: screen:
+                                             a képernyő szélesség/magasság aránya – w = (h − 80)·screen + 28); visszaad: a
+                                             képernyő téglalapja (ide rajzol a többi elem)
    DigUI.window(L, {x, y, w, h, title?: {s,k}, icon?, a}) → content     ablakkeret címsorral (bezáró X rajz)
    DigUI.browser(L, {x, y, w, h, url: {s,k}, lock: true|false|null, a}) → content
                                              böngészőablak: vissza/előre nyíl, címsor (lakat: zárt = rajzolt lakat, false =
-                                             nyitott lakat cinóberrel, null = nincs), a webcím mono betűvel (csak .example!)
+                                             nyitott lakat cinóberrel, null = nincs), a webcím mono betűvel (csak .example!);
+                                             v1.1: ami 22 px-en nem fér el, „…”-tal vágva (a window címe is)
    DigUI.chat(L, r, msgs, o) → {bubbles, head}   csevegés r téglalapban, alulra igazítva (a legújabb alul; ami fölül
         kifut, nem rajzolódik). msgs: [{who: 'én'|'ő'|'info', s, k, t?, blur?, name?: {s,k}, col?}]
           who 'info': középre igazított rendszercímke (pl. „letiltva”); blur: true → elmosott buborék, szöveg nélkül
@@ -821,7 +865,9 @@ const MatGraf = (() => {
    DigUI.card(L, x, y, w, h, o)              lekerekített kártya (o = {a, bg, bd, bw, r, shadow})
    DigUI.wrap(L, s, maxW, font) → [sorok]    szótördelés mért szélességre (font: {s, w, f, i})
    DigUI.para(L, t, x, y, maxW, o) → {w, h, n}   tördelt bekezdés (t = {s,k}; o = {s, w, f, i, c, lh: 1,32, maxLines,
-                                             a}); x, y: az első sor alapvonala
+                                             align: 'left' | 'center' | 'right' (v1.1), a (v1.1: szám → alfa, mint a többi
+                                             rajzolónál; szöveg → igazítás, a v1.0 hívásai így változatlanok), dry});
+                                             x, y: az első sor alapvonala. Alfa nélkül a hívó globalAlpha-ja (al(…)) marad.
    DigUI.hit(r, x, y) → bool  ·  DigUI.clicked(L, r) → bool (L.pointer.pressed a dobozban)  ·
    DigUI.hover(L, r) → bool (az egér a doboz fölött)
    ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -843,6 +889,12 @@ const DigUI = (() => {
   const hover = (L, r) => !!(L.pointer.inside && hit(r, L.pointer.x, L.pointer.y));
   const tint = (col, t) => U.mix(col, '#fffaf1', t);
   const FT = (o = {}) => ({ s: o.s || 24, w: o.w || 500, f: o.f || F.B, i: o.i });
+  /* v1.1: egysoros szöveg vágása „…”-tal a mért szélességre (a betűméret marad – nem megy 22 px alá) */
+  const cut = (L, t, maxW, font) => {
+    let s = S(t); if (L.measure(s, font).w <= maxW) return t;
+    while (s.length > 1 && L.measure(s + '…', font).w > maxW) s = s.slice(0, -1);
+    return { s: s.replace(/\s+$/, '') + '…', k: K(t) };
+  };
 
   function wrap(L, s, maxW, font) {
     const words = String(s).split(/ +/), out = []; let line = '';
@@ -862,8 +914,14 @@ const DigUI = (() => {
       lines[lines.length - 1] = l.replace(/\s+$/, '') + '…';
     }
     let w = 0;
-    if (!o.dry) lines.forEach((ln, i) => { const b = L.tx(ln, x, y + i * lh, Object.assign({ k: K(t), c: o.c || C.INK, a: o.a || 'left' }, f)); w = Math.max(w, b.w); });
-    else lines.forEach((ln) => { w = Math.max(w, L.measure(ln, f).w); });
+    /* v1.1: o.align – igazítás ('left' | 'center' | 'right'); a régi o.a szövegként ugyanez marad, SZÁMKÉNT alfa (mint a
+       többi DigUI-rajzolónál: ga() · a, save/restore) – szám nélkül a para a hívó globalAlpha-ját használja (v1.0) */
+    const align = o.align || (typeof o.a === 'string' ? o.a : 'left'), c = L.ctx, alpha = typeof o.a === 'number';
+    if (!o.dry) {
+      if (alpha) { c.save(); A(c, o.a); }
+      lines.forEach((ln, i) => { const b = L.tx(ln, x, y + i * lh, Object.assign({ k: K(t), c: o.c || C.INK, a: align }, f)); w = Math.max(w, b.w); });
+      if (alpha) c.restore();
+    } else lines.forEach((ln) => { w = Math.max(w, L.measure(ln, f).w); });
     return { w, h: lines.length * lh, n: lines.length, lh };
   }
   function card(L, x, y, w, h, o = {}) {
@@ -1038,7 +1096,9 @@ const DigUI = (() => {
 
   /* ── keretek ── */
   function phone(L, o) {
-    const c = L.ctx, h = o.h, w = o.w || h * .5, x = o.x, y = o.y, R = w * .13;
+    /* v1.1: o.screen – a KÉPERNYŐ arányszáma (szélesség / magasság, pl. .5): a keret ebből méreteződik (alacsony telefonnál
+       a h·0,5-ös alapszélesség keskeny képernyőt ad, mert a keret fent 46, lent 34 px) */
+    const c = L.ctx, h = o.h, w = o.w || (o.screen ? (h - 80) * o.screen + 28 : h * .5), x = o.x, y = o.y, R = w * .13;
     c.save(); A(c, o.a);
     c.shadowColor = 'rgba(70,50,20,.22)'; c.shadowBlur = 26; c.shadowOffsetY = 10;
     rr(c, x, y, w, h, R); c.fillStyle = '#e7ddcb'; c.fill(); c.shadowColor = 'transparent';
@@ -1058,7 +1118,7 @@ const DigUI = (() => {
     c.beginPath(); c.moveTo(x, y + TH); c.lineTo(x + w, y + TH); c.lineWidth = 2; c.strokeStyle = 'rgba(28,36,64,.35)'; c.stroke();
     let tx0 = x + 20;
     if (o.icon) { icon(L, o.icon, x + 36, y + TH / 2, 28, { a: o.a, col: C.MUT }); tx0 = x + 62; }
-    if (o.title) { A(c, o.a); tx(L, o.title, tx0, y + TH / 2 + 1, { s: 22, w: 700, f: F.B, c: C.INK, b: 'middle', max: w - (tx0 - x) - 70 }); }
+    if (o.title) { A(c, o.a); const mw = w - (tx0 - x) - 70; tx(L, cut(L, o.title, mw, { s: 22, w: 700, f: F.B }), tx0, y + TH / 2 + 1, { s: 22, w: 700, f: F.B, c: C.INK, b: 'middle', max: mw }); }
     icon(L, 'x', x + w - 30, y + TH / 2, 22, { a: o.a, col: C.MUT });
     c.restore(); return { x: x + 2, y: y + TH, w: w - 4, h: h - TH - 2 };
   }
@@ -1074,7 +1134,7 @@ const DigUI = (() => {
     let ux = fx + 20;
     if (o.lock === true) { icon(L, 'lock', fx + 26, y + TH / 2, 24, { a: o.a, col: C.MUT }); ux = fx + 48; }
     else if (o.lock === false) { icon(L, 'unlock', fx + 26, y + TH / 2, 24, { a: o.a, col: C.RED }); ux = fx + 48; }
-    if (o.url) { A(c, o.a); tx(L, o.url, ux, y + TH / 2 + 1, { s: 22, w: 500, f: F.M, c: C.INK, b: 'middle', max: fx + fw - ux - 18 }); }
+    if (o.url) { A(c, o.a); const mw = fx + fw - ux - 18; tx(L, cut(L, o.url, mw, { s: 22, w: 500, f: F.M }), ux, y + TH / 2 + 1, { s: 22, w: 500, f: F.M, c: C.INK, b: 'middle', max: mw }); }
     c.restore(); return { x: x + 2, y: y + TH, w: w - 4, h: h - TH - 2 };
   }
 

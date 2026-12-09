@@ -301,7 +301,7 @@ const TtTipp = (() => {
 })();
 /* ── MODUL VÉGE: TtTipp ── */
 
-/* ── MODUL: Raszter, vektor, RGB (DigPixel) · forrás: digitalis-kultura-5-6/13-pixel, 2026-11-24 ── */
+/* ── MODUL: Raszter, vektor, RGB (DigPixel) · forrás: digitalis-kultura-5-6/13-pixel, 2026-11-24 · v1.1 · karbantartás 2026-12-09 ── */
 /* Terv: pilot/digitalis-kultura-5-6/terv.md 4.2 („DigPixel”), szerződés 16. és 19. Átvevők: 14-hang-video (képkockák:
    grid kicsiben, fromRows / fromDraw), 16-alhir (fotó: fromDraw, view, ops.crop – a kivágott részlet), (17). Csak a Lesson
    motorra épül (L.ctx, L.tx, L.measure, L.pointer, Lesson.U, Lesson.FONTS); a lecke kódjára nem hivatkozik. A modul
@@ -309,6 +309,11 @@ const TtTipp = (() => {
    ALFA: o.a ABSZOLÚT, a modul a globalAlpha-t ga() · o.a értékre ÁLLÍTJA (nem szoroz a pillanatnyival – a TtTipp és a
    DigBit mintája), ga a bind()-ból (alap: () => 1). Minden rajzoló save/restore-ral dolgozik (vágás, kompozíció,
    simítás, vonalstílus nem szivárog ki).
+
+   VÁLTOZÁSNAPLÓ: v1.0 (2026-11-24, md5 f273cb2f…). v1.1 (karbantartás 2026-12-09, pilot/karbantartas-2/D.md):
+     · view / grid: {clamp: true} – a képből kilógó src-t a képbe tolja (ha nagyobb a képnél, levágja és a cél-téglalap
+       is arányosan kisebb lesz), így nincs üres, rács nélküli sáv. Alap: a v1.0 (a képen kívüli rész o.bg vagy átlátszó;
+       rácsvonal, szám, kiemelés csak a képen) – ez most a leírásban is szerepel.
 
    BEKÖTÉS (opcionális, egyszer): DigPixel.bind({ ga: () => GA });   // a lecke jelenet-áttűnési alap-alfája
 
@@ -356,7 +361,9 @@ const TtTipp = (() => {
         alap: a pixelmérettől – 8 px alatt 0, 24 px fölött 1), lineCol, nums: 0..1 (a cellában a három szám R, G, B
         sorrendben, csatornaszínnel, kártyán; CSAK a teljesen látható cellákba és csak ha a cella ≥ NUMPX = 88 px – a
         22 px-es szabály és a három sor miatt; kisebb cellánál nem ír), hi: [[i, j]…] (cinóber keret), hiCol, frame:
-        true (tinta keret a cél-téglalap körül), bg, a}.
+        true (tinta keret a cél-téglalap körül), bg, a, clamp (v1.1)}. KILÓGÓ src: a képen kívül nincs rács, szám,
+        kiemelés – a sáv o.bg színű (kártyán javasolt: bg: '#fffaf1') vagy átlátszó; clamp: true – az ablakot a képbe
+        tolja (nagyobb ablaknál a kép széléig vágja, a cél-téglalapot arányosan kisebbre véve; V.w, V.h ezt adja).
         V = {x, y, w, h, px (képernyő-px / képpixel, a kisebbik), kx, ky, src, cell(i, j) → {x, y, w, h} (képernyőn),
         at(X, Y) → [i, j] | null (melyik pixel van a képernyő (X, Y) pontján – pl. L.pointer alapján)}.
    DigPixel.grid(L, img, o) → V        pixelrács: view a o.from részlettel (alap: az egész kép), o.px cellamérettel a
@@ -549,9 +556,14 @@ const DigPixel = (() => {
   /* ── rajzolók ── */
   const NUMW = {};
   function view(L, img, o = {}) {
-    const c = L.ctx, a = o.a == null ? 1 : o.a, src = o.src || { x: 0, y: 0, w: img.w, h: img.h };
+    const c = L.ctx, a = o.a == null ? 1 : o.a; let src = o.src || { x: 0, y: 0, w: img.w, h: img.h };
     const x0 = o.x || 0, y0 = o.y || 0, p0 = o.px || 1;
-    const W = o.w == null ? src.w * p0 : o.w, H = o.h == null ? src.h * p0 : o.h, kx = W / src.w, ky = H / src.h, px = Math.min(kx, ky);
+    let W = o.w == null ? src.w * p0 : o.w, H = o.h == null ? src.h * p0 : o.h;
+    if (o.clamp && o.src) {                                               // v1.1: az ablak a képbe tolva / vágva
+      const k0 = W / src.w, k1 = H / src.h, sw = Math.min(src.w, img.w), sh = Math.min(src.h, img.h);
+      src = { x: clamp(src.x, 0, img.w - sw), y: clamp(src.y, 0, img.h - sh), w: sw, h: sh }; W = sw * k0; H = sh * k1;
+    }
+    const kx = W / src.w, ky = H / src.h, px = Math.min(kx, ky);
     const sx = (i) => x0 + (i - src.x) * kx, sy = (j) => y0 + (j - src.y) * ky;
     const cell = (i, j) => ({ x: sx(i), y: sy(j), w: kx, h: ky });
     const at = (X, Y) => {

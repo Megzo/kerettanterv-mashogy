@@ -937,10 +937,26 @@ const MatChart = (() => {
 })();
 /* ── MODUL VÉGE ── */
 
-/* ── MODUL: Táblázat (DigSheet) · forrás: digitalis-kultura-7-8/11-cellahivatkozas, 2026-12-08 · v1.0 ── */
+/* ── MODUL: Táblázat (DigSheet) · forrás: digitalis-kultura-7-8/11-cellahivatkozas, 2026-12-08 · v1.1 · karbantartás 2026-12-09 ── */
 /* Semleges táblázatkezelő-modell és -nézet (terv: pilot/digitalis-kultura-7-8/terv.md 4.2; szerződés 28.). Csak a Lesson
    motorra épül (L.ctx, L.tx, L.measure, L.lab, L.pointer, Lesson.U, Lesson.FONTS); a lecke kódjára nem hivatkozik. Nincs
-   márkajel, programnév, ikonkészlet: betűs oszlopfej, számozott sor, szerkesztőléc. Változásnapló: v1.0 (2026-12-08) első.
+   márkajel, programnév, ikonkészlet: betűs oszlopfej, számozott sor, szerkesztőléc.
+   VÁLTOZÁSNAPLÓ: v1.0 (2026-12-08) első (md5 971a4cd7…).
+   v1.1 (karbantartás 2026-12-09, pilot/karbantartas-2/D.md; a v1.0 hívásai ugyanazt a képet adják, a sortAnim mozgás közbeni
+     rétegsorrendjét kivéve):
+     · deps / copyAnim {route: 'rács'} – az átlós nyíl helyett tört vonal a cellahatárokon (a köztes cellák szövegén nem
+       fut át); a soron és oszlopon belüli nyíl változatlan.
+     · sortAnim: a helyben maradó sorok kártyái előbb, a mozgók fölöttük rajzolódnak (v1.0: sorrendben – a mozgó kártya
+       a helyben maradó alá bukhatott); {cover: true} – a mozgó oszlopok tartományát előbb papírral fedi (hide nélkül
+       sem látszanak át az eredeti sorok).
+     · Dokumentálva, a valódi programok leírásával összevetve (Microsoft-súgó, 2026-12-09): a SZUM (és a többi
+       függvény) a szűréssel rejtett sorokat IS számolja – a valódi táblázatkezelők is (a rejtett sort kihagyó függvény a
+       RÉSZÖSSZEG; a súgó: „SUBTOTAL … ignores any rows that are not included in the result of a filter”); a MIN és a MAX
+       szám nélküli tartományra 0 („If the arguments contain no numbers, MIN returns 0”) – a modell így tesz. A „12 ”
+       (szóközzel) a modellben szöveg: ez a MODELL döntése – a valódi programok begépeléskor jellemzően számnak veszik, a
+       „szövegként tárolt szám” leginkább importból (nem törő szóköz) vagy szövegformátumú cellából jön; a lecke ne
+       állítsa, hogy a szóközös begépelés szöveget ad.
+     · A szerkesztőléc (bar) JetBrains Mono ligatúrája (>= → ≥) a font ügye (2. kör, A rész) – a modul nem kerüli meg.
 
    BEKÖTÉS (egyszer, legfelső szinten):  DigSheet.bind({ L: () => L, ga: () => GA });  // ga: a lecke alap-alfája
    ALFA: minden rajzoló a globalAlpha-t ga() · a értékre ÁLLÍTJA (nem szoroz); a vonalstílust (dash) visszaállítja.
@@ -967,7 +983,7 @@ const MatChart = (() => {
         egyenlő); helyettesítő jel (* ?) nincs. HA(feltétel; ha igaz; ha hamis) – csak a választott ág számolódik; a 3.
         paraméter nélkül hamisnál HAMIS. KEREKÍTÉS(szám; jegyek) – a feleket nullától el (2,5 → 3; −2,5 → −3).
         Bővítés: DigSheet.fn(név, impl, {min, max}) – impl(args) → érték; args = [{v, ref}] (v: érték, tartománynál
-        tömb; ref: hivatkozásból jött-e).
+        tömb; ref: hivatkozásból jött-e). Szűréssel rejtett sor: minden függvény számolja (mint a valódi SZUM; v1.1 doksi).
    Kiértékelés (MODELL – egyszerűsítés, a valódi programok részletei eltérhetnek): üres cella számként 0, szövegként "";
         képletben a szöveg számmá alakul, ha pontosan számalakú ("12", "0,5"; a "12 " szóközzel NEM) – különben 'érték';
         IGAZ = 1, HAMIS = 0; 0-val osztás → 'zéróosztó'; ismeretlen név/függvény → 'név'; tartomány függvényen kívül →
@@ -1025,14 +1041,16 @@ const MatChart = (() => {
         (a hivatkozások doboza – kattintásra pl. DigSheet.anchor). Szám-cellánál a beírt értéket mutatja.
    DigSheet.colors(f) → a hivatkozások színe a parse().refs sorrendjében: kékeszöld, lila, okker, kék, ismétlődve; ugyanaz
         a hivatkozás ugyanazt a színt kapja (a bar, a deps és a copyAnim ezt használja).
-   DigSheet.deps(L, V, S, ref, {u: 0..1 (kirajzolás), a, f (más képlet), only: [i…], at: doboz (a cél helye)}) → színes
-        keret a hivatkozott cellák/tartományok körül + szaggatott nyíl a hivatkozott cella közepéből (pöttyel) a
-        célcellába; tartománynál a keret széléről. → [{i, ref, box, col}]
-   DigSheet.copyAnim(L, V, S, src, dst, u, {a, f, ghost: true}) → a képlet „csúszása”: a keretek és a nyilak u szerint
+   DigSheet.deps(L, V, S, ref, {u: 0..1 (kirajzolás), a, f (más képlet), only: [i…], at: doboz (a cél helye), route}) →
+        színes keret a hivatkozott cellák/tartományok körül + szaggatott nyíl a hivatkozott cella széléről (pöttyel) a
+        célcellába; tartománynál a keret széléről. route: 'egyenes' (alap) | 'rács' (v1.1: átlós helyzetben tört vonal a
+        cellahatárokon – a forrás oldalélén, a cél sora fölötti / alatti sorhatáron, be a cél bal ötödénél). → [{i, ref, box, col}]
+   DigSheet.copyAnim(L, V, S, src, dst, u, {a, f, ghost: true, route}) → a képlet „csúszása”: a keretek és a nyilak u szerint
         vándorolnak a src hivatkozásairól a dst-éire (a $-os helyben marad; a lapról lecsúszó elhalványul), fölötte a
         képlet szövege úszik. u = 1: a cél képlete. Zárt képlet (u-ból), visszalépés-biztos. → {f: a cél képlete}
-   DigSheet.sortAnim(L, V, S0, perm, u, {a, cols}) → a rendezés ELŐTTI S0 sorai kártyaként a helyükre csúsznak (cols:
-        csak ezek az oszlopok mozognak – alap perm.cols); a lecke előtte a nézetet hide-dal rajzolja.
+   DigSheet.sortAnim(L, V, S0, perm, u, {a, cols, cover}) → a rendezés ELŐTTI S0 sorai kártyaként a helyükre csúsznak (cols:
+        csak ezek az oszlopok mozognak – alap perm.cols); a lecke előtte a nézetet hide-dal rajzolja, vagy cover: true
+        (v1.1 – a tartományt papírral fedi). A mozgó kártyák a helyben maradók fölött (v1.1).
    DigSheet.handle(L, V, ref, {a, dir: 'le' | 'jobbra', max: ref (a húzás vége legfeljebb ez)}) → kitöltőfogó a cella
         jobb alsó sarkában; húzás közben szaggatott keret és {to, drag: true}; felengedéskor egyszer {to, done: true}; különben
         null (a lecke dönt, mikor másol: S.fill).
@@ -1611,7 +1629,19 @@ const DigSheet = (() => {
     if (dy > 0) t = Math.min(t, (b.y + b.h - y1) / dy); if (dy < 0) t = Math.min(t, (b.y - y1) / dy);
     return [x1 + dx * t, y1 + dy * t];
   }
-  function link(L, box, isRange, tgt, col, u, a) {
+  /* v1.1: tört vonal (a vonal a cellahatárokon fut), animálva: a teljes hossz k-szorosáig, a végén nyílhegy */
+  function poly(c, P, k, col) {
+    const seg = []; let tot = 0;
+    for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); seg.push(l); tot += l; }
+    let left = tot * k; const Q = [P[0]];
+    for (let i = 1; i < P.length && left > 1e-6; i++) { const f = Math.min(1, left / seg[i - 1]); Q.push([lerp(P[i - 1][0], P[i][0], f), lerp(P[i - 1][1], P[i][1], f)]); left -= seg[i - 1]; }
+    if (Q.length < 2) return;
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.setLineDash([9, 7]); c.strokeStyle = col; c.lineWidth = 3; c.beginPath();
+    for (let i = 0; i < Q.length - 1; i++) { if (i) c.lineTo(Q[i][0], Q[i][1]); else c.moveTo(Q[i][0], Q[i][1]); }
+    c.stroke(); c.setLineDash([]); c.lineJoin = 'miter';
+    const A = Q[Q.length - 2], B = Q[Q.length - 1]; arrow(c, A[0], A[1], B[0], B[1], col, 3, true, false);
+  }
+  function link(L, box, isRange, tgt, col, u, a, route) {
     const c = L.ctx;
     al(c, a * smooth(u * 2)); c.setLineDash([]); c.strokeStyle = col; c.lineWidth = 3; c.fillStyle = U.rgba(col, .1);
     c.fillRect(box.x, box.y, box.w, box.h); c.strokeRect(box.x + 1.5, box.y + 1.5, box.w - 3, box.h - 3);
@@ -1627,6 +1657,17 @@ const DigSheet = (() => {
     else if (Math.abs(ex - sx) < Math.min(box.w, tgt.w) / 2) { const off = Math.min(box.w, tgt.w) * .32; sx -= off; ex -= off; }
     if (Math.hypot(ex - sx, ey - sy) < 20) return;
     const k = clamp((u - .25) / .75); if (k <= 0) return;
+    /* v1.1, route: 'rács' – átlós helyett tört vonal a cellahatárokon: a forrás oldaléléről függőlegesen az oszlophatáron,
+       a cél sora fölött (alatt) a sorhatáron vízszintesen, végül röviden be a célcellába (a bal ötödénél) */
+    const scx = box.x + box.w / 2, scy = box.y + box.h / 2, diag = Math.abs(cy2 - scy) >= Math.min(box.h, tgt.h) / 2 && Math.abs(cx2 - scx) >= Math.min(box.w, tgt.w) / 2;
+    if (route === 'rács' && diag) {
+      const right = cx2 > scx, down = cy2 > scy, x0 = right ? box.x + box.w : box.x, y0 = scy;
+      const yh = down ? tgt.y : tgt.y + tgt.h, xt = tgt.x + Math.max(14, tgt.w * .2), tip = down ? tgt.y + 14 : tgt.y + tgt.h - 14;
+      al(c, a);
+      if (!isRange) { c.fillStyle = col; c.beginPath(); c.arc(x0, y0, 6, 0, U.TAU); c.fill(); }
+      poly(c, [[x0, y0], [x0, yh], [xt, yh], [xt, tip]], k, col);
+      return;
+    }
     al(c, a);
     if (!isRange) { c.fillStyle = col; c.beginPath(); c.arc(sx, sy, 6, 0, U.TAU); c.fill(); }
     arrow(c, sx, sy, lerp(sx, ex, k), lerp(sy, ey, k), col, 3, true, false);
@@ -1639,7 +1680,7 @@ const DigSheet = (() => {
     P.refs.forEach((R, i) => {
       if (o.only && !o.only.includes(i)) return;
       const box = R.range ? V.range(R.ref) : V.cell(R.ref);
-      if (!seen.has(R.ref)) link(L, box, !!R.range, tgt, cols[i], u, a);
+      if (!seen.has(R.ref)) link(L, box, !!R.range, tgt, cols[i], u, a, o.route);
       seen.add(R.ref); out.push({ i, ref: R.ref, box, col: cols[i] });
     });
     return out;
@@ -1658,7 +1699,7 @@ const DigSheet = (() => {
         const qa = mv(R.range.a, dr, dc), qb = mv(R.range.b, dr, dc); gone = !ok(qa) || !ok(qb);
         A = V.range(R.ref); B = gone ? A : V.range(ref(qa.c, qa.r) + ':' + ref(qb.c, qb.r));
       } else { const q = mv(rc(R.s), dr, dc); gone = !ok(q); A = V.cell(R.ref); B = gone ? A : V.cell(ref(q.c, q.r)); }
-      link(L, lerpBox(A, B, e), !!R.range, T, cols[i], 1, a * (gone ? 1 - e : 1));
+      link(L, lerpBox(A, B, e), !!R.range, T, cols[i], 1, a * (gone ? 1 - e : 1), o.route);
     });
     if (o.ghost !== false && u > 0 && u < 1) {
       al(c, a * Math.sin(Math.PI * clamp(u)));
@@ -1670,7 +1711,12 @@ const DigSheet = (() => {
     const c = L.ctx, a = o.a == null ? 1 : o.a, e = U.inOut(u), cols = o.cols ? o.cols.map((k) => (typeof k === 'number' ? k : colIdx(String(k).toUpperCase()))) : perm.cols;
     if (a <= .005) return;
     const moving = e > 0 && e < 1;
-    perm.forEach((nw, old) => {
+    /* v1.1, cover: true – a mozgó oszlopok teljes tartományát előbb papírral fedi (az eredeti sorok nem látszanak át) */
+    if (o.cover && perm.length) cols.forEach((ci) => { const A = V.cell(ref(ci, perm.r0)), B = V.cell(ref(ci, perm.r0 + perm.length - 1)); al(c, a); c.fillStyle = CARD; c.fillRect(A.x, A.y, A.w, B.y + B.h - A.y); });
+    /* v1.1: a helyben maradó sorok előbb, a mozgók fölöttük (v1.0: sorrendben – a mozgó kártya a helyben maradó alá is bukhatott) */
+    const ord = perm.map((nw, old) => old).sort((p, q) => (perm[p] !== p) - (perm[q] !== q) || p - q);
+    ord.forEach((old) => {
+      const nw = perm[old];
       cols.forEach((ci) => {
         const A = V.cell(ref(ci, perm.r0 + old)), B = V.cell(ref(ci, perm.r0 + nw)), y = lerp(A.y, B.y, e), r = ref(ci, perm.r0 + old);
         al(c, a); c.setLineDash([]); c.fillStyle = CARD; c.fillRect(A.x, y, A.w, A.h);
@@ -1710,7 +1756,7 @@ const DigSheet = (() => {
   }
 
   return {
-    version: '1.0', bind, ref, rc, colName, cells, cycle, anchor, refAt, parse, shift, validate, input, row, fmt, isErr,
+    version: '1.1', bind, ref, rc, colName, cells, cycle, anchor, refAt, parse, shift, validate, input, row, fmt, isErr,
     create, fn, FNS: () => Object.keys(FN), colors, view, bar, deps, copyAnim, sortAnim, handle, checks, REFCOL,
   };
 })();

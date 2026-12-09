@@ -341,7 +341,7 @@ const TtTipp = (() => {
 })();
 /* ── MODUL VÉGE: TtTipp ── */
 
-/* ── MODUL: Semleges képernyő-elemek (DigUI) · forrás: digitalis-kultura-5-6/15-labnyom, 2026-11-24 ── */
+/* ── MODUL: Semleges képernyő-elemek (DigUI) · forrás: digitalis-kultura-5-6/15-labnyom, 2026-11-24 · v1.1 · karbantartás 2026-12-09 ── */
 /* A Digitális kultúra 5–6. sorozat kitalált, semleges „képernyői” (terv 4.2, szerződés 19.): telefon, ablak, böngésző,
    csevegés, e-mail, poszt, profil, kereső, belépés, kapcsoló, értesítés, monogram, gomb, rajzolt ikonok. Valódi termék,
    logó, márkaszín nincs: papír alap, tinta körvonal, a projekt palettája. Csak a Lesson motorra épül (L.ctx, L.tx,
@@ -357,16 +357,24 @@ const TtTipp = (() => {
    VISSZATÉRÉS: a rajzolók a téglalapjukat adják vissza ({x, y, w, h}, néhol + parts: részletek dobozai színpad-
      koordinátában) – kattintáshoz: DigUI.clicked(L, r); kirakóshoz: post().parts[id].
 
+   VÁLTOZÁSNAPLÓ: v1.0 (2026-11-24, md5 f1db216d…). v1.1 (karbantartás 2026-12-09, pilot/karbantartas-2/D.md):
+     · para: o.align – az igazítás egyértelmű neve; a régi o.a szövegként ('center') ugyanígy igazít, SZÁMKÉNT alfa.
+     · phone: o.screen – a képernyő arányszáma (alacsony telefonhoz); alap (w nélkül) változatlanul h·0,5.
+     · browser (webcím) és window (cím): ha a szöveg 22 px-en nem fér el, „…”-tal vágva – v1.0: a betű 22 px alá
+       kicsinyült (a vetítési alsó határ alá). Ami elfér, változatlan.
+
    BEKÖTÉS (egyszer, legfelső szinten):  DigUI.bind({ ga: () => GA });   // a lecke alap-alfája (áttűnés); alap: () => 1
 
    DigUI.C                                   színek: INK, MUT, RED, TEAL, GOOD, BAD, OKR, PUR, OLV, CARD, SCR (képernyő),
                                              LINE, SOFT, ME (saját buborék), YOU (másik buborék)
-   DigUI.phone(L, {x, y, h, w?, a}) → scr    telefonkeret, (x, y) a bal felső sarok, w alap h·0,5; visszaad: a képernyő
-                                             téglalapja (ide rajzol a többi elem)
+   DigUI.phone(L, {x, y, h, w?, screen?, a}) → scr   telefonkeret, (x, y) a bal felső sarok, w alap h·0,5 (v1.1: screen:
+                                             a képernyő szélesség/magasság aránya – w = (h − 80)·screen + 28); visszaad: a
+                                             képernyő téglalapja (ide rajzol a többi elem)
    DigUI.window(L, {x, y, w, h, title?: {s,k}, icon?, a}) → content     ablakkeret címsorral (bezáró X rajz)
    DigUI.browser(L, {x, y, w, h, url: {s,k}, lock: true|false|null, a}) → content
                                              böngészőablak: vissza/előre nyíl, címsor (lakat: zárt = rajzolt lakat, false =
-                                             nyitott lakat cinóberrel, null = nincs), a webcím mono betűvel (csak .example!)
+                                             nyitott lakat cinóberrel, null = nincs), a webcím mono betűvel (csak .example!);
+                                             v1.1: ami 22 px-en nem fér el, „…”-tal vágva (a window címe is)
    DigUI.chat(L, r, msgs, o) → {bubbles, head}   csevegés r téglalapban, alulra igazítva (a legújabb alul; ami fölül
         kifut, nem rajzolódik). msgs: [{who: 'én'|'ő'|'info', s, k, t?, blur?, name?: {s,k}, col?}]
           who 'info': középre igazított rendszercímke (pl. „letiltva”); blur: true → elmosott buborék, szöveg nélkül
@@ -411,7 +419,9 @@ const TtTipp = (() => {
    DigUI.card(L, x, y, w, h, o)              lekerekített kártya (o = {a, bg, bd, bw, r, shadow})
    DigUI.wrap(L, s, maxW, font) → [sorok]    szótördelés mért szélességre (font: {s, w, f, i})
    DigUI.para(L, t, x, y, maxW, o) → {w, h, n}   tördelt bekezdés (t = {s,k}; o = {s, w, f, i, c, lh: 1,32, maxLines,
-                                             a}); x, y: az első sor alapvonala
+                                             align: 'left' | 'center' | 'right' (v1.1), a (v1.1: szám → alfa, mint a többi
+                                             rajzolónál; szöveg → igazítás, a v1.0 hívásai így változatlanok), dry});
+                                             x, y: az első sor alapvonala. Alfa nélkül a hívó globalAlpha-ja (al(…)) marad.
    DigUI.hit(r, x, y) → bool  ·  DigUI.clicked(L, r) → bool (L.pointer.pressed a dobozban)  ·
    DigUI.hover(L, r) → bool (az egér a doboz fölött)
    ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -433,6 +443,12 @@ const DigUI = (() => {
   const hover = (L, r) => !!(L.pointer.inside && hit(r, L.pointer.x, L.pointer.y));
   const tint = (col, t) => U.mix(col, '#fffaf1', t);
   const FT = (o = {}) => ({ s: o.s || 24, w: o.w || 500, f: o.f || F.B, i: o.i });
+  /* v1.1: egysoros szöveg vágása „…”-tal a mért szélességre (a betűméret marad – nem megy 22 px alá) */
+  const cut = (L, t, maxW, font) => {
+    let s = S(t); if (L.measure(s, font).w <= maxW) return t;
+    while (s.length > 1 && L.measure(s + '…', font).w > maxW) s = s.slice(0, -1);
+    return { s: s.replace(/\s+$/, '') + '…', k: K(t) };
+  };
 
   function wrap(L, s, maxW, font) {
     const words = String(s).split(/ +/), out = []; let line = '';
@@ -452,8 +468,14 @@ const DigUI = (() => {
       lines[lines.length - 1] = l.replace(/\s+$/, '') + '…';
     }
     let w = 0;
-    if (!o.dry) lines.forEach((ln, i) => { const b = L.tx(ln, x, y + i * lh, Object.assign({ k: K(t), c: o.c || C.INK, a: o.a || 'left' }, f)); w = Math.max(w, b.w); });
-    else lines.forEach((ln) => { w = Math.max(w, L.measure(ln, f).w); });
+    /* v1.1: o.align – igazítás ('left' | 'center' | 'right'); a régi o.a szövegként ugyanez marad, SZÁMKÉNT alfa (mint a
+       többi DigUI-rajzolónál: ga() · a, save/restore) – szám nélkül a para a hívó globalAlpha-ját használja (v1.0) */
+    const align = o.align || (typeof o.a === 'string' ? o.a : 'left'), c = L.ctx, alpha = typeof o.a === 'number';
+    if (!o.dry) {
+      if (alpha) { c.save(); A(c, o.a); }
+      lines.forEach((ln, i) => { const b = L.tx(ln, x, y + i * lh, Object.assign({ k: K(t), c: o.c || C.INK, a: align }, f)); w = Math.max(w, b.w); });
+      if (alpha) c.restore();
+    } else lines.forEach((ln) => { w = Math.max(w, L.measure(ln, f).w); });
     return { w, h: lines.length * lh, n: lines.length, lh };
   }
   function card(L, x, y, w, h, o = {}) {
@@ -628,7 +650,9 @@ const DigUI = (() => {
 
   /* ── keretek ── */
   function phone(L, o) {
-    const c = L.ctx, h = o.h, w = o.w || h * .5, x = o.x, y = o.y, R = w * .13;
+    /* v1.1: o.screen – a KÉPERNYŐ arányszáma (szélesség / magasság, pl. .5): a keret ebből méreteződik (alacsony telefonnál
+       a h·0,5-ös alapszélesség keskeny képernyőt ad, mert a keret fent 46, lent 34 px) */
+    const c = L.ctx, h = o.h, w = o.w || (o.screen ? (h - 80) * o.screen + 28 : h * .5), x = o.x, y = o.y, R = w * .13;
     c.save(); A(c, o.a);
     c.shadowColor = 'rgba(70,50,20,.22)'; c.shadowBlur = 26; c.shadowOffsetY = 10;
     rr(c, x, y, w, h, R); c.fillStyle = '#e7ddcb'; c.fill(); c.shadowColor = 'transparent';
@@ -648,7 +672,7 @@ const DigUI = (() => {
     c.beginPath(); c.moveTo(x, y + TH); c.lineTo(x + w, y + TH); c.lineWidth = 2; c.strokeStyle = 'rgba(28,36,64,.35)'; c.stroke();
     let tx0 = x + 20;
     if (o.icon) { icon(L, o.icon, x + 36, y + TH / 2, 28, { a: o.a, col: C.MUT }); tx0 = x + 62; }
-    if (o.title) { A(c, o.a); tx(L, o.title, tx0, y + TH / 2 + 1, { s: 22, w: 700, f: F.B, c: C.INK, b: 'middle', max: w - (tx0 - x) - 70 }); }
+    if (o.title) { A(c, o.a); const mw = w - (tx0 - x) - 70; tx(L, cut(L, o.title, mw, { s: 22, w: 700, f: F.B }), tx0, y + TH / 2 + 1, { s: 22, w: 700, f: F.B, c: C.INK, b: 'middle', max: mw }); }
     icon(L, 'x', x + w - 30, y + TH / 2, 22, { a: o.a, col: C.MUT });
     c.restore(); return { x: x + 2, y: y + TH, w: w - 4, h: h - TH - 2 };
   }
@@ -664,7 +688,7 @@ const DigUI = (() => {
     let ux = fx + 20;
     if (o.lock === true) { icon(L, 'lock', fx + 26, y + TH / 2, 24, { a: o.a, col: C.MUT }); ux = fx + 48; }
     else if (o.lock === false) { icon(L, 'unlock', fx + 26, y + TH / 2, 24, { a: o.a, col: C.RED }); ux = fx + 48; }
-    if (o.url) { A(c, o.a); tx(L, o.url, ux, y + TH / 2 + 1, { s: 22, w: 500, f: F.M, c: C.INK, b: 'middle', max: fx + fw - ux - 18 }); }
+    if (o.url) { A(c, o.a); const mw = fx + fw - ux - 18; tx(L, cut(L, o.url, mw, { s: 22, w: 500, f: F.M }), ux, y + TH / 2 + 1, { s: 22, w: 500, f: F.M, c: C.INK, b: 'middle', max: mw }); }
     c.restore(); return { x: x + 2, y: y + TH, w: w - 4, h: h - TH - 2 };
   }
 
