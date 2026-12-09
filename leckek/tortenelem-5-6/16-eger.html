@@ -1457,7 +1457,7 @@ const TortSource = (() => {
 })();
 /* ── MODUL VÉGE: Forráskártya ── */
 
-/* ── MODUL: Kártyák (TortCards) ────────────────────────────────────────────────────
+/* ── MODUL: Kártyák (TortCards) · v1.1 · karbantartás 2026-12-09 ────────────────────────────────────
    G modul (pilot/tortenelem-5-6/terv.md, 5. fejezet): „húzd a helyére” – kártyák rendezése zónákba
    (pl. két oszlop: falu / város), azonnali visszajelzéssel. Referencia: 07-kozepkori-varos.
    Később változtatás nélkül átemelhető: shared/tort/cards.js. Csak a Lesson motorra épül
@@ -1478,6 +1478,29 @@ const TortSource = (() => {
    g.draw({a})                zónák, kártyák (a húzott legfelül), visszajelzés: zöld keret + pipa / piros + kereszt
    g.score() → {ok, placed, total}   ·   g.touched: a felhasználó már húzott   ·   g.cards, g.zones
    Az állapot zárt képletű: a kártya helye = lerp(from, cél, inOut((L.st − t0) / ease)).
+   ALFA: a draw az a-t a bejövő globalAlpha-val SZOROZZA (előtte al(1) vagy a lecke alap-alfája).
+
+   v1.1 (mind elhagyható; nélkülük a v1.0 képe – kivéve a zóna keretén túllógó zónacímet, lásd title):
+     wrap: false | 'auto' | px     kártyafelirat sortörése. false (alap): soha (v1.0). 'auto': csak az a kártya
+                                   törik (legfeljebb 3 sorba, a szóközöknél; ha így sem fér: kicsinyít, de ≥ 22 px),
+                                   amely a tálca vagy a saját (helyes) zónája keretén 8 px-nél többel kilógna;
+                                   tördelve a belső szélességbe (tálca − 2·pad, zóna − 40) fér.
+                                   px: a kártya legnagyobb szélessége (ennél szélesebb felirat tör). Tördelt
+                                   kártyánál a tálca legyen elég magas (tray.h: 'auto').
+                                   A felirat „\n”-nél mindig tör. Több soros kártya magasabb; egy sorban a
+                                   kártyák teteje egy vonalban, a sor magassága a legmagasabbé.
+     title: {s: 40, y: 54, x: 22, f, w, c, max, wrap}   a zónacím (betűméret, alapvonal a zóna tetejétől, bal
+                                   behúzás); az alcím alapvonala y + 34 (22 px). max: a cím legnagyobb szélessége –
+                                   alap a zóna belső szélessége (w − x − 22). JAVÍTÁS: a zóna keretén túllógó cím
+                                   (alapértelmezésben csak az) erre kicsinyít (≥ 22 px); wrap: true – helyette két
+                                   sorba tör (ha két sorban sem fér: azt kicsinyíti), az alcím a 2. sor alá kerül.
+                                   Zónánként is: zones[i].tt = {…}.
+     zones[i].head: 'auto'         a fejléc magassága a címből (sorok, alcím) számolva: y + 0,3·s (+ 34) + 14.
+     tray.pack: true               a tálcán maradt kártyák újrarendeződnek (a lerakott kártya helye nem marad üres);
+                                   alap: a v1.0 (minden kártyának fix helye van a tálcán).
+     tray.h: 'auto'                a tálca magassága a kártyákból (top + sorok + pad); g.tray: a kiszámolt doboz.
+   VÁLTOZÁSNAPLÓ – v1.1 (karbantartás 2026-12-09): wrap ('auto' / px, „\n”), title / tt / head: 'auto' (a zóna
+     keretén túllógó zónacím alapból kicsinyít – javítás; title.wrap: két sor), tray.pack, tray.h: 'auto', g.tray.
    ──────────────────────────────────────────────────────────────────────────────── */
 const TortCards = (() => {
   const F = Lesson.FONTS, U = Lesson.U;
@@ -1486,31 +1509,106 @@ const TortCards = (() => {
   function create(L, cfg) {
     const FT = Object.assign({ f: F.B, s: 24, w: 600 }, cfg.font || {});
     const gap = cfg.gap || 14, ease = cfg.ease || .45, PX = 18, H = FT.s + 30, ICON = 30;
+    const TT = Object.assign({ s: 40, y: 54, x: 22, f: F.D, w: 600, c: INK }, cfg.title || {});
+    const ttOf = (z) => (z.tt ? Object.assign({}, TT, z.tt) : TT);
+    /* v1.1: a zónacím elrendezése – egy sor (ha kell, kicsinyítve, ≥ 22 px), wrap: true mellett két sor */
+    function titleLay(z) {
+      const t = ttOf(z), mx = t.max == null ? z.w - t.x - 22 : t.max, s0 = String(z.title.s), o = { f: t.f, s: t.s, w: t.w };
+      const w1 = L.measure(s0, o).w;   // alap: csak a keretet átlépő cím változik (a jobb margóba lógó marad, mint v1.0)
+      if (w1 <= (t.max == null ? z.w - t.x : mx)) return { lines: [s0], s: t.s, t };
+      const ws = s0.split(' ');
+      if (t.wrap && ws.length > 1) {
+        let best = null;
+        for (let i = 1; i < ws.length; i++) { const ls = [ws.slice(0, i).join(' '), ws.slice(i).join(' ')], w = Math.max(...ls.map((x) => L.measure(x, o).w)); if (!best || w < best.w) best = { ls, w }; }
+        return { lines: best.ls, s: best.w <= mx ? t.s : Math.max(22, t.s * mx / best.w), t };
+      }
+      return { lines: [s0], s: Math.max(22, t.s * mx / w1), t };
+    }
+    const headOf = (z) => { const T = titleLay(z); return Math.round(T.t.y + (T.lines.length - 1) * T.s * 1.1 + .3 * T.s + (z.sub ? 34 : 0) + 14); };
+    const zHead = (z) => (z.head === 'auto' ? headOf(z) : z.head);
     const zones = cfg.zones.map((z) => Object.assign({ head: 110 }, z));
     const cards = cfg.cards.map((q, i) => ({ id: q.id, label: q.label, zone: q.zone, i, at: null, ord: 0, from: null, tgt: null, t0: -99 }));
     const g = { zones, cards, touched: false, drag: null, _pd: false, _ord: 0, _hov: null };
     const byId = (id) => cards.find((q) => q.id === id);
     const zoneAt = (x, y) => zones.find((z) => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) || null;
-    const cw = (q) => L.measure(q.label.s, FT).w + PX * 2 + ICON;
     const ez = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const trayIn = () => { const t = cfg.tray, p = t.pad == null ? 24 : t.pad; return { x: t.x + p, y: t.y + (t.top == null ? 56 : t.top), w: t.w - p * 2, p }; };
 
-    /* sorfolytonos elhelyezés egy téglalapban; center: a sorok középre igazítva */
+    /* v1.1: kártyaméret – egysoros (v1.0) vagy tördelt felirat; laid[id] = {lines, s, w, h} */
+    const WRAP = cfg.wrap == null ? false : cfg.wrap;   // alap: false (v1.0)
+    const maxOf = (q) => {
+      if (WRAP === false) return Infinity;
+      if (typeof WRAP === 'number') return WRAP;
+      const ti = trayIn(), z = zones.find((zz) => zz.id === q.zone);
+      return Math.min(ti.w, z ? z.w - 40 : Infinity);
+    };
+    /* 'auto': csak akkor tör, ha a kártya a keretet (tálca: belső szél + pad, zóna: belső szél + 20) 8 px-nél többel
+       lépné át – a kicsit a belső margóba lógó kártya marad egy sorban (a v1.0 képe) */
+    const trigOf = (q) => {
+      if (WRAP === false || typeof WRAP === 'number') return maxOf(q);
+      const ti = trayIn(), z = zones.find((zz) => zz.id === q.zone);
+      return Math.min(ti.w + ti.p, z ? z.w - 20 : Infinity) + 8;
+    };
+    const LH = 1.18, laid = {};
+    function layOne(q) {
+      const s0 = String(q.label.s), one = L.measure(s0, FT).w + PX * 2 + ICON, maxW = maxOf(q);
+      if (s0.indexOf('\n') < 0 && one <= trigOf(q)) return { lines: null, s: FT.s, w: one, h: H };
+      const avail = maxW - PX * 2 - ICON, words = s0.split(/[ \n]/), hard = s0.indexOf('\n') >= 0;
+      const meas = (t, s) => L.measure(t, Object.assign({}, FT, { s })).w;
+      const best = (n, s) => {        // n sorba: a legszélesebb sor minimuma (mohó + végigpróbálás 2–3 sorra)
+        if (hard) { const ls = s0.split('\n'); return { ls, w: Math.max(...ls.map((t) => meas(t, s))) }; }
+        if (words.length < n) return null;
+        let bestR = null;
+        const rec = (start, left, acc) => {
+          if (left === 1) { const ls = acc.concat([words.slice(start).join(' ')]); const w = Math.max(...ls.map((t) => meas(t, s))); if (!bestR || w < bestR.w) bestR = { ls, w }; return; }
+          for (let e = start + 1; e <= words.length - left + 1; e++) rec(e, left - 1, acc.concat([words.slice(start, e).join(' ')]));
+        };
+        rec(0, n, []); return bestR;
+      };
+      let pick = null;
+      for (let n = hard ? 1 : 2; n <= (hard ? 1 : 3) && !pick; n++) { const r = best(n, FT.s); if (r && r.w <= avail) pick = { ls: r.ls, s: FT.s, w: r.w }; }
+      if (!pick) {                    // így sem fér: a legjobb (legfeljebb 3 soros) tördelés kicsinyítve, ≥ 22 px
+        let r = null; for (let n = hard ? 1 : Math.min(3, words.length); n >= 1 && !r; n--) r = best(n, FT.s);
+        const s = Math.max(22, FT.s * avail / r.w); pick = { ls: r.ls, s, w: r.w * s / FT.s };
+      }
+      const n = pick.ls.length;
+      return { lines: pick.ls, s: pick.s, w: pick.w + PX * 2 + ICON, h: Math.round(pick.s * LH * (n - 1) + pick.s + 30) };
+    }
+    const dim = (q) => {               // a mérés a betöltött fonttal érvényes: csak akkor tároljuk, és a felirattal együtt
+      const c0 = laid[q.id], s = String(q.label.s); if (c0 && c0.src === s) return c0;
+      const d = layOne(q); d.src = s; if (typeof document === 'undefined' || !document.fonts || document.fonts.status === 'loaded') laid[q.id] = d; return d;
+    };
+    const cw = (q) => dim(q).w;
+
+    /* sorfolytonos elhelyezés egy téglalapban; center: a sorok középre igazítva; a sor magassága a legmagasabb kártyáé */
     function flow(list, x, y, w, center) {
       const rows = [[]]; let cx = 0;
       for (const q of list) { const ww = cw(q); if (cx > 0 && cx + ww > w) { rows.push([]); cx = 0; } rows[rows.length - 1].push({ q, ww, x: cx }); cx += ww + gap; }
-      const out = {};
-      rows.forEach((r, ri) => {
+      const out = {}; let ry = y;
+      rows.forEach((r) => {
         const rw = r.length ? r[r.length - 1].x + r[r.length - 1].ww : 0, off = center ? (w - rw) / 2 : 0;
-        r.forEach((e) => { out[e.q.id] = { x: x + off + e.x, y: y + ri * (H + gap), w: e.ww }; });
+        r.forEach((e) => { out[e.q.id] = { x: x + off + e.x, y: ry, w: e.ww }; });
+        ry += (r.length ? Math.max(...r.map((e) => dim(e.q).h)) : H) + gap;
       });
+      out._h = ry - gap - y;
       return out;
     }
-    let traySlots = null;
-    const tray = () => { const t = cfg.tray, p = t.pad == null ? 24 : t.pad; return { x: t.x + p, y: t.y + (t.top == null ? 56 : t.top), w: t.w - p * 2 }; };
+    const pack = !!cfg.tray.pack;
+    let traySlots = null, trayKey = '';
+    const trayRect = () => {
+      const t = cfg.tray; if (t.h !== 'auto') return t;
+      const ti = trayIn(), fl = flow(cards, ti.x, ti.y, ti.w, true);
+      return { x: t.x, y: t.y, w: t.w, h: (t.top == null ? 56 : t.top) + fl._h + ti.p };
+    };
+    g.tray = cfg.tray.h === 'auto' ? trayRect() : cfg.tray;
     function target(q) {
-      if (!q.at) { if (!traySlots) { const t = tray(); traySlots = flow(cards, t.x, t.y, t.w, true); } return traySlots[q.id]; }
+      if (!q.at) {
+        const list = pack ? cards.filter((c2) => !c2.at) : cards, key = pack ? list.map((c2) => c2.id).join('|') : '*';
+        if (!traySlots || key !== trayKey) { const t = trayIn(); traySlots = flow(list, t.x, t.y, t.w, true); trayKey = key; }
+        return traySlots[q.id];
+      }
       const z = zones.find((zz) => zz.id === q.at), list = cards.filter((c2) => c2.at === q.at).sort((a, b) => a.ord - b.ord);
-      return flow(list, z.x + 20, z.y + z.head, z.w - 40, false)[q.id];
+      return flow(list, z.x + 20, z.y + zHead(z), z.w - 40, false)[q.id];
     }
     function disp(q) {
       const T = target(q);
@@ -1525,22 +1623,26 @@ const TortCards = (() => {
       return { x: U.lerp(q.from.x, q.tgt.x, k), y: U.lerp(q.from.y, q.tgt.y, k) };
     }
 
-    g.reset = () => { cards.forEach((q) => { q.at = null; q.ord = 0; q.from = null; q.tgt = null; q.t0 = -99; }); traySlots = null; g.drag = null; g.touched = false; g._ord = 0; };
+    g.reset = () => { cards.forEach((q) => { q.at = null; q.ord = 0; q.from = null; q.tgt = null; q.t0 = -99; }); traySlots = null; trayKey = ''; g.drag = null; g.touched = false; g._ord = 0; };
     g.place = (id, zid, t0, from) => {
       const q = typeof id === 'string' ? byId(id) : id; if (!q) return;
       const p = from || (q.tgt ? cur(q) : target(q));
       q.at = zid || null; q.ord = ++g._ord;
       const T = target(q); q.from = { x: p.x, y: p.y }; q.tgt = { x: T.x, y: T.y }; q.t0 = t0 == null ? L.st : t0;
+      if (pack) cards.forEach((c2) => {          // a tálca maradéka a lerakással együtt (ugyanattól a t0-tól) rendeződik át
+        if (c2 === q || c2.at || !c2.tgt) return;
+        const T2 = target(c2); if (Math.abs(T2.x - c2.tgt.x) > .5 || Math.abs(T2.y - c2.tgt.y) > .5) { c2.from = cur(c2); c2.tgt = { x: T2.x, y: T2.y }; c2.t0 = q.t0; }
+      });
     };
     g.solve = (t0) => { const t = t0 == null ? L.st : t0; cards.filter((q) => q.at !== q.zone).forEach((q, i) => g.place(q, q.zone, t + i * .08)); };
     g.score = () => ({ ok: cards.filter((q) => q.at && q.at === q.zone).length, placed: cards.filter((q) => q.at).length, total: cards.length });
 
     g.update = () => {
       const p = L.pointer, edge = p.down && !g._pd; g._pd = p.down;
-      const hit = () => { for (let i = cards.length - 1; i >= 0; i--) { const q = order()[i], d = disp(q); if (p.x >= d.x && p.x <= d.x + d.w && p.y >= d.y && p.y <= d.y + H) return { q, d }; } return null; };
+      const hit = () => { for (let i = cards.length - 1; i >= 0; i--) { const q = order()[i], d = disp(q); if (p.x >= d.x && p.x <= d.x + d.w && p.y >= d.y && p.y <= d.y + dim(q).h) return { q, d }; } return null; };
       if (edge && p.x < L.VW && !g.drag) { const h = hit(); if (h) { g.drag = { q: h.q, dx: p.x - h.d.x, dy: p.y - h.d.y }; g.touched = true; } }
       if (g.drag && !p.down) {
-        const d = g.drag, x = p.x - d.dx, y = p.y - d.dy, z = zoneAt(p.x, p.y), t = cfg.tray;
+        const d = g.drag, x = p.x - d.dx, y = p.y - d.dy, z = zoneAt(p.x, p.y), t = g.tray;
         const inTray = p.x >= t.x && p.x <= t.x + t.w && p.y >= t.y && p.y <= t.y + t.h;
         if (z) g.place(d.q, z.id, L.st, { x, y });
         else if (inTray) g.place(d.q, null, L.st, { x, y });
@@ -1559,29 +1661,38 @@ const TortCards = (() => {
       c.stroke(); c.restore();
     }
     function card(c, q, d, lift) {
-      const placed = !!q.at, ok = placed && q.at === q.zone, hov = g._hov === q;
+      const placed = !!q.at, ok = placed && q.at === q.zone, hov = g._hov === q, D = dim(q), CH = D.h;
       c.save();
       if (lift) { c.shadowColor = 'rgba(70,50,20,.28)'; c.shadowBlur = 22; c.shadowOffsetY = 8; }
-      c.beginPath(); c.roundRect(d.x, d.y, d.w, H, 10); c.fillStyle = CARD; c.fill(); c.shadowColor = 'transparent';
+      c.beginPath(); c.roundRect(d.x, d.y, d.w, CH, 10); c.fillStyle = CARD; c.fill(); c.shadowColor = 'transparent';
       if (placed && !lift) { c.fillStyle = U.rgba(ok ? GOOD : BAD, .08); c.fill(); }
       c.lineWidth = placed && !lift ? 3 : 2; c.strokeStyle = placed && !lift ? (ok ? GOOD : BAD) : hov || lift ? RED : U.rgba(INK, .45); c.stroke();
-      L.tx(q.label.s, d.x + PX, d.y + H / 2 + 1, Object.assign({}, FT, { b: 'middle', c: INK, k: q.label.k }));
-      const ix = d.x + d.w - PX - 8, iy = d.y + H / 2;
+      if (!D.lines) L.tx(q.label.s, d.x + PX, d.y + H / 2 + 1, Object.assign({}, FT, { b: 'middle', c: INK, k: q.label.k }));
+      else {
+        const n = D.lines.length, y0 = d.y + CH / 2 + 1 - (n - 1) * D.s * LH / 2;
+        D.lines.forEach((t, j) => L.tx(t, d.x + PX, y0 + j * D.s * LH, Object.assign({}, FT, { s: D.s, b: 'middle', c: INK, k: q.label.k })));
+      }
+      const ix = d.x + d.w - PX - 8, iy = d.y + CH / 2;
       if (placed && !lift) mark(c, ok, ix, iy);
       else { c.fillStyle = U.rgba(INK, .4); for (let r = -1; r <= 1; r++) for (let s = 0; s < 2; s++) { c.beginPath(); c.arc(ix - 3 + s * 7, iy + r * 7, 2.2, 0, Math.PI * 2); c.fill(); } }
       c.restore();
     }
+    function zoneText(z) {             // cím + alcím; v1.1: a kereten túllógó cím kicsinyít (≥ 22 px), wrap: két sor
+      const T = titleLay(z), t = T.t, lh = T.s * 1.1;
+      T.lines.forEach((ln, j) => L.tx(ln, z.x + t.x, z.y + t.y + j * lh, { f: t.f, s: T.s, w: t.w, c: t.c, k: z.title.k }));
+      if (z.sub) L.tx(z.sub.s, z.x + t.x, z.y + t.y + (T.lines.length - 1) * lh + 34, { f: F.B, s: 22, w: 500, c: MUT, k: z.sub.k });
+    }
     g.draw = (o = {}) => {
       const c = L.ctx, A = o.a == null ? 1 : o.a; if (A <= .01) return;
       c.save(); c.globalAlpha *= A;
+      if (cfg.tray.h === 'auto') g.tray = trayRect();
       for (const z of zones) {
         c.beginPath(); c.roundRect(z.x, z.y, z.w, z.h, 16); c.fillStyle = 'rgba(255,250,241,.82)'; c.fill();
         c.setLineDash([10, 7]); c.lineWidth = 2.5; c.strokeStyle = U.rgba(INK, .5); c.stroke(); c.setLineDash([]);
-        L.tx(z.title.s, z.x + 22, z.y + 54, { f: F.D, s: 40, w: 600, c: INK, k: z.title.k });
-        if (z.sub) L.tx(z.sub.s, z.x + 22, z.y + 88, { f: F.B, s: 22, w: 500, c: MUT, k: z.sub.k });
+        zoneText(z);
         if (cfg.decor) { c.save(); cfg.decor(z, c.globalAlpha); c.restore(); }
       }
-      const t = cfg.tray; c.beginPath(); c.roundRect(t.x, t.y, t.w, t.h, 16); c.fillStyle = 'rgba(28,36,64,.05)'; c.fill();
+      const t = g.tray; c.beginPath(); c.roundRect(t.x, t.y, t.w, t.h, 16); c.fillStyle = 'rgba(28,36,64,.05)'; c.fill();
       c.lineWidth = 2; c.strokeStyle = U.rgba(INK, .25); c.stroke();
       const p = L.pointer;
       for (const q of order()) {

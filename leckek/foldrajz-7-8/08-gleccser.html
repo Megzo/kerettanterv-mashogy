@@ -2167,7 +2167,7 @@ const FoldSection = (() => {
 })();
 /* ── MODUL VÉGE: Keresztmetszet ── */
 
-/* ── MODUL: Kártyák (TortCards) ────────────────────────────────────────────────────
+/* ── MODUL: Kártyák (TortCards) · v1.1 · karbantartás 2026-12-09 ────────────────────────────────────
    G modul (pilot/tortenelem-5-6/terv.md, 5. fejezet): „húzd a helyére” – kártyák rendezése zónákba
    (pl. két oszlop: falu / város), azonnali visszajelzéssel. Referencia: 07-kozepkori-varos.
    Később változtatás nélkül átemelhető: shared/tort/cards.js. Csak a Lesson motorra épül
@@ -2188,6 +2188,29 @@ const FoldSection = (() => {
    g.draw({a})                zónák, kártyák (a húzott legfelül), visszajelzés: zöld keret + pipa / piros + kereszt
    g.score() → {ok, placed, total}   ·   g.touched: a felhasználó már húzott   ·   g.cards, g.zones
    Az állapot zárt képletű: a kártya helye = lerp(from, cél, inOut((L.st − t0) / ease)).
+   ALFA: a draw az a-t a bejövő globalAlpha-val SZOROZZA (előtte al(1) vagy a lecke alap-alfája).
+
+   v1.1 (mind elhagyható; nélkülük a v1.0 képe – kivéve a zóna keretén túllógó zónacímet, lásd title):
+     wrap: false | 'auto' | px     kártyafelirat sortörése. false (alap): soha (v1.0). 'auto': csak az a kártya
+                                   törik (legfeljebb 3 sorba, a szóközöknél; ha így sem fér: kicsinyít, de ≥ 22 px),
+                                   amely a tálca vagy a saját (helyes) zónája keretén 8 px-nél többel kilógna;
+                                   tördelve a belső szélességbe (tálca − 2·pad, zóna − 40) fér.
+                                   px: a kártya legnagyobb szélessége (ennél szélesebb felirat tör). Tördelt
+                                   kártyánál a tálca legyen elég magas (tray.h: 'auto').
+                                   A felirat „\n”-nél mindig tör. Több soros kártya magasabb; egy sorban a
+                                   kártyák teteje egy vonalban, a sor magassága a legmagasabbé.
+     title: {s: 40, y: 54, x: 22, f, w, c, max, wrap}   a zónacím (betűméret, alapvonal a zóna tetejétől, bal
+                                   behúzás); az alcím alapvonala y + 34 (22 px). max: a cím legnagyobb szélessége –
+                                   alap a zóna belső szélessége (w − x − 22). JAVÍTÁS: a zóna keretén túllógó cím
+                                   (alapértelmezésben csak az) erre kicsinyít (≥ 22 px); wrap: true – helyette két
+                                   sorba tör (ha két sorban sem fér: azt kicsinyíti), az alcím a 2. sor alá kerül.
+                                   Zónánként is: zones[i].tt = {…}.
+     zones[i].head: 'auto'         a fejléc magassága a címből (sorok, alcím) számolva: y + 0,3·s (+ 34) + 14.
+     tray.pack: true               a tálcán maradt kártyák újrarendeződnek (a lerakott kártya helye nem marad üres);
+                                   alap: a v1.0 (minden kártyának fix helye van a tálcán).
+     tray.h: 'auto'                a tálca magassága a kártyákból (top + sorok + pad); g.tray: a kiszámolt doboz.
+   VÁLTOZÁSNAPLÓ – v1.1 (karbantartás 2026-12-09): wrap ('auto' / px, „\n”), title / tt / head: 'auto' (a zóna
+     keretén túllógó zónacím alapból kicsinyít – javítás; title.wrap: két sor), tray.pack, tray.h: 'auto', g.tray.
    ──────────────────────────────────────────────────────────────────────────────── */
 const TortCards = (() => {
   const F = Lesson.FONTS, U = Lesson.U;
@@ -2196,31 +2219,106 @@ const TortCards = (() => {
   function create(L, cfg) {
     const FT = Object.assign({ f: F.B, s: 24, w: 600 }, cfg.font || {});
     const gap = cfg.gap || 14, ease = cfg.ease || .45, PX = 18, H = FT.s + 30, ICON = 30;
+    const TT = Object.assign({ s: 40, y: 54, x: 22, f: F.D, w: 600, c: INK }, cfg.title || {});
+    const ttOf = (z) => (z.tt ? Object.assign({}, TT, z.tt) : TT);
+    /* v1.1: a zónacím elrendezése – egy sor (ha kell, kicsinyítve, ≥ 22 px), wrap: true mellett két sor */
+    function titleLay(z) {
+      const t = ttOf(z), mx = t.max == null ? z.w - t.x - 22 : t.max, s0 = String(z.title.s), o = { f: t.f, s: t.s, w: t.w };
+      const w1 = L.measure(s0, o).w;   // alap: csak a keretet átlépő cím változik (a jobb margóba lógó marad, mint v1.0)
+      if (w1 <= (t.max == null ? z.w - t.x : mx)) return { lines: [s0], s: t.s, t };
+      const ws = s0.split(' ');
+      if (t.wrap && ws.length > 1) {
+        let best = null;
+        for (let i = 1; i < ws.length; i++) { const ls = [ws.slice(0, i).join(' '), ws.slice(i).join(' ')], w = Math.max(...ls.map((x) => L.measure(x, o).w)); if (!best || w < best.w) best = { ls, w }; }
+        return { lines: best.ls, s: best.w <= mx ? t.s : Math.max(22, t.s * mx / best.w), t };
+      }
+      return { lines: [s0], s: Math.max(22, t.s * mx / w1), t };
+    }
+    const headOf = (z) => { const T = titleLay(z); return Math.round(T.t.y + (T.lines.length - 1) * T.s * 1.1 + .3 * T.s + (z.sub ? 34 : 0) + 14); };
+    const zHead = (z) => (z.head === 'auto' ? headOf(z) : z.head);
     const zones = cfg.zones.map((z) => Object.assign({ head: 110 }, z));
     const cards = cfg.cards.map((q, i) => ({ id: q.id, label: q.label, zone: q.zone, i, at: null, ord: 0, from: null, tgt: null, t0: -99 }));
     const g = { zones, cards, touched: false, drag: null, _pd: false, _ord: 0, _hov: null };
     const byId = (id) => cards.find((q) => q.id === id);
     const zoneAt = (x, y) => zones.find((z) => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) || null;
-    const cw = (q) => L.measure(q.label.s, FT).w + PX * 2 + ICON;
     const ez = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const trayIn = () => { const t = cfg.tray, p = t.pad == null ? 24 : t.pad; return { x: t.x + p, y: t.y + (t.top == null ? 56 : t.top), w: t.w - p * 2, p }; };
 
-    /* sorfolytonos elhelyezés egy téglalapban; center: a sorok középre igazítva */
+    /* v1.1: kártyaméret – egysoros (v1.0) vagy tördelt felirat; laid[id] = {lines, s, w, h} */
+    const WRAP = cfg.wrap == null ? false : cfg.wrap;   // alap: false (v1.0)
+    const maxOf = (q) => {
+      if (WRAP === false) return Infinity;
+      if (typeof WRAP === 'number') return WRAP;
+      const ti = trayIn(), z = zones.find((zz) => zz.id === q.zone);
+      return Math.min(ti.w, z ? z.w - 40 : Infinity);
+    };
+    /* 'auto': csak akkor tör, ha a kártya a keretet (tálca: belső szél + pad, zóna: belső szél + 20) 8 px-nél többel
+       lépné át – a kicsit a belső margóba lógó kártya marad egy sorban (a v1.0 képe) */
+    const trigOf = (q) => {
+      if (WRAP === false || typeof WRAP === 'number') return maxOf(q);
+      const ti = trayIn(), z = zones.find((zz) => zz.id === q.zone);
+      return Math.min(ti.w + ti.p, z ? z.w - 20 : Infinity) + 8;
+    };
+    const LH = 1.18, laid = {};
+    function layOne(q) {
+      const s0 = String(q.label.s), one = L.measure(s0, FT).w + PX * 2 + ICON, maxW = maxOf(q);
+      if (s0.indexOf('\n') < 0 && one <= trigOf(q)) return { lines: null, s: FT.s, w: one, h: H };
+      const avail = maxW - PX * 2 - ICON, words = s0.split(/[ \n]/), hard = s0.indexOf('\n') >= 0;
+      const meas = (t, s) => L.measure(t, Object.assign({}, FT, { s })).w;
+      const best = (n, s) => {        // n sorba: a legszélesebb sor minimuma (mohó + végigpróbálás 2–3 sorra)
+        if (hard) { const ls = s0.split('\n'); return { ls, w: Math.max(...ls.map((t) => meas(t, s))) }; }
+        if (words.length < n) return null;
+        let bestR = null;
+        const rec = (start, left, acc) => {
+          if (left === 1) { const ls = acc.concat([words.slice(start).join(' ')]); const w = Math.max(...ls.map((t) => meas(t, s))); if (!bestR || w < bestR.w) bestR = { ls, w }; return; }
+          for (let e = start + 1; e <= words.length - left + 1; e++) rec(e, left - 1, acc.concat([words.slice(start, e).join(' ')]));
+        };
+        rec(0, n, []); return bestR;
+      };
+      let pick = null;
+      for (let n = hard ? 1 : 2; n <= (hard ? 1 : 3) && !pick; n++) { const r = best(n, FT.s); if (r && r.w <= avail) pick = { ls: r.ls, s: FT.s, w: r.w }; }
+      if (!pick) {                    // így sem fér: a legjobb (legfeljebb 3 soros) tördelés kicsinyítve, ≥ 22 px
+        let r = null; for (let n = hard ? 1 : Math.min(3, words.length); n >= 1 && !r; n--) r = best(n, FT.s);
+        const s = Math.max(22, FT.s * avail / r.w); pick = { ls: r.ls, s, w: r.w * s / FT.s };
+      }
+      const n = pick.ls.length;
+      return { lines: pick.ls, s: pick.s, w: pick.w + PX * 2 + ICON, h: Math.round(pick.s * LH * (n - 1) + pick.s + 30) };
+    }
+    const dim = (q) => {               // a mérés a betöltött fonttal érvényes: csak akkor tároljuk, és a felirattal együtt
+      const c0 = laid[q.id], s = String(q.label.s); if (c0 && c0.src === s) return c0;
+      const d = layOne(q); d.src = s; if (typeof document === 'undefined' || !document.fonts || document.fonts.status === 'loaded') laid[q.id] = d; return d;
+    };
+    const cw = (q) => dim(q).w;
+
+    /* sorfolytonos elhelyezés egy téglalapban; center: a sorok középre igazítva; a sor magassága a legmagasabb kártyáé */
     function flow(list, x, y, w, center) {
       const rows = [[]]; let cx = 0;
       for (const q of list) { const ww = cw(q); if (cx > 0 && cx + ww > w) { rows.push([]); cx = 0; } rows[rows.length - 1].push({ q, ww, x: cx }); cx += ww + gap; }
-      const out = {};
-      rows.forEach((r, ri) => {
+      const out = {}; let ry = y;
+      rows.forEach((r) => {
         const rw = r.length ? r[r.length - 1].x + r[r.length - 1].ww : 0, off = center ? (w - rw) / 2 : 0;
-        r.forEach((e) => { out[e.q.id] = { x: x + off + e.x, y: y + ri * (H + gap), w: e.ww }; });
+        r.forEach((e) => { out[e.q.id] = { x: x + off + e.x, y: ry, w: e.ww }; });
+        ry += (r.length ? Math.max(...r.map((e) => dim(e.q).h)) : H) + gap;
       });
+      out._h = ry - gap - y;
       return out;
     }
-    let traySlots = null;
-    const tray = () => { const t = cfg.tray, p = t.pad == null ? 24 : t.pad; return { x: t.x + p, y: t.y + (t.top == null ? 56 : t.top), w: t.w - p * 2 }; };
+    const pack = !!cfg.tray.pack;
+    let traySlots = null, trayKey = '';
+    const trayRect = () => {
+      const t = cfg.tray; if (t.h !== 'auto') return t;
+      const ti = trayIn(), fl = flow(cards, ti.x, ti.y, ti.w, true);
+      return { x: t.x, y: t.y, w: t.w, h: (t.top == null ? 56 : t.top) + fl._h + ti.p };
+    };
+    g.tray = cfg.tray.h === 'auto' ? trayRect() : cfg.tray;
     function target(q) {
-      if (!q.at) { if (!traySlots) { const t = tray(); traySlots = flow(cards, t.x, t.y, t.w, true); } return traySlots[q.id]; }
+      if (!q.at) {
+        const list = pack ? cards.filter((c2) => !c2.at) : cards, key = pack ? list.map((c2) => c2.id).join('|') : '*';
+        if (!traySlots || key !== trayKey) { const t = trayIn(); traySlots = flow(list, t.x, t.y, t.w, true); trayKey = key; }
+        return traySlots[q.id];
+      }
       const z = zones.find((zz) => zz.id === q.at), list = cards.filter((c2) => c2.at === q.at).sort((a, b) => a.ord - b.ord);
-      return flow(list, z.x + 20, z.y + z.head, z.w - 40, false)[q.id];
+      return flow(list, z.x + 20, z.y + zHead(z), z.w - 40, false)[q.id];
     }
     function disp(q) {
       const T = target(q);
@@ -2235,22 +2333,26 @@ const TortCards = (() => {
       return { x: U.lerp(q.from.x, q.tgt.x, k), y: U.lerp(q.from.y, q.tgt.y, k) };
     }
 
-    g.reset = () => { cards.forEach((q) => { q.at = null; q.ord = 0; q.from = null; q.tgt = null; q.t0 = -99; }); traySlots = null; g.drag = null; g.touched = false; g._ord = 0; };
+    g.reset = () => { cards.forEach((q) => { q.at = null; q.ord = 0; q.from = null; q.tgt = null; q.t0 = -99; }); traySlots = null; trayKey = ''; g.drag = null; g.touched = false; g._ord = 0; };
     g.place = (id, zid, t0, from) => {
       const q = typeof id === 'string' ? byId(id) : id; if (!q) return;
       const p = from || (q.tgt ? cur(q) : target(q));
       q.at = zid || null; q.ord = ++g._ord;
       const T = target(q); q.from = { x: p.x, y: p.y }; q.tgt = { x: T.x, y: T.y }; q.t0 = t0 == null ? L.st : t0;
+      if (pack) cards.forEach((c2) => {          // a tálca maradéka a lerakással együtt (ugyanattól a t0-tól) rendeződik át
+        if (c2 === q || c2.at || !c2.tgt) return;
+        const T2 = target(c2); if (Math.abs(T2.x - c2.tgt.x) > .5 || Math.abs(T2.y - c2.tgt.y) > .5) { c2.from = cur(c2); c2.tgt = { x: T2.x, y: T2.y }; c2.t0 = q.t0; }
+      });
     };
     g.solve = (t0) => { const t = t0 == null ? L.st : t0; cards.filter((q) => q.at !== q.zone).forEach((q, i) => g.place(q, q.zone, t + i * .08)); };
     g.score = () => ({ ok: cards.filter((q) => q.at && q.at === q.zone).length, placed: cards.filter((q) => q.at).length, total: cards.length });
 
     g.update = () => {
       const p = L.pointer, edge = p.down && !g._pd; g._pd = p.down;
-      const hit = () => { for (let i = cards.length - 1; i >= 0; i--) { const q = order()[i], d = disp(q); if (p.x >= d.x && p.x <= d.x + d.w && p.y >= d.y && p.y <= d.y + H) return { q, d }; } return null; };
+      const hit = () => { for (let i = cards.length - 1; i >= 0; i--) { const q = order()[i], d = disp(q); if (p.x >= d.x && p.x <= d.x + d.w && p.y >= d.y && p.y <= d.y + dim(q).h) return { q, d }; } return null; };
       if (edge && p.x < L.VW && !g.drag) { const h = hit(); if (h) { g.drag = { q: h.q, dx: p.x - h.d.x, dy: p.y - h.d.y }; g.touched = true; } }
       if (g.drag && !p.down) {
-        const d = g.drag, x = p.x - d.dx, y = p.y - d.dy, z = zoneAt(p.x, p.y), t = cfg.tray;
+        const d = g.drag, x = p.x - d.dx, y = p.y - d.dy, z = zoneAt(p.x, p.y), t = g.tray;
         const inTray = p.x >= t.x && p.x <= t.x + t.w && p.y >= t.y && p.y <= t.y + t.h;
         if (z) g.place(d.q, z.id, L.st, { x, y });
         else if (inTray) g.place(d.q, null, L.st, { x, y });
@@ -2269,29 +2371,38 @@ const TortCards = (() => {
       c.stroke(); c.restore();
     }
     function card(c, q, d, lift) {
-      const placed = !!q.at, ok = placed && q.at === q.zone, hov = g._hov === q;
+      const placed = !!q.at, ok = placed && q.at === q.zone, hov = g._hov === q, D = dim(q), CH = D.h;
       c.save();
       if (lift) { c.shadowColor = 'rgba(70,50,20,.28)'; c.shadowBlur = 22; c.shadowOffsetY = 8; }
-      c.beginPath(); c.roundRect(d.x, d.y, d.w, H, 10); c.fillStyle = CARD; c.fill(); c.shadowColor = 'transparent';
+      c.beginPath(); c.roundRect(d.x, d.y, d.w, CH, 10); c.fillStyle = CARD; c.fill(); c.shadowColor = 'transparent';
       if (placed && !lift) { c.fillStyle = U.rgba(ok ? GOOD : BAD, .08); c.fill(); }
       c.lineWidth = placed && !lift ? 3 : 2; c.strokeStyle = placed && !lift ? (ok ? GOOD : BAD) : hov || lift ? RED : U.rgba(INK, .45); c.stroke();
-      L.tx(q.label.s, d.x + PX, d.y + H / 2 + 1, Object.assign({}, FT, { b: 'middle', c: INK, k: q.label.k }));
-      const ix = d.x + d.w - PX - 8, iy = d.y + H / 2;
+      if (!D.lines) L.tx(q.label.s, d.x + PX, d.y + H / 2 + 1, Object.assign({}, FT, { b: 'middle', c: INK, k: q.label.k }));
+      else {
+        const n = D.lines.length, y0 = d.y + CH / 2 + 1 - (n - 1) * D.s * LH / 2;
+        D.lines.forEach((t, j) => L.tx(t, d.x + PX, y0 + j * D.s * LH, Object.assign({}, FT, { s: D.s, b: 'middle', c: INK, k: q.label.k })));
+      }
+      const ix = d.x + d.w - PX - 8, iy = d.y + CH / 2;
       if (placed && !lift) mark(c, ok, ix, iy);
       else { c.fillStyle = U.rgba(INK, .4); for (let r = -1; r <= 1; r++) for (let s = 0; s < 2; s++) { c.beginPath(); c.arc(ix - 3 + s * 7, iy + r * 7, 2.2, 0, Math.PI * 2); c.fill(); } }
       c.restore();
     }
+    function zoneText(z) {             // cím + alcím; v1.1: a kereten túllógó cím kicsinyít (≥ 22 px), wrap: két sor
+      const T = titleLay(z), t = T.t, lh = T.s * 1.1;
+      T.lines.forEach((ln, j) => L.tx(ln, z.x + t.x, z.y + t.y + j * lh, { f: t.f, s: T.s, w: t.w, c: t.c, k: z.title.k }));
+      if (z.sub) L.tx(z.sub.s, z.x + t.x, z.y + t.y + (T.lines.length - 1) * lh + 34, { f: F.B, s: 22, w: 500, c: MUT, k: z.sub.k });
+    }
     g.draw = (o = {}) => {
       const c = L.ctx, A = o.a == null ? 1 : o.a; if (A <= .01) return;
       c.save(); c.globalAlpha *= A;
+      if (cfg.tray.h === 'auto') g.tray = trayRect();
       for (const z of zones) {
         c.beginPath(); c.roundRect(z.x, z.y, z.w, z.h, 16); c.fillStyle = 'rgba(255,250,241,.82)'; c.fill();
         c.setLineDash([10, 7]); c.lineWidth = 2.5; c.strokeStyle = U.rgba(INK, .5); c.stroke(); c.setLineDash([]);
-        L.tx(z.title.s, z.x + 22, z.y + 54, { f: F.D, s: 40, w: 600, c: INK, k: z.title.k });
-        if (z.sub) L.tx(z.sub.s, z.x + 22, z.y + 88, { f: F.B, s: 22, w: 500, c: MUT, k: z.sub.k });
+        zoneText(z);
         if (cfg.decor) { c.save(); cfg.decor(z, c.globalAlpha); c.restore(); }
       }
-      const t = cfg.tray; c.beginPath(); c.roundRect(t.x, t.y, t.w, t.h, 16); c.fillStyle = 'rgba(28,36,64,.05)'; c.fill();
+      const t = g.tray; c.beginPath(); c.roundRect(t.x, t.y, t.w, t.h, 16); c.fillStyle = 'rgba(28,36,64,.05)'; c.fill();
       c.lineWidth = 2; c.strokeStyle = U.rgba(INK, .25); c.stroke();
       const p = L.pointer;
       for (const q of order()) {
@@ -2307,7 +2418,7 @@ const TortCards = (() => {
 })();
 /* ── MODUL VÉGE: Kártyák ── */
 
-/* ── MODUL: „Tippelj!” és bélyegek (TtTipp) · forrás: termeszettudomany-5-6/01-tocsa + 03-meres, egységesítve 2026-11-24 ── */
+/* ── MODUL: „Tippelj!” és bélyegek (TtTipp) · v1.1 · karbantartás 2026-12-09 · forrás: termeszettudomany-5-6/01-tocsa + 03-meres, egységesítve 2026-11-24 ── */
 /* A természettudomány 5–6. sorozat közös mintái (szerződés 17.): kísérlet-/modellbélyeg és a „Tippelj! → kísérlet →
    magyarázat” jóslat. Csak a Lesson motorra épül (L.ctx, L.tx, L.pill, L.lab, L.button, L.controlsEl, L.panel, L.st,
    Lesson.U, Lesson.FONTS); a lecke kódjára nem hivatkozik. A panel elmosásához szükséges CSS-t (.tt-rejtett) és a
@@ -2316,41 +2427,70 @@ const TortCards = (() => {
    BEKÖTÉS (a lecke kódjában, egyszer, legfelső szinten – a getterek miatt a sorrend mindegy):
      TtTipp.bind({ L: () => L, ga: () => GA });    // ga: a lecke alap-alfája (jelenet-áttűnés); alap: () => 1
      const { stamp, Tip, tipReset, panelVeil, veilIf, tipGuess, tipHide, tipControls, tipU, rhythm, tipHead, tipRow,
-       tipFeedback } = TtTipp;
+       tipFeedback, tipGroup } = TtTipp;
    ALFA: minden rajzoló a globalAlpha-t ga() · a (· belső áttűnés) értékre ÁLLÍTJA (nem szoroz a pillanatnyival, így
    egy korábbi halvány felirat nem tünteti el), a vonalstílust (lineCap/lineJoin/setLineDash) visszaállítja.
 
    stamp(kind, x, y, a, o) → doboz | null       kísérlet-/modellbélyeg a KemGHS.stamp stílusával (Bricolage 22 px,
         600, betűköz 0,08 em, −3°, papír alap, 2 px keret; 'tilos': 700, 3 px). (x, y): a bal szél közepe.
+        a: az alfa – ABSZOLÚT (ga() · a), a hívás előtti globalAlpha nem számít; lépésidőzített megjelenéshez
+        tehát az áttűnés értékét add át (pl. p(1.2)), ne 1-et egy al(…) után. A 4. paraméter helyett objektum is
+        állhat: stamp(kind, x, y, {a, k, …}) (a alapja 1).
         Szöveg: az o.k || '<kind> bélyeg' .md-kulcs. Szín (STAMP): otthon kékeszöld, felnőtt okker, tilos #b3261e;
         tanári, modell, kitalált, nem méretarányos, sematikus, vázlatos, képzeletbeli (és minden más) halvány tinta.
-        o = {k, col (szín felülírása), rot: −3 (fok), al: 'left' (igazítás)}. a ≤ 0,005 → nem rajzol.
-   Tip(keys, ok) → P      jóslat-állapot. keys: a válaszok .md-kulcsai (egyben gombfeliratok), ok: a helyes kulcs (az
-        init-ben is beállítható: P.ok = …). P = {keys, ok, guess: null | kulcs, gt: a választás L.st-je, btns, on}.
+        o = {k, col (szín felülírása), rot: −3 (fok), al: 'left' (igazítás), qa: false (true: a QA átfedés-
+        vizsgálata is nézi)}. a ≤ 0,005 → nem rajzol.
+        Visszaad: {x, y, w, h} a forgatott, (x, y)-ba tolt keretben (mint v1.0 – a w a bélyeg szélessége, láncoláshoz);
+        v1.1: .stage = {x, y, w, h, q} – a SZÍNPADON a forgatott bélyeg befoglaló doboza és a 4 sarka.
+   Tip(keys, ok, o) → P   jóslat-állapot. keys: a válaszok .md-kulcsai (egyben gombfeliratok), ok: a helyes kulcs (az
+        init-ben is beállítható: P.ok = …); ok: null – nincs helyes válasz (vélemény), lásd tipFeedback.
+        P = {keys, ok, guess: null | kulcs, gt: a választás L.st-je, btns, on, row}.
         P.on(k): választáskor hívódik (a lecke állítja, pl. a kísérlet vezérlőinek feloldására).
+        o (v1.1, mind elhagyható) = {veil0: true – a panel elmosása az 1. bekezdéstől (alap: a 2.-tól),
+          vals: {kulcs: [értékek]} – a válaszfelirat #-jelei (gombon és a vásznon is), click: true – a vásznon
+          rajzolt válaszsor (tipRow / tipHead) kattintható: tippgomb nélkül is lehet tippelni}.
+   tipGroup(P1, P2, …) → [P…]   (v1.1) egy lépés több tippje: a panel addig marad elmosva, amíg MINDEGYIKRE nem
+        tippeltek (veilIf és tipGuess a csoportot nézi). Az init-ben egyszer hívd.
    tipReset(P)            alaphelyzet (az enter()-ben; utána veilIf(P)).
-   panelVeil(on)          a panelszöveg 2. bekezdésétől (.lp-text > *, i > 0) elmos (on) / felold.
-   veilIf(P)              panelVeil(!P.guess) – az enter()-ben a tipReset után.
-   tipControls(P)         a tippgombok (L.button, P.keys sorrendben). A választás után csak ezek tűnnek el: a
-        sorukba utána tett más gombok maradnak (ha a sorban nem marad látható gomb, a sor is eltűnik).
-   tipGuess(P, k, gt)     választás (csak az első számít): P.guess = k, P.gt = gt ?? L.st, tipHide, panelVeil(false),
-        P.on(k). A QA-állapotok is ezt hívhatják (pl. gt = L.st − 30: a kísérlet már lefutott).
-   tipHide(P)             a tippgombok elrejtése (a tipGuess hívja; QA-állapotban kézzel is).
+   panelVeil(on, from)    a panelszöveg from. bekezdésétől (.lp-text > *, alap from = 1: a 2.-tól) elmos (on) /
+        felold (off: minden bekezdést).
+   veilIf(P)              panelVeil(amíg P – vagy a csoportja – nincs megválaszolva, P.veil0 ? 0 : 1) – az enter()-ben
+        a tipReset után.
+   tipControls(P, o)      a tippgombok (L.button, P.keys sorrendben). A választás után csak ezek tűnnek el: a
+        sorukba tett más gombok maradnak; a sor csak addig rejtett, amíg nincs benne látható gomb (v1.1: a lecke
+        később megjelenített saját gombja a sort is visszahozza).
+        o (v1.1) = {row: true – új gombsorba (pl. a 2. tipp gombjai), cap: kulcs – kis felirat a sor fölött,
+          compact: true – kisebb gombok (18 px; 3 tipp + 1 saját gomb egy panelen), gate: true – a lépés TÖBBI
+          vezérlője (csúszka, gomb, a tippsorba tett saját gomb is) rejtve, amíg erre a tippre nem válaszoltak}.
+   tipGuess(P, k, gt)     választás (csak az első számít): P.guess = k, P.gt = gt ?? L.st, tipHide, panelVeil(false)
+        (csoportban: csak ha már mind megválaszolt), P.on(k). A QA-állapotok is ezt hívhatják (pl. gt = L.st − 30:
+        a kísérlet már lefutott).
+   tipHide(P)             a tippgombok elrejtése, a gate feloldása (a tipGuess hívja; QA-állapotban kézzel is).
    tipU(P, st) → mp       a választás óta eltelt idő (st − P.gt), −1, ha még nincs tipp.
    rhythm(ph, a)          a „Tippelj! → kísérlet → magyarázat” sáv a vászon bal felső sarkában (x 40, y 46);
         ph: 0 / 1 / 2 az aktív szakasz.
    tipHead(P, st, a, qk, o) → y     fejléc: sáv + kérdés (qk, (40, 116), Fraunces 38, max 1280) + válaszsor (40, y).
         o = {tExp: 4,5 (a kísérlet hossza mp-ben: ennyi után vált a sáv „magyarázat”-ra, és mutatja a helyes
         választ), q2 (2. kérdéssor kulcsa, (40, 162); a válaszsor 46 px-szel lejjebb kerül), qv (a kérdés #-jeleinek
-        értékei, sorban), y: 178 (a válaszsor közepe), noRhythm (a sáv nélkül – pl. olvasási kérdésnél)}.
+        értékei, sorban; v1.1: ami a kérdésből megmarad, a q2 #-jeleit tölti), qv2 (v1.1: a q2 saját értékei),
+        y: 178 (a válaszsor közepe), noRhythm (a sáv nélkül – pl. olvasási kérdésnél)}.
         Visszaad: a válaszsor y-ja.
    tipRow(P, st, a, x, y, o) → [dobozok]    csak a válaszsor (a tipHead is ezt rajzolja), bárhová: a választásig
         semleges; a választott cinóber keretet és alatta „a te tipped” feliratot kap; o.tExp (0) mp múlva a helyes
-        zöld keretet + pipát kap, a többi elhalványul. Dobozköz 54 px (a pipának).
+        zöld keretet + pipát kap, a többi elhalványul. Dobozköz 54 px (a pipának). A dobozokat P.row-ba is
+        elteszi (v1.1, a tipFeedback 'auto' helyéhez). A feliratok #-jeleit P.vals tölti (v1.1).
    tipFeedback(P, st, a, x, y, o) → doboz | null    „Jó tipp!” (zöld) / „Sokan gondolják így – nézzük meg!”
         (kékeszöld) pill (x: bal szél, y: közép), a választás után 0,15 mp-cel beúszva. o = {s: 24, al: 'left', max}.
+        v1.1: x = 'auto' (vagy null) – a válaszsor (P.row) után, a pipa mögött; ha o.right-ig (1340) nem fér el,
+        a sor alá (a „te tipped” alá); o.k – saját felirat-kulcs (mindkét esetre); ok: null (vélemény) mellett
+        csak o.k-val rajzol (semleges kékeszöld), nélküle null.
    .md-kulcsok (### Feliratok): tippelj felirat, kísérlet felirat, magyarázat felirat, a te tipped felirat, jó tipp
         felirat, rossz tipp felirat; a bélyegeké '<kind> bélyeg'.
+   VÁLTOZÁSNAPLÓ – v1.1 (karbantartás 2026-12-09): stamp – .stage (színpadi doboz), o.qa, objektum a 4. helyen, az alfa
+        dokumentálva; Tip o = {veil0, vals, click}; tipGroup; panelVeil(on, from); tipControls o = {row, cap,
+        compact, gate}; JAVÍTÁS: a tipHide után a sor nem marad végleg rejtett (CSS :has szabály a style.display
+        helyett); JAVÍTÁS: a tipHead q2 #-jelei is kitöltődnek (qv maradéka / qv2); tipRow → P.row, # a válaszban;
+        tipFeedback x = 'auto', o.k, ok: null.
    ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
 const TtTipp = (() => {
   'use strict';
@@ -2362,12 +2502,20 @@ const TtTipp = (() => {
   if (typeof document !== 'undefined' && !document.getElementById('tt-tipp-css')) {
     const st = document.createElement('style'); st.id = 'tt-tipp-css';
     st.textContent = '.lp-text > .tt-rejtett { filter: blur(7px); opacity: .5; user-select: none; transition: filter .6s, opacity .6s; }\n'
-      + '.lp-slider:has(input:disabled) { opacity: .45; }\n.lp-slider input:disabled { cursor: not-allowed; }';
+      + '.lp-slider:has(input:disabled) { opacity: .45; }\n.lp-slider input:disabled { cursor: not-allowed; }\n'
+      // v1.1: a tippsor csak addig rejtett, amíg minden eleme rejtett (style.display = 'none') – egy később megjelenő saját gomb visszahozza
+      + '.lp-btnrow.tt-row:not(:has(> :not([style*="display: none"]))) { display: none; }\n'
+      // v1.1: gate – a lépés többi vezérlője rejtve, amíg a .tt-kapu jelölő a vezérlősávban van
+      + '.lp-controls:has(> .tt-kapu) > :not(.tt-row):not(.tt-kapu):not(.tt-cap), .lp-controls:has(> .tt-kapu) .tt-row > :not(.tt-btn) { display: none !important; }\n'
+      + '.lp-btn.tt-kicsi { font-size: 18px; padding: 8px 12px; border-radius: 12px; }\n.lp-btnrow.tt-row-kicsi { gap: 8px; }\n'
+      + '.tt-cap { font-size: 18px; font-weight: 600; color: var(--muted, #565d72); margin-bottom: -6px; }';
     document.head.appendChild(st);
   }
   const Lx = () => getL(), cx = () => getL().ctx, lab = (k) => getL().lab(k);
   const al = (a) => { cx().globalAlpha = ga() * clamp(a); };
-  const fillIn = (s, v) => { let i = 0; return s.replace(/#/g, () => (i < v.length ? v[i++] : '#')); };
+  const fillN = (s, v) => { let i = 0; const out = s.replace(/#/g, () => (v && i < v.length ? String(v[i++]) : '#')); return [out, i]; };
+  const fillIn = (s, v) => fillN(s, v)[0];
+  const labV = (P, k) => (P.vals && P.vals[k] ? fillIn(lab(k), P.vals[k]) : lab(k));
   const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
   function check(x, y, a) {                 // pipa (rajz, nem betűjel)
     const c = cx(); al(a); c.lineWidth = 4.5; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = GOOD; c.beginPath();
@@ -2382,31 +2530,49 @@ const TtTipp = (() => {
 
   function bind(o = {}) { if (o.L) getL = o.L; if (o.ga) ga = o.ga; }
   function stamp(kind, x, y, a, o = {}) {
+    if (a && typeof a === 'object') { o = a; a = o.a == null ? 1 : o.a; }
     if (a <= .005) return null;
     const L = Lx(), c = L.ctx, k = o.k || (kind + ' bélyeg'), col = o.col || STAMP[kind] || MUT, tilos = kind === 'tilos';
     c.save(); al(a); c.translate(x, y); c.rotate((o.rot == null ? -3 : o.rot) * Math.PI / 180);
-    const b = L.pill(lab(k), 0, 0, { s: 22, w: tilos ? 700 : 600, ls: '0.08em', f: F.B, bg: CARD, bd: col, bw: tilos ? 3 : 2, c: col, r: 6, pad: 10, k, qa: false, a: o.al || 'left' });
-    c.restore(); return b;
+    const b = L.pill(lab(k), 0, 0, { s: 22, w: tilos ? 700 : 600, ls: '0.08em', f: F.B, bg: CARD, bd: col, bw: tilos ? 3 : 2, c: col, r: 6, pad: 10, k, qa: !!o.qa, a: o.al || 'left' });
+    const m = c.getTransform(), kk = L.k || 1;
+    const q = [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]].map(([px, py]) => [(m.a * px + m.c * py + m.e) / kk, (m.b * px + m.d * py + m.f) / kk]);
+    c.restore();
+    const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys);
+    b.stage = { x: x0, y: y0, w: Math.max(...xs) - x0, h: Math.max(...ys) - y0, q };
+    return b;
   }
-  const Tip = (keys, ok) => ({ keys, ok, guess: null, gt: -99, btns: [], on: null });
+  const Tip = (keys, ok, o = {}) => ({ keys, ok, guess: null, gt: -99, btns: [], on: null, row: null, veil0: !!o.veil0, vals: o.vals || null, click: !!o.click });
+  function tipGroup(...Ps) { if (Ps.length === 1 && Array.isArray(Ps[0])) Ps = Ps[0]; Ps.forEach((P) => { P.group = Ps; }); return Ps; }
+  const answered = (P) => (P.group || [P]).every((Q) => !!Q.guess);
   function tipReset(P) { P.guess = null; P.gt = -99; }
-  function panelVeil(on) {
+  function panelVeil(on, from = 1) {
     const L = Lx(); if (!L || !L.panel) return;
-    L.panel.querySelectorAll('.lp-text > *').forEach((p, i) => { if (i > 0) p.classList.toggle('tt-rejtett', !!on); });
+    L.panel.querySelectorAll('.lp-text > *').forEach((p, i) => { if (!on) p.classList.remove('tt-rejtett'); else if (i >= from) p.classList.add('tt-rejtett'); else if (from < 1 || i > 0) p.classList.remove('tt-rejtett'); });
   }
-  const veilIf = (P) => panelVeil(!P.guess);
+  const veilIf = (P) => panelVeil(!answered(P), P.veil0 ? 0 : 1);
   function tipHide(P) {
-    const rows = new Set();
-    (P.btns || []).forEach((b) => { b.style.display = 'none'; if (b.parentNode) rows.add(b.parentNode); });
-    rows.forEach((r) => { if (![...r.children].some((e) => e.style.display !== 'none')) r.style.display = 'none'; });
+    (P.btns || []).forEach((b) => { b.style.display = 'none'; if (b.parentNode) b.parentNode.classList.add('tt-row'); });
+    if (P.gate && P.gate.parentNode) P.gate.remove();
+    if (P.cap) P.cap.style.display = 'none';
   }
   function tipGuess(P, k, gt) {
     if (P.guess) return;
     P.guess = k; P.gt = gt == null ? Lx().st : gt;
-    tipHide(P); panelVeil(false);
+    tipHide(P); if (answered(P)) panelVeil(false); else panelVeil(true, P.veil0 ? 0 : 1);
     if (P.on) P.on(k);
   }
-  function tipControls(P) { const L = Lx(); P.btns = P.keys.map((k) => L.button(lab(k), () => tipGuess(P, k), k)); }
+  function tipControls(P, o = {}) {
+    const L = Lx(), ce = L.controlsEl;
+    if (ce && (o.row || o.cap)) {
+      if (o.cap) { const d = document.createElement('div'); d.className = 'tt-cap'; d.textContent = lab(o.cap); d.dataset.key = o.cap; ce.append(d); P.cap = d; }
+      const r = document.createElement('div'); r.className = 'lp-btnrow'; ce.append(r);
+    }
+    P.btns = P.keys.map((k) => L.button(labV(P, k), () => tipGuess(P, k), k));
+    P.btns.forEach((b) => { b.classList.add('tt-btn'); if (o.compact) b.classList.add('tt-kicsi'); if (b.parentNode) { b.parentNode.classList.add('tt-row'); if (o.compact) b.parentNode.classList.add('tt-row-kicsi'); } });
+    P.gate = null; if (!o.cap) P.cap = null;
+    if (o.gate && ce) { const g = document.createElement('i'); g.className = 'tt-kapu'; g.hidden = true; ce.prepend(g); P.gate = g; }
+  }
   const tipU = (P, st) => (P.guess ? st - P.gt : -1);
   function rhythm(ph, a) {
     const L = Lx(), cols = [RED, TEAL, OKR];
@@ -2422,10 +2588,15 @@ const TtTipp = (() => {
   function tipRow(P, st, a, x, y, o = {}) {
     const L = Lx(), c = L.ctx, u = tipU(P, st), tx = o.tExp || 0, out = [];
     const rev = P.guess ? smooth((u - tx) / .5) : 0;
+    const pt = L.pointer, live = (P.click || o.click) && !P.guess && a >= .5 && pt;
+    let hov = null;
     P.keys.forEach((k) => {
       const mine = P.guess === k, ok = k === P.ok, g = rev * (ok ? 1 : 0);
+      const t = labV(P, k), m = L.measure(t, { s: 26, w: 600, f: F.B }), bx = { x, y: y - (26 * 1.3 + 14 * .8) / 2, w: m.w + 28, h: 26 * 1.3 + 14 * .8 };
+      const over = live && pt.inside && pt.x >= bx.x && pt.x <= bx.x + bx.w && pt.y >= bx.y && pt.y <= bx.y + bx.h;
+      if (over) hov = k;
       al(a * (P.guess && !mine && !ok ? lerp(1, .55, rev) : 1));
-      const b = L.pill(lab(k), x, y, { k, s: 26, w: 600, f: F.B, c: INK, bg: g > .5 ? '#eef6ee' : CARD, bd: g > .5 ? GOOD : 'rgba(28,36,64,.35)', bw: g > .5 ? 3 : 2, pad: 14 });
+      const b = L.pill(t, x, y, { k, s: 26, w: 600, f: F.B, c: INK, bg: g > .5 ? '#eef6ee' : CARD, bd: g > .5 ? GOOD : over ? RED : 'rgba(28,36,64,.35)', bw: g > .5 || over ? 3 : 2, pad: 14 });
       if (mine) {
         al(a * smooth(u / .3)); rr(c, b.x - 6, b.y - 6, b.w + 12, b.h + 12, (b.h + 12) / 2); c.strokeStyle = RED; c.lineWidth = 3.5; c.stroke();
         L.tx(lab(KEYS.mine), b.x + b.w / 2, b.y + b.h + 30, { k: KEYS.mine, s: 22, w: 700, f: F.B, c: RED, a: 'center' });
@@ -2433,25 +2604,45 @@ const TtTipp = (() => {
       if (g > 0) check(b.x + b.w + 24, y, a * g);
       out.push(b); x = b.x + b.w + 54;
     });
+    if (live) {
+      if (pt.pressed && pt.px != null) { const i = out.findIndex((b) => pt.px >= b.x && pt.px <= b.x + b.w && pt.py >= b.y && pt.py <= b.y + b.h); if (i >= 0) { tipGuess(P, P.keys[i]); hov = null; } }
+      if (L.stage && (hov || P._hov)) L.stage.style.cursor = hov ? 'pointer' : '';
+      P._hov = hov;
+    }
+    P.row = out;
     return out;
   }
   function tipHead(P, st, a, qk, o = {}) {
     const L = Lx(), u = tipU(P, st), tx = o.tExp || 4.5;
     if (!o.noRhythm) rhythm(!P.guess ? 0 : u < tx ? 1 : 2, a);
     const q = { f: F.D, s: 38, w: 600, c: INK, max: 1280 };
-    al(a); L.tx(o.qv ? fillIn(lab(qk), o.qv) : lab(qk), 40, 116, Object.assign({ k: qk }, q));
+    let rest = null, qs = lab(qk);
+    if (o.qv) { const [s, n] = fillN(qs, o.qv); qs = s; rest = o.qv.slice(n); }
+    al(a); L.tx(qs, 40, 116, Object.assign({ k: qk }, q));
     let y = o.y || 178;
-    if (o.q2) { al(a); L.tx(lab(o.q2), 40, 162, Object.assign({ k: o.q2 }, q)); y += 46; }
+    if (o.q2) { const v2 = o.qv2 || rest; al(a); L.tx(v2 && v2.length ? fillIn(lab(o.q2), v2) : lab(o.q2), 40, 162, Object.assign({ k: o.q2 }, q)); y += 46; }
     tipRow(P, st, a, 40, y, { tExp: tx });
     return y;
   }
   function tipFeedback(P, st, a, x, y, o = {}) {
     if (!P.guess) return null;
-    const u = tipU(P, st), ok = P.guess === P.ok, k = ok ? KEYS.ok : KEYS.bad;
+    const none = P.ok == null;
+    if (none && !o.k) return null;
+    const u = tipU(P, st), ok = !none && P.guess === P.ok, k = o.k || (ok ? KEYS.ok : KEYS.bad), col = ok ? GOOD : TEAL;
+    const s = o.s || 24, pad = 12;
+    let ali = o.al || 'left';
+    if ((x == null || x === 'auto') && P.row && P.row.length) {
+      const r = P.row, last = r[r.length - 1], m = L_measure(k, s, o.max), right = o.right || 1340;
+      if (last.x + last.w + 54 + m + pad * 2 <= right) { x = last.x + last.w + 54; y = last.y + last.h / 2; }
+      else { x = r[0].x; y = last.y + last.h + 64; }
+      ali = 'left';
+    }
+    if (x == null || x === 'auto') return null;
     al(a * smooth((u - .15) / .4));
-    return Lx().pill(lab(k), x, y, { k, s: o.s || 24, w: 700, f: F.B, c: ok ? GOOD : TEAL, bg: CARD, bd: ok ? GOOD : TEAL, bw: 2.5, pad: 12, a: o.al || 'left', max: o.max });
+    return Lx().pill(lab(k), x, y, { k, s, w: 700, f: F.B, c: col, bg: CARD, bd: col, bw: 2.5, pad, a: ali, max: o.max });
   }
-  return { bind, STAMP, stamp, Tip, tipReset, panelVeil, veilIf, tipGuess, tipHide, tipControls, tipU, rhythm, tipHead, tipRow, tipFeedback };
+  function L_measure(k, s, max) { const w = Lx().measure(lab(k), { s, w: 700, f: F.B }).w; return max ? Math.min(w, max) : w; }
+  return { bind, STAMP, stamp, Tip, tipGroup, tipReset, panelVeil, veilIf, tipGuess, tipHide, tipControls, tipU, rhythm, tipHead, tipRow, tipFeedback };
 })();
 /* ── MODUL VÉGE: TtTipp ── */
 
