@@ -727,7 +727,7 @@
 <script src="../../shared/tort/map-karpat.js"></script>
 <script src="../../shared/tort/map-orszaghatarok.js"></script>
 <script>
-/* ── MODUL: Térkép (TortMap) · v1.2 · karbantartás 2026-12-06 ───────────────────────────────
+/* ── MODUL: Térkép (TortMap) · v1.3 · karbantartás 2026-12-09 ───────────────────────────────
    Térképmotor a történelemleckékhez. Lecke-független: változtatás nélkül átemelhető a
    shared/tort/ alá (pl. shared/tort/map.js). Függ: TortProj (shared/tort/proj.js), a
    shared/tort/map-*.js adatfájlok, és a lecke-motor L objektuma a feliratokhoz (L.tx, L.measure,
@@ -740,11 +740,20 @@
                {data: TORT_MAP_KARPAT, fade: [4500, 7500]}],             //   fade: [s0, s1] között úszik be (s = px/Föld-sugár)
      borders: TORT_MAP_HATAROK,   // opcionális: a „mai határok” réteg adata
      ancient: true,               // a modern: 1 elemek (víztározó, csatorna) kimaradnak
+     seam: true,                  // v1.3, ajánlott: a rétegek határán (pl. map-europa 60° K) nincs halvány varrat a
+                                  //   szárazföldön (a durva réteg kb. 2 px-lel a finomabb alá nyúlik; átlátszatlan
+                                  //   land-színnel). Alap: false (a régi kép).
      rect:    [0, 0, 1360, 1080], // a feliratok elhelyezési területe (alap: a vizuális terület)
    });
 
    KAMERA
      TortMap.fit(proj, [lonMin, latMin, lonMax, latMax], [x, y, w, h], pad?) → nézet {lon, lat, s, x, y}
+                                    (a fokos téglalap vetített képét illeszti – kúpvetületen ez a sarkok miatt
+                                    nagyobb, mint a benne fekvő ország)
+     TortMap.fit(proj, pontok, [x, y, w, h], pad?)   v1.3: pontok = [[lon, lat], …], gyűrűk tömbje ([[[lon, lat], …], …])
+                                    vagy lapos Float64Array-gyűrűk tömbje → a pontok VETÍTETT befoglalóját illeszti
+                                    (pontos: pl. egy ország határa; a tömböt érdemes megtartani – az eredmény
+                                    tömbönként gyorsítótárban van)
      TortMap.lerp(proj, a, b, u)    nézet a és b között (u 0..1): fix pont körüli zoom + pan, s logaritmikusan
                                     (nagy zoomnál is természetes: egy pont végig ugyanott marad a képernyőn)
      const cam = TortMap.camera(proj)
@@ -757,20 +766,33 @@
      LEGUTÓBBI map.frame() nézetét használja. Ha egy képkockán több jelenet / nézet rajzol (lépésáttűnés, két térkép
      egymás mellett), mindegyik a saját frame()-jével kezdjön – vagy add meg a nézetet a base-nek: base(ctx, {view}).
      const V = map.frame(nézet)     beállítja a kamerát; V = TortProj.view (V.pt, V.inv, V.s)
+     map.frame(nézet, [x, y, w, h]) v1.3: a térkép csak ebben a téglalapban látszik (pl. kis térkép kártyán, vágva) →
+                                    a nézet lon/lat-dobozát (map.vb: rétegválasztás, kivágás) a téglalap peremének
+                                    pontjaiból számolja, nem a teljes 1920 × 1080-as színpadból (eddig kerülőút kellett:
+                                    a földrajz 7–8 10, 11, 13, 15 és a magyar 7–8 04, 06, 09, 14 frameIn/mapIn-je).
+                                    Equal Earth: ha a mintapontok egy része a térkép peremén kívül esik, a doboz a
+                                    teljes Föld ([−190, −90, 190, 90]; eddig elfajult, a szárazföld nagy része kimaradt).
      map.base(ctx, o)               tenger, szárazföld, hegységfoltok, folyók, tavak, partvonal.
                                     o.view: nézet ({lon, lat, s, x, y} vagy egy frame()-ből kapott V) → előbb frame()-et
-                                    hív vele (ajánlott, ha a base nem közvetlenül a frame() után jön).
+                                    hív vele (ajánlott, ha a base nem közvetlenül a frame() után jön); o.rect: a frame()
+                                    téglalapja (lásd fent) ehhez a nézethez.
                                     o = {rivers: {rank: 6 | [r0, r1, r2] (rétegenként), hi: {'Duna': {w: 5, wkm: .4, c}}
                                          (9 px fölött part + világos víz),
                                          only: ['Duna', …]}, mountains: 0..1 (alfa), lakes: true, style: {sea, land, …}}
      map.borders(ctx, a)            mai határok, halvány szaggatott vonal (a: alfa); mellé: TortMap.stamp(„mai határok”)
      map.region(ctx, items, o)      lágy szélű folt(ok) EGY rétegben (az átfedés nem sötétedik):
-                                    items = [{blobs: [[lon, lat, km], …]} | {poly: [[lon, lat], …]}, a: 0..1]
+                                    items = [{blobs: [[lon, lat, km], …]} | {poly: [[lon, lat], …]}, a: 0..1, dense}]
                                     o = {color, alpha (alap .4), blur (px, alap 14), land: true (szárazföldre vágva,
-                                         a tavak kivételével)}
+                                         a tavak kivételével), dense}
+                                    dense (v1.3, fok; itemben vagy o-ban): a poly hosszú éleit ennyi fokonként
+                                    besűríti (TortMap.densify), így vetítés után a szélességi kör mentén haladó él
+                                    ívben követi a kört (pl. övhatár é. sz. 46°-on: dense: 1). Alap: nincs sűrítés.
      map.line(ctx, pts, o)          vonal / animált nyíl: pts = [[lon, lat], …];
                                     o = {p: 0..1 (haladás), color, w (px), wkm (szélesség km-ben, min. w), dash,
-                                         head: true (nyílhegy), halo: true, smooth: true, cap} → {x, y, ang, len}
+                                         head: true (nyílhegy), halo: true, smooth: true, cap, dense (fok, mint fent)}
+                                    → {x, y, ang, len}. Equal Earth-vetületen (v1.3) a varraton (lon0 ± 180°) átlépő
+                                    vonal ott megszakad, és a térkép túloldalán folytatódik (eddig vízszintes vonal
+                                    futott át a térképen); a p a teljes útra vonatkozik.
      map.labels(L, items, o)        ütközésmentes címkézés (prioritás szerint, mohón). A hely CSAK a bemenettől függ
                                     (v1.2): ugyanaz a nézet + ugyanazok a címkék → ugyanaz a kép, bármilyen
                                     előzmény után (QA --det, visszalépés, ugrás). o.sticky: true → a régi viselkedés:
@@ -782,6 +804,9 @@
                                     ha a közeli helyek foglaltak, távolabb, szaggatott vezetővonallal próbálja.
                                     o = {avoid: [{x, y, w, h}], rect, sticky, draw} → az elhelyezett dobozok
                                     [{id, x, y, w, h, dir}] (dir: a választott irány, pl. 'NE')
+                                    A helyet nem kapó címke kimarad (mohó elhelyezés). v1.3: a kimenet .dropped
+                                    tömbje a kimaradt címkék id-je; item.must: true → ha a címke (a ≥ 0,5 mellett)
+                                    kimarad, egyszer console.error (a QA hibaként jelzi) – állóképhez való címkéhez.
      map.scale(L, x, y, o)          méretarány-vonalzó kerek km-értékkel; o = {k: felirat-kulcs („# km”), max: px}
    SEGÉDEK
      map.pt(lon, lat) → [x, y] (másolat) · map.ppk(lon, lat) → px / km ott · map.river(név) → [[lon, lat], …]
@@ -789,6 +814,7 @@
      TortMap.nearest(line, p)       {i, p}: a p-hez legközelebbi csúcs
      TortMap.spline(pts, n, closed) Catmull–Rom simítás (n pont szakaszonként)
      TortMap.offset(lon, lat, kelet_m, észak_m) → [lon, lat] (helyi alaprajzokhoz méterben)
+     TortMap.densify(pts, fok, closed?) a [[lon, lat], …] vonal élei legfeljebb fok hosszúak (lineáris köztes pontok)
      TortMap.stamp(L, s, x, y, o)   bélyeg („vázlatos”, „mai határok”, „becslés”): −3°, Bricolage 22 px 600, keret;
                                     o = {k, est: true → okker, a: 'left' | 'center' | 'right'} → doboz
    Rétegek keverése: a durva réteg a finomabb kivágatán kívül teljes erővel, belül (1 − alfa)-val rajzol.
@@ -798,6 +824,11 @@
    v1.2 (karbantartás 2026-12-06) – labels: determinisztikus (a hely csak a bemenettől függ; eddig a korábbi
    képkockák választását megjegyezte, ezért a kép az előzményektől függött – 16-karpat-medence: rögzített
    irányokkal kerülte meg); a régi viselkedés o.sticky: true-val kérhető. A kimenet doboza a dir-t is megadja.
+   v1.3 (karbantartás 2026-12-09) – frame(nézet, rect) és base({rect}): a nézetdoboz a térkép téglalapjából; Equal
+   Earth: a peremen kívüli mintapontoknál teljes Föld (JAVÍTÁS: eddig elfajult doboz, eltűnő földrészek); Equal Earth
+   varrat: a partvonal (edge-es nyomvonal) és a map.line a varratnál megszakad (JAVÍTÁS: eddig vízszintes vonal a
+   képen át; varrat nélkül a rajz bitre a régi); fit(proj, pontok, …): vetített befoglaló; densify + region/line
+   dense; labels: .dropped, item.must; create({seam: true}).
    ───────────────────────────────────────────────────────────────────────────────────────── */
 const TortMap = (() => {
   'use strict';
@@ -826,7 +857,43 @@ const TortMap = (() => {
   const hit = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
   const parts = (arr) => (arr || []).map((r) => ({ r, b: ringBox(r) }));
 
-  function fit(proj, b, rect, pad) { return TP.fit(proj, b, rect, pad); }
+  /* v1.3: pontok (vagy gyűrűk) vetített befoglalója; tömbönként (és vetületenként) gyorsítótárazva */
+  const FITC = new WeakMap();
+  function ptsBox(proj, b) {
+    let m = FITC.get(b); if (!m) { m = new Map(); FITC.set(b, m); }
+    const hit0 = m.get(proj); if (hit0) return hit0;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const add = (lon, lat) => { const p = proj.fwd(lon, lat); if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; };
+    const walk = (a) => {
+      if (a == null || typeof a !== 'object') return;
+      if (a.length >= 2 && typeof a[0] === 'number') {
+        if (a.length === 2 && !(a instanceof Float64Array)) add(a[0], a[1]);
+        else for (let i = 0; i + 1 < a.length; i += 2) add(a[i], a[i + 1]);
+        return;
+      }
+      for (let i = 0; i < a.length; i++) walk(a[i]);
+    };
+    walk(b);
+    const r = [x0, y0, x1, y1]; m.set(proj, r); return r;
+  }
+  function fit(proj, b, rect, pad) {
+    if (!(b && b.length && typeof b[0] === 'object')) return TP.fit(proj, b, rect, pad);
+    pad = pad == null ? 0 : pad;
+    const [x0, y0, x1, y1] = ptsBox(proj, b);
+    const s = Math.min((rect[2] - 2 * pad) / (x1 - x0), (rect[3] - 2 * pad) / (y1 - y0));
+    const ll = proj.inv((x0 + x1) / 2, (y0 + y1) / 2);
+    return { lon: ll[0], lat: ll[1], s, x: rect[0] + rect[2] / 2, y: rect[1] + rect[3] / 2 };
+  }
+  function densify(pts, deg, closed) {
+    if (!(deg > 0) || pts.length < 2) return pts;
+    const out = [], n = pts.length, m = closed ? n : n - 1;
+    for (let i = 0; i < m; i++) {
+      const a = pts[i], b = pts[(i + 1) % n], k = Math.max(1, Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) / deg));
+      for (let j = 0; j < k; j++) out.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]);
+    }
+    if (!closed) out.push(pts[n - 1].slice());
+    return out;
+  }
 
   function lerp(proj, a, b, u) {
     if (u <= 0) return a; if (u >= 1) return b;
@@ -900,24 +967,33 @@ const TortMap = (() => {
         lakes: f(M.lakes), rivers: f(M.rivers), regions: f(M.regions) };
     });
     const B = o.borders ? parts(TP.unpack(o.borders).lines) : null;
-    const ancient = o.ancient !== false, RECT = o.rect || [0, 0, 1360, 1080];
+    const ancient = o.ancient !== false, RECT = o.rect || [0, 0, 1360, 1080], SEAM = !!o.seam;
     const map = { proj, layers, V: null, alpha: [], vb: null };
-    const memo = new Map();
+    const memo = new Map(), mustW = new Set();
     let buf1 = null, buf2 = null;
 
-    function viewBox(V) {
-      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-      for (let i = 0; i <= 8; i++) for (const [sx, sy] of [[i * 240, 0], [i * 240, 1080], [0, i * 135], [1920, i * 135], [i * 240, 540]]) {
-        const p = V.inv(sx, sy); if (!isFinite(p[0]) || !isFinite(p[1])) continue;
-        x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]);
+    function viewBox(V, R) {
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, bad = false;
+      for (let i = 0; i <= 8; i++) {
+        const S = R ? [[R[0] + i * R[2] / 8, R[1]], [R[0] + i * R[2] / 8, R[1] + R[3]], [R[0], R[1] + i * R[3] / 8], [R[0] + R[2], R[1] + i * R[3] / 8]]
+          : [[i * 240, 0], [i * 240, 1080], [0, i * 135], [1920, i * 135], [i * 240, 540]];
+        for (const [sx, sy] of S) {
+          const p = V.inv(sx, sy); if (!isFinite(p[0]) || !isFinite(p[1])) { bad = true; continue; }
+          x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]);
+        }
       }
+      if (bad && proj.kind === 'equalEarth') return [-190, -90, 190, 90];   // v1.3: a perem kívül → az egész Föld
       const mx = (x1 - x0) * .08 + .01, my = (y1 - y0) * .08 + .01;
       return [x0 - mx, y0 - my, x1 + mx, y1 + my];
     }
 
-    map.frame = (v) => {
-      const V = TP.view(proj, v); map.V = V; map.vb = viewBox(V);
+    map.frame = (v, R) => {
+      const V = TP.view(proj, v); map.V = V; map.vb = viewBox(V, R);
       map.alpha = layers.map((l, i) => (i === 0 ? 1 : (l.fade ? zfade(V, l.fade[0], l.fade[1]) : 1)) * (hit(l.bbox, map.vb) ? 1 : 0));
+      if (SEAM) for (const l of layers) if (l.ring) {   // v1.3 seam: a finomabb réteg kivágata kb. 2 px-lel szűkebben
+        const b = l.bbox, dy = 2 / (V.s * Math.PI / 180), dx = dy / Math.max(.15, Math.cos(Math.min(80, Math.max(Math.abs(b[1]), Math.abs(b[3]))) * Math.PI / 180));
+        l.ringIn = boxRing([b[0] + dx, b[1] + dy, b[2] - dx, b[3] - dy]);
+      }
       return V;
     };
     map.pt = (lon, lat) => { const p = map.V.pt(lon, lat); return [p[0], p[1]]; };
@@ -934,22 +1010,38 @@ const TortMap = (() => {
       });
       return out;
     }
-    function clipPass(ctx, ps) {
+    function clipPass(ctx, ps, fill) {
       const V = map.V;
       if (ps.L.ring) { ctx.beginPath(); TP.trace(ctx, V, ps.L.ring, { close: true }); ctx.clip(); }
       if (ps.only) { ctx.beginPath(); TP.trace(ctx, V, ps.only.ring, { close: true }); ctx.clip(); }
-      for (const f of ps.out || []) { ctx.beginPath(); ctx.rect(-1e5, -1e5, 2e5, 2e5); TP.trace(ctx, V, f.ring, { close: true }); ctx.clip('evenodd'); }
+      for (const f of ps.out || []) { ctx.beginPath(); ctx.rect(-1e5, -1e5, 2e5, 2e5); TP.trace(ctx, V, fill && SEAM && f.ringIn ? f.ringIn : f.ring, { close: true }); ctx.clip('evenodd'); }
+    }
+    /* partvonal: a kivágat keretére eső éleket kihagyja (TP.trace edge). v1.3: Equal Earth-vetületen a varratot
+       (lon0 ± 180°) átlépő élnél is megszakad – a TP.trace edge-es ága ezt nem kezeli. */
+    const onEdge = (e, ax, ay, bx, by) => (Math.abs(ax - bx) < 1e-6 && (Math.abs(ax - e[0]) < 1e-6 || Math.abs(ax - e[2]) < 1e-6)) ||
+                                          (Math.abs(ay - by) < 1e-6 && (Math.abs(ay - e[1]) < 1e-6 || Math.abs(ay - e[3]) < 1e-6));
+    function traceEdge(ctx, V, pts, e) {
+      if (V.proj.kind !== 'equalEarth') { TP.trace(ctx, V, pts, { close: true, edge: e }); return; }
+      const n = pts.length / 2, P = V.proj, s = V.s, X = V.x, Y = V.y, c0 = V.c0, c1 = V.c1;
+      if (n < 1) return;
+      let pen = false, prev = 0;
+      for (let i = 0; i <= n; i++) {
+        const k = (i % n) * 2, lon = pts[k], lat = pts[k + 1], dl = P.rel(lon), p = P.fwd(lon, lat), sx = X + (p[0] - c0) * s, sy = Y - (p[1] - c1) * s;
+        if (i > 0) { const j = ((i - 1) % n) * 2; if (onEdge(e, pts[j], pts[j + 1], lon, lat) || Math.abs(dl - prev) > 180) pen = false; }
+        prev = dl;
+        if (!pen || i === 0) { ctx.moveTo(sx, sy); pen = true; } else ctx.lineTo(sx, sy);
+      }
     }
     function landPath(ctx, Lr) { ctx.beginPath(); for (const r of Lr.land) if (hit(r.b, map.vb)) TP.trace(ctx, map.V, r.r, { close: true }); }
 
     let warned = false;
     const need = () => { if (!map.V && !warned) { warned = true; console.warn('TortMap: base() frame() előtt – előbb map.frame(nézet) kell'); } return map.V; };
     map.base = (ctx, o = {}) => {
-      if (o.view) map.frame(o.view.proj ? { lon: o.view.lon, lat: o.view.lat, s: o.view.s, x: o.view.x, y: o.view.y } : o.view);
+      if (o.view) map.frame(o.view.proj ? { lon: o.view.lon, lat: o.view.lat, s: o.view.s, x: o.view.x, y: o.view.y } : o.view, o.rect);
       const V = need(), st = Object.assign({}, DEF, o.style), g0 = ctx.globalAlpha, R = o.rivers || {};
       ctx.save();
       ctx.fillStyle = st.sea; ctx.fillRect(-20, -20, 1960, 1120);
-      for (const ps of passes(false)) { ctx.save(); clipPass(ctx, ps); landPath(ctx, ps.L); ctx.fillStyle = st.land; ctx.fill('evenodd'); ctx.restore(); }
+      for (const ps of passes(false)) { ctx.save(); clipPass(ctx, ps, true); landPath(ctx, ps.L); ctx.fillStyle = st.land; ctx.fill('evenodd'); ctx.restore(); }
       if (o.mountains) {
         const ow = layers.filter((l) => map.alpha[l.i] >= .5).pop();
         const it = ow.regions.filter((g) => /Range/.test(g.t) && g.parts.some((p) => hit(p.b, map.vb))).map((g) => ({ rings: g.parts.map((p) => p.r), a: 1 }));
@@ -976,7 +1068,7 @@ const TortMap = (() => {
           ctx.beginPath(); for (const p of f.parts) TP.trace(ctx, V, p.r, { close: true });
           ctx.fillStyle = st.lake; ctx.fill('evenodd'); ctx.strokeStyle = st.lakeLine; ctx.lineWidth = 1.1; ctx.stroke();
         }
-        ctx.beginPath(); for (const r of Ld.land) if (hit(r.b, map.vb)) TP.trace(ctx, V, r.r, { close: true, edge: Ld.bbox });
+        ctx.beginPath(); for (const r of Ld.land) if (hit(r.b, map.vb)) traceEdge(ctx, V, r.r, Ld.bbox);
         ctx.strokeStyle = st.coast; ctx.lineWidth = st.coastW; ctx.stroke();
         ctx.restore();
       }
@@ -996,10 +1088,10 @@ const TortMap = (() => {
       if (!buf1) { buf1 = document.createElement('canvas'); buf2 = document.createElement('canvas'); }
       for (const b of [buf1, buf2]) if (b.width !== w || b.height !== h) { b.width = w; b.height = h; }
     }
-    function shape(x, it) {
-      const V = map.V;
+    function shape(x, it, dz) {
+      const V = map.V, dd = it.dense || dz, poly = it.poly && dd ? densify(it.poly, dd, true) : it.poly;
       if (it.blobs) for (const [lon, lat, km] of it.blobs) { const p = V.pt(lon, lat), px = p[0], py = p[1], r = km * map.ppk(lon, lat); x.moveTo(px + r, py); x.arc(px, py, r, 0, Math.PI * 2); }
-      if (it.poly) { it.poly.forEach(([lon, lat], i) => { const p = V.pt(lon, lat); if (i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }); x.closePath(); }
+      if (poly) { poly.forEach(([lon, lat], i) => { const p = V.pt(lon, lat); if (i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }); x.closePath(); }
       if (it.rings) for (const r of it.rings) TP.trace(x, V, r, { close: true });
     }
     map.region = (ctx, items, o = {}) => {
@@ -1011,7 +1103,7 @@ const TortMap = (() => {
       const x1 = buf1.getContext('2d'), x2 = buf2.getContext('2d');
       x1.setTransform(1, 0, 0, 1, 0, 0); x1.clearRect(0, 0, bw, bh); x1.setTransform(bs, 0, 0, bs, 0, 0);
       x1.fillStyle = o.color || '#c8401c';
-      for (const it of live) { x1.globalAlpha = clamp(it.a == null ? 1 : it.a); x1.beginPath(); shape(x1, it); x1.fill(it.rings ? 'evenodd' : 'nonzero'); }
+      for (const it of live) { x1.globalAlpha = clamp(it.a == null ? 1 : it.a); x1.beginPath(); shape(x1, it, o.dense); x1.fill(it.rings ? 'evenodd' : 'nonzero'); }
       x2.setTransform(1, 0, 0, 1, 0, 0); x2.clearRect(0, 0, bw, bh);
       x2.filter = `blur(${((o.blur == null ? 14 : o.blur) * bs).toFixed(2)}px)`; x2.drawImage(buf1, 0, 0); x2.filter = 'none';
       const g0 = ctx.globalAlpha;
@@ -1026,21 +1118,46 @@ const TortMap = (() => {
       ctx.restore(); ctx.globalAlpha = g0;
     };
 
+    /* v1.3: Equal Earth varrat – a vonal a varratnál (lon0 ± 180°) darabokra bomlik */
+    function seamSplit(pts) {
+      const P = proj, out = [[pts[0]]];
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i], da = P.rel(a[0]), db = P.rel(b[0]);
+        if (Math.abs(db - da) > 180) {
+          const ea = da > 0 ? 180 : -180, bb = db + (da > 0 ? 360 : -360), f = (ea - da) / (bb - da), la = a[1] + (b[1] - a[1]) * f, sg = Math.sign(ea);
+          out[out.length - 1].push([P.o.lon0 + ea - sg * .01, la]); out.push([[P.o.lon0 - ea + sg * .01, la], b]);
+        } else out[out.length - 1].push(b);
+      }
+      return out;
+    }
     map.line = (ctx, pts, o = {}) => {
       if (pts.length < 2) return null;
-      let P = pts.map(([lon, lat]) => map.pt(lon, lat));
-      if (o.smooth !== false && P.length > 2) P = spline(P, 8, o.closed);
-      else if (o.closed) P.push(P[0].slice());
+      if (o.dense) pts = densify(pts, o.dense, o.closed);
+      const pcs = proj.kind === 'equalEarth' ? seamSplit(pts) : null;
+      let P, mv = null;
+      if (pcs && pcs.length > 1) {         // darabonként vetít és simít; mv[i]: itt új darab kezdődik (nincs vonal)
+        P = []; mv = [];
+        for (const pc of pcs) {
+          let Q = pc.map(([lon, lat]) => map.pt(lon, lat));
+          if (o.smooth !== false && Q.length > 2) Q = spline(Q, 8, false);
+          Q.forEach((q, j) => { P.push(q); mv.push(j === 0); });
+        }
+      } else {
+        P = pts.map(([lon, lat]) => map.pt(lon, lat));
+        if (o.smooth !== false && P.length > 2) P = spline(P, 8, o.closed);
+        else if (o.closed) P.push(P[0].slice());
+      }
       const cum = [0];
-      for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+      for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + (mv && mv[i] ? 0 : Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])));
       const tot = cum[cum.length - 1], goal = clamp(o.p == null ? 1 : o.p) * tot;
       if (goal < .5) return null;
-      const path = [P[0]]; let hx = P[0][0], hy = P[0][1], ang = 0;
+      const path = [P[0]], pmv = mv ? [true] : null; let hx = P[0][0], hy = P[0][1], ang = 0;
       for (let i = 1; i < P.length; i++) {
         const a = P[i - 1], b = P[i];
-        if (cum[i] <= goal) { path.push(b); hx = b[0]; hy = b[1]; ang = Math.atan2(b[1] - a[1], b[0] - a[0]); continue; }
+        if (mv && mv[i]) { if (cum[i] >= goal) break; path.push(b); pmv.push(true); hx = b[0]; hy = b[1]; continue; }
+        if (cum[i] <= goal) { path.push(b); if (pmv) pmv.push(false); hx = b[0]; hy = b[1]; ang = Math.atan2(b[1] - a[1], b[0] - a[0]); continue; }
         const u = (goal - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]);
-        hx = a[0] + (b[0] - a[0]) * u; hy = a[1] + (b[1] - a[1]) * u; ang = Math.atan2(b[1] - a[1], b[0] - a[0]); path.push([hx, hy]); break;
+        hx = a[0] + (b[0] - a[0]) * u; hy = a[1] + (b[1] - a[1]) * u; ang = Math.atan2(b[1] - a[1], b[0] - a[0]); path.push([hx, hy]); if (pmv) pmv.push(false); break;
       }
       const w = Math.max(o.w || 4, o.wkm ? o.wkm * map.ppk(pts[0][0], pts[0][1]) : 0), col = o.color || DEF.ink;
       const hs = o.head ? (o.hs || w * 2.4 + 8) : 0;
@@ -1048,7 +1165,8 @@ const TortMap = (() => {
       const stroke = (style, lw, dash) => {
         ctx.beginPath(); let run = 0;
         for (let i = 0; i < path.length; i++) {
-          if (i) { const d = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); if (run + d > goal - trim) { const u = (goal - trim - run) / Math.max(1e-6, d); ctx.lineTo(path[i - 1][0] + (path[i][0] - path[i - 1][0]) * u, path[i - 1][1] + (path[i][1] - path[i - 1][1]) * u); break; } run += d; ctx.lineTo(path[i][0], path[i][1]); }
+          if (i && pmv && pmv[i]) { if (run >= goal - trim) break; ctx.moveTo(path[i][0], path[i][1]); continue; }
+          if (i) { const d =Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); if (run + d > goal - trim) { const u = (goal - trim - run) / Math.max(1e-6, d); ctx.lineTo(path[i - 1][0] + (path[i][0] - path[i - 1][0]) * u, path[i - 1][1] + (path[i][1] - path[i - 1][1]) * u); break; } run += d; ctx.lineTo(path[i][0], path[i][1]); }
           else ctx.moveTo(path[0][0], path[0][1]);
         }
         ctx.setLineDash(dash || []); ctx.lineDashOffset = o.dashOff || 0; ctx.strokeStyle = style; ctx.lineWidth = lw; ctx.stroke(); ctx.setLineDash([]);
@@ -1117,6 +1235,7 @@ const TortMap = (() => {
     map.labels = (L, items, o = {}) => {
       const c = L.ctx, FN = L.fonts, g0 = c.globalAlpha, rect = o.rect || RECT;
       const occ = (o.avoid || []).filter(Boolean).slice(), out = [], its = [];
+      out.dropped = [];
       for (const it of items) {
         if (it.a != null && it.a <= .02) continue;
         const p = it.x != null ? [it.x, it.y] : map.pt(it.lon, it.lat);
@@ -1144,7 +1263,11 @@ const TortMap = (() => {
           pick = ci; break;
         }
         if (pick == null && it.force) pick = order[0];
-        if (pick == null) continue;
+        if (pick == null) {
+          out.dropped.push(id);
+          if (it.must && (it.a == null || it.a >= .5) && !mustW.has(id)) { mustW.add(id); console.error(`TortMap.labels: a(z) „${it.s}” címke (must) nem fért el – a közeli helyek foglaltak vagy a rect-en kívül esnek`); }
+          continue;
+        }
         if (o.sticky) memo.set(id, pick);
         const b = C[pick]; occ.push(b); out.push({ id, x: b.x, y: b.y, w: b.w, h: b.h, dir: b.dir });
         if (o.draw === false) continue;
@@ -1185,10 +1308,10 @@ const TortMap = (() => {
     return map;
   }
 
-  return { create, fit, lerp, camera, zfade, spline, slice, nearest, offset, stamp, STYLE: DEF };
+  return { create, fit, lerp, camera, zfade, spline, slice, nearest, offset, densify, stamp, STYLE: DEF };
 })();
 /* ── MODUL VÉGE: Térkép ─────────────────────────────────────────────────────────────────── */
-/* ── MODUL: Időszalag (TortTimeline) ──────────────────────────────────────────────
+/* ── MODUL: Időszalag (TortTimeline) · v1.1 · karbantartás 2026-12-09 ──────────────────────
    B modul (pilot/tortenelem-5-6/terv.md, 5. fejezet). Referencia: 01-idoszamitas.
    Később változtatás nélkül átemelhető: shared/tort/timeline.js. Csak a Lesson motorra épül
    (L.ctx, L.tx, L.pill, L.measure, L.pointer, L.stage, L.toStage, L.t, L.VW).
@@ -1225,8 +1348,20 @@ const TortMap = (() => {
                   eras: [{u0, u1, name: {s, k}, col, fade0: [ua, ub], fade1: [ua, ub]}] (fade = elmosódó határ)
      tl.cards(items, {pitch})   eseménykártyák a szalag fölött, vezetővonallal. item = {u, title: {s, k},
                   date?: {s, k}, note?: {s, k, c}, layer: 'forrás' | 'rekonstrukció' | 'monda' | null,
-                  est: bool (→ „becslés” bélyeg), row: 0..2, a, hi}
-     tl.card(item, x, y) / tl.cardSize(item) / tl.cardPos(item)   egy kártya tetszőleges helyen (pl. tálcán)
+                  est: bool (→ „becslés” bélyeg), row: 0, 1, 2 … (sor alulról; sor = pitch px, alap 124), a, hi,
+                  side (v1.1): -1 | 1 – a kártya az eseményjeltől balra / jobbra áll (a vezetővonal a kártya
+                  jobb / bal szélétől 14 px-re), alap: középre a jel fölé}
+                  → (v1.1) az elhelyezett kártyák [{x, y, w, h, row, xe}]
+                  v1.1 o.auto: true → automatikus elrendezés sűrű eseményekhez: a kártyák (eseményjel szerint
+                  balról jobbra) a legalsó olyan sorba kerülnek, ahol nem fednek másik kártyát, és a vezetővonaluk
+                  sem fut át alsóbb sorbeli kártyán (és fordítva); ha középen nem fér, a jeltől jobbra, majd balra
+                  próbál (side). A vezetővonalak függőlegesek, így nem keresztezik egymást. o.rows: legfeljebb
+                  ennyi sor (alap 4), o.gap: a kártyák közti rés (alap 14 px). Az item.row és item.side ilyenkor
+                  figyelmen kívül marad; az elrendezés az összes itemből készül (az a alfa nem számít), így
+                  beúszó kártya nem rendezi át a többit. Ha egy kártya sehová sem fér, a legfelső sorba kerül
+                  középre (átfedhet – ilyenkor ritkíts, vagy adj több sort).
+     tl.card(item, x, y) / tl.cardSize(item) / tl.cardPos(item, pitch)   egy kártya tetszőleges helyen (pl. tálcán);
+                  a cardPos (v1.1) az item.side-ot is figyelembe veszi
      tl.pins = [{u, col, ad?}]  húzható tűk;  tl.drawPins({a, pinY, top, bracket, caption(e), sub(e, a1, a2),
                   label(pin, év) → [{s, k, c}, …], hint: {s, k}})
      tl.interact({pins, pan, zoom, snap: [u…], onView(v)}) → true, ha egy tű elmozdult. Minden képkockán
@@ -1234,12 +1369,25 @@ const TortMap = (() => {
      tl.user      a felhasználó által beállított nézet ([u0, u1]) vagy null · tl.setUser(u0, u1) · tl.zoomTo(span)
    TortTimeline.mini(L, {x, y, w, h, u0, u1, eras, win: [u0, u1], cap: {s, k}, ends: [{s, k}, {s, k}], a})
                   kis „hol tartunk?” sáv: a teljes időszak korszakszínekkel, rajta a látható ablak.
+   ALFA: a draw, cards, drawPins és mini a d.a / it.a / m.a alfát a bejövő globalAlpha-val SZOROZZA (mint a többi
+     Tort-modul: c.globalAlpha *= a). v1.1: abs: true (d.abs, a cards o.abs-a, m.abs) → az a ABSZOLÚT alfa
+     (c.globalAlpha = a), a hívó előző globalAlpha-ja nem számít – így nem kell előtte al(1)-et vagy hasonlót hívni.
+   SZÖVEG (v1.1): ahol a leírás {s, k}-t vár (caption, eras[].name, title, date, note, hint, cap, ends), ott állhat
+     sima szöveg is ('1848', kulcs nélkül), vagy csak kulcs: {k: 'md-kulcs'} → s = L.lab(k).
+   Változások: v1.1 (karbantartás 2026-12-09) – abs alfa; szövegelem sima szövegként vagy {k}-ként; cards: side,
+     auto elrendezés (több sor, nem fedő kártyák, nem keresztező vezetővonalak), visszatérési érték. A régi hívások
+     képe változatlan.
    ──────────────────────────────────────────────────────────────────────────────── */
 const TortTimeline = (() => {
   const F = Lesson.FONTS, U = Lesson.U, NB = ' ', MINUS = '−', TAU = Math.PI * 2;
   const INK = '#1c2440', MUT = '#565d72', RED = '#c8401c', CARD = '#fffaf1', OCHRE = '#8f5a0c';
   const TF = { f: F.B, s: 22, w: 500 };
   const STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
+  /* v1.1: szövegelem – {s, k} (változatlanul), sima szöveg/szám, vagy csak kulcs {k} → {s: L.lab(k), k} */
+  const TX = (L, v) => (v == null ? v : typeof v === 'string' || typeof v === 'number' ? { s: String(v), k: null }
+    : v.s == null && typeof v.k === 'string' ? Object.assign({}, v, { s: L.lab(v.k) }) : v);
+  /* v1.1: alfa – alapból szorzó (a régi), abs: true → abszolút */
+  const setA = (c, A, abs) => { if (abs) c.globalAlpha = A; else c.globalAlpha *= A; };
 
   const Y = {
     astro: (v) => (v < 0 ? v + 1 : v),
@@ -1320,8 +1468,8 @@ const TortTimeline = (() => {
 
     tl.draw = (d = {}) => {
       const c = L.ctx, A = d.a == null ? 1 : d.a; if (A <= .005) return;
-      c.save(); c.globalAlpha *= A;
-      const { x0, x1, top, h, bot } = tl, W = x1 - x0, ppy = tl.ppy;
+      c.save(); setA(c, A, d.abs);
+      const { x0, x1, top, h, bot } = tl, W = x1 - x0, ppy = tl.ppy, cap = TX(L, d.caption);
       /* papírcsík */
       c.save(); c.shadowColor = 'rgba(70,50,20,.16)'; c.shadowBlur = 16; c.shadowOffsetY = 4;
       c.fillStyle = CARD; c.fillRect(x0, top, W, h); c.restore();
@@ -1365,9 +1513,9 @@ const TortTimeline = (() => {
         if (xb - x0 > wl + 30 && xb < x1) L.tx(lt, xb - 14, tl.y + 8, Object.assign({}, sf, { a: 'right', c: MUT, k: T.bc.k }));
         if (x1 - xb > wr + 30 && xb > x0) L.tx(rt, xb + 14, tl.y + 8, Object.assign({}, sf, { a: 'left', c: INK, k: T.ad.k }));
       }
-      if (d.caption && (d.caption.a == null || d.caption.a > .01)) {
-        c.save(); c.globalAlpha *= d.caption.a == null ? 1 : d.caption.a;
-        L.tx(d.caption.s, d.caption.right ? x1 - 16 : x0 + 16, tl.y + 8, { f: F.B, s: 22, w: 700, a: d.caption.right ? 'right' : 'left', c: MUT, k: d.caption.k });
+      if (cap && (cap.a == null || cap.a > .01)) {
+        c.save(); c.globalAlpha *= cap.a == null ? 1 : cap.a;
+        L.tx(cap.s, cap.right ? x1 - 16 : x0 + 16, tl.y + 8, { f: F.B, s: 22, w: 700, a: cap.right ? 'right' : 'left', c: MUT, k: cap.k });
         c.restore();
       }
       /* évszázadok sora */
@@ -1411,11 +1559,11 @@ const TortTimeline = (() => {
           c.fillStyle = g; c.fillRect(xa, y0, xc - xa, hh);
           if (!e.fade0 && gx0 >= x0) { c.strokeStyle = e.col; c.lineWidth = 3; c.beginPath(); c.moveTo(gx0, y0); c.lineTo(gx0, y0 + hh); c.stroke(); }
           const sa = Math.max(x0, tl.x(e.fade0 ? e.fade0[1] : e.u0)), sb = Math.min(x1, tl.x(e.fade1 ? e.fade1[0] : e.u1));
-          const lw = L.measure(e.name.s, EF).w;
-          if (sb - sa >= lw + 16) L.tx(e.name.s, (sa + sb) / 2, y0 + hh / 2 + 9, Object.assign({}, EF, { a: 'center', c: INK, k: e.name.k }));
+          const nm = TX(L, e.name), lw = L.measure(nm.s, EF).w;
+          if (sb - sa >= lw + 16) L.tx(nm.s, (sa + sb) / 2, y0 + hh / 2 + 9, Object.assign({}, EF, { a: 'center', c: INK, k: nm.k }));
           else if (d.eraOut && sb > x0 && sa < x1) {
             const cx = U.clamp((sa + sb) / 2, x0 + lw / 2, x1 - lw / 2);
-            L.tx(e.name.s, cx, y0 - 16, Object.assign({}, EF, { a: 'center', c: INK, k: e.name.k }));
+            L.tx(nm.s, cx, y0 - 16, Object.assign({}, EF, { a: 'center', c: INK, k: nm.k }));
             c.strokeStyle = U.rgba(INK, .5); c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx, y0 - 12); c.lineTo((Math.max(sa, x0) + Math.min(sb, x1)) / 2, y0 + 4); c.stroke();
           }
         }
@@ -1427,12 +1575,16 @@ const TortTimeline = (() => {
 
     /* ── eseménykártyák ── */
     const CT = { f: F.B, s: 24, w: 650 }, CD = { f: F.M, s: 22, w: 600 }, CN = { f: F.B, s: 22, w: 700 };
+    const norm = (it) => (it.title && typeof it.title === 'object' && it.title.s != null && (!it.date || it.date.s != null) && (!it.note || it.note.s != null) ? it
+      : Object.assign({}, it, { title: TX(L, it.title), date: TX(L, it.date), note: TX(L, it.note) }));
     tl.cardSize = (it) => {
+      it = norm(it);
       const src = tl.src, wt = L.measure(it.title.s, CT).w, wd = it.date ? L.measure(it.date.s, CD).w : 0;
       const ws = it.est && src ? src.stampSize('becslés').w + 14 : 0, wn = it.note ? L.measure(it.note.s, CN).w : 0;
       return { w: Math.max(wt, wd + ws, wn) + 34, h: 52 + (it.date ? 32 : 0) + (it.note ? 32 : 0) };
     };
     tl.card = (it, x, y) => {
+      it = norm(it);
       const c = L.ctx, src = tl.src, z = tl.cardSize(it);
       if (src) src.frame(x, y, z.w, z.h, it.layer || null, { hi: it.hi });
       else { c.beginPath(); c.roundRect(x, y, z.w, z.h, 10); c.fillStyle = CARD; c.fill(); c.strokeStyle = U.rgba(INK, .35); c.lineWidth = 2; c.stroke(); }
@@ -1446,17 +1598,54 @@ const TortTimeline = (() => {
       return z;
     };
     tl.rowBottom = (r, pitch) => tl.top - 24 - r * (pitch || 124);
+    const sideX = (xe, w, side) => (side < 0 || side === 'left' ? xe - w + 14 : xe - 14);
     tl.cardPos = (it, pitch) => {
-      const z = tl.cardSize(it), xe = tl.x(it.u), cx = U.clamp(xe, tl.x0 + z.w / 2, tl.x1 - z.w / 2), yb = tl.rowBottom(it.row || 0, pitch);
+      const z = tl.cardSize(it), xe = tl.x(it.u), yb = tl.rowBottom(it.row || 0, pitch);
+      if (it.side) { const x = U.clamp(sideX(xe, z.w, it.side), tl.x0, tl.x1 - z.w); return { x, y: yb - z.h, w: z.w, h: z.h, xe, yb }; }
+      const cx = U.clamp(xe, tl.x0 + z.w / 2, tl.x1 - z.w / 2);
       return { x: cx - z.w / 2, y: yb - z.h, w: z.w, h: z.h, xe, yb };
     };
+    /* v1.1: automatikus sorkiosztás (lásd a leírást) → item → {x, row} */
+    function autoLayout(items, o) {
+      const nR = o.rows || 4, gap = o.gap == null ? 14 : o.gap, placed = [], res = new Map();
+      const ord = items.map((it) => ({ it, xe: tl.x(it.u), z: tl.cardSize(it) })).sort((a, b) => a.xe - b.xe);
+      ord.forEach((q, i) => {
+        const w = q.z.w, cx = U.clamp(q.xe, tl.x0 + w / 2, tl.x1 - w / 2);
+        const xs = [cx - w / 2, U.clamp(sideX(q.xe, w, -1), tl.x0, tl.x1 - w), U.clamp(sideX(q.xe, w, 1), tl.x0, tl.x1 - w)];
+        const later = ord.slice(i + 1).map((n) => n.xe);
+        let best = null;
+        for (let r = 0; r < nR; r++) {
+          for (const x of xs) {
+            const lx = U.clamp(q.xe, x + 14, x + w - 14);
+            const ok = placed.every((p) => {
+              if (p.row === r && x < p.x + p.w + gap && x + w + gap > p.x) return false;                    // ugyanabban a sorban fed
+              if (p.row < r && lx > p.x - 6 && lx < p.x + p.w + 6) return false;                            // a vezetővonalam átfut rajta
+              if (p.row > r && p.lx > x - 6 && p.lx < x + w + 6) return false;                              // az ő vezetővonala átfut rajtam
+              return true;
+            });
+            if (!ok) continue;
+            const block = later.filter((xe) => xe > x - 6 && xe < x + w + 6).length;   // későbbi jelek a kártya alatt
+            const cand = { x, row: r, lx, w, block };
+            if (!best || block < best.block || (block === best.block && best.block > 0 && r > best.row)) best = cand;
+            if (block === 0) break;
+          }
+          if (best && best.block === 0) break;
+        }
+        if (!best) best = { x: cx - w / 2, row: nR - 1, lx: U.clamp(q.xe, cx - w / 2 + 14, cx + w / 2 - 14), w };
+        placed.push(best); res.set(q.it, best);
+      });
+      return res;
+    }
     tl.cards = (items, o = {}) => {
-      const c = L.ctx;
+      const c = L.ctx, lay = o.auto ? autoLayout(items, o) : null, out = [];
       for (const it of items) {
         const A = it.a == null ? 1 : it.a; if (A <= .01) continue;
-        const p = tl.cardPos(it, o.pitch), fade = U.clamp(1 - Math.max(tl.x0 - p.xe, p.xe - tl.x1, 0) / 24);
+        let p = tl.cardPos(it, o.pitch);
+        if (lay) { const q = lay.get(it), yb = tl.rowBottom(q.row, o.pitch); p = { x: q.x, y: yb - p.h, w: p.w, h: p.h, xe: p.xe, yb, row: q.row }; }
+        const fade = U.clamp(1 - Math.max(tl.x0 - p.xe, p.xe - tl.x1, 0) / 24);
         if (fade <= .01) continue;
-        c.save(); c.globalAlpha *= A * fade;
+        out.push({ x: p.x, y: p.y, w: p.w, h: p.h, row: p.row != null ? p.row : it.row || 0, xe: p.xe });
+        c.save(); setA(c, A * fade, o.abs);
         const lx = U.clamp(p.xe, p.x + 14, p.x + p.w - 14), xe = U.clamp(p.xe, tl.x0, tl.x1);
         c.strokeStyle = U.rgba(INK, .55); c.lineWidth = 2; c.beginPath(); c.moveTo(lx, p.yb); c.lineTo(xe, tl.top - 2); c.stroke();
         tl.card(it, p.x, p.y);
@@ -1464,13 +1653,14 @@ const TortTimeline = (() => {
         c.beginPath(); c.arc(xe, tl.top, 6.5, 0, TAU); c.fillStyle = col; c.fill(); c.strokeStyle = CARD; c.lineWidth = 2.5; c.stroke();
         c.restore();
       }
+      return out;
     };
 
     /* ── tűk ── */
     tl.pinX = (p) => tl.x(Y.year(p.u) + .5);
     tl.drawPins = (d = {}) => {
       const c = L.ctx, A = d.a == null ? 1 : d.a; if (A <= .01 || !tl.pins.length) return;
-      c.save(); c.globalAlpha *= A;
+      c.save(); setA(c, A, d.abs);
       const py = d.pinY || tl.pinY, yt = (d.top != null ? d.top : tl.top) - 18;
       const LF1 = { f: F.M, s: 24, w: 700 }, LF2 = { f: F.B, s: 22, w: 500 };
       const P = tl.pins.map((p) => {
@@ -1514,10 +1704,10 @@ const TortTimeline = (() => {
         if (sub) L.tx(sub.s, cx, by + 72, Object.assign({}, SF, { a: 'center', c: MUT, k: sub.k }));
       }
       if (d.hint) {
-        const hf = { f: F.D, s: 24, w: 500, i: true }, hw = L.measure(d.hint.s, hf).w, xs = P.map((q) => q.hx).sort((a, b) => a - b);
+        const hint = TX(L, d.hint), hf = { f: F.D, s: 24, w: 500, i: true }, hw = L.measure(hint.s, hf).w, xs = P.map((q) => q.hx).sort((a, b) => a - b);
         const free = (xa) => xa >= tl.x0 - 30 && xa + hw <= tl.x1 + 40 && xs.every((x) => x < xa - 30 || x > xa + hw + 30);
         const cand = [xs[0] + 32, xs[0] - 32 - hw, xs[xs.length - 1] + 32, tl.x0, tl.x1 - hw].find(free);
-        if (cand != null) L.tx(d.hint.s, cand, py + 8, Object.assign({}, hf, { c: RED, k: d.hint.k }));
+        if (cand != null) L.tx(hint.s, cand, py + 8, Object.assign({}, hf, { c: RED, k: hint.k }));
       }
       c.restore();
     };
@@ -1577,9 +1767,9 @@ const TortTimeline = (() => {
 
   function mini(L, m) {
     const c = L.ctx, A = m.a == null ? 1 : m.a; if (A <= .01) return;
-    c.save(); c.globalAlpha *= A;
-    const h = m.h || 18, X = (u) => m.x + (u - m.u0) / (m.u1 - m.u0) * m.w;
-    if (m.cap) L.tx(m.cap.s, m.x, m.y - 14, { f: F.B, s: 22, w: 700, c: MUT, k: m.cap.k });
+    c.save(); setA(c, A, m.abs);
+    const h = m.h || 18, X = (u) => m.x + (u - m.u0) / (m.u1 - m.u0) * m.w, cap = TX(L, m.cap), ends = m.ends && m.ends.map((e) => TX(L, e));
+    if (cap) L.tx(cap.s, m.x, m.y - 14, { f: F.B, s: 22, w: 700, c: MUT, k: cap.k });
     c.fillStyle = CARD; c.fillRect(m.x, m.y, m.w, h);
     for (const e of m.eras || []) {
       const ua = e.fade0 ? (e.fade0[0] + e.fade0[1]) / 2 : e.u0, ub = e.fade1 ? (e.fade1[0] + e.fade1[1]) / 2 : e.u1;
@@ -1594,9 +1784,9 @@ const TortTimeline = (() => {
       c.fillStyle = 'rgba(200,64,28,.18)'; c.fillRect(xa, m.y - 7, xb - xa, h + 14);
       c.strokeStyle = RED; c.lineWidth = 3; c.strokeRect(xa, m.y - 7, xb - xa, h + 14);
     }
-    if (m.ends) {
-      L.tx(m.ends[0].s, m.x, m.y + h + 30, { f: F.B, s: 22, w: 500, c: MUT, k: m.ends[0].k });
-      L.tx(m.ends[1].s, m.x + m.w, m.y + h + 30, { f: F.B, s: 22, w: 500, a: 'right', c: MUT, k: m.ends[1].k });
+    if (ends) {
+      L.tx(ends[0].s, m.x, m.y + h + 30, { f: F.B, s: 22, w: 500, c: MUT, k: ends[0].k });
+      L.tx(ends[1].s, m.x + m.w, m.y + h + 30, { f: F.B, s: 22, w: 500, a: 'right', c: MUT, k: ends[1].k });
     }
     c.restore();
   }
@@ -1604,7 +1794,7 @@ const TortTimeline = (() => {
   return { Y, create, mini };
 })();
 /* ── MODUL VÉGE: Időszalag ── */
-/* ── MODUL: Forráskártya (TortSource) ─────────────────────────────────────────────
+/* ── MODUL: Forráskártya (TortSource) · v1.1 · karbantartás 2026-12-09 ──────────────────────
    C modul (terv.md, 5. fejezet): a „Honnan tudjuk?” kártya és a három réteg egységes jelölése
    (leckek/SZERZODES.md, 11. pont). Referencia: 01-idoszamitas. Később: shared/tort/source.js.
    Függés: Lesson motor; az évszám-aritmetikához TortTimeline.Y (a B modul) – előbb azt töltsd be.
@@ -1615,19 +1805,36 @@ const TortTimeline = (() => {
    S.frame(x, y, w, h, layer, o)   keret a réteg szerint + a réteg neve a bal felső sarokban:
        'forrás' kékeszöld folytonos 2,5 px · 'rekonstrukció' tinta szaggatott 8/6 · 'monda' okker kartus
        (kitöltés rgba(201,150,60,.16), csigás sarkok) · null: semleges kártya. o = {tag: false, shadow: false}
-   S.stamp(kind, x, y)        bélyeg (kind: 'becslés' | 'vázlatos' | 'illusztráció'): L.pill, −3°, (x, y) = bal közép
+   S.stamp(kind, x, y)        bélyeg (kind: 'becslés' | 'vázlatos' | 'illusztráció' | 'vitatott'): L.pill, −3°, (x, y) =
+                              bal közép. Szín: becslés okker, a többi szürke. A szöveg a T[kind] (a .md-ből);
+                              v1.1: kind lehet {s, k} is (saját felirat, szürke; {s, k, c}: saját szín, pl. a
+                              vitatott piros: {s: 'vitatott', k: …, c: '#c8401c'}).
    S.stampSize(kind)          {w, h}
    S.icon(type, cx, cy, size, col)   forrástípus-ikon: 'írott' | 'krónika' | 'lelet' | 'monda' | 'kép'
-   S.wrap(s, maxW, font)      sortörés L.measure-rel → sorok tömbje
+   S.wrap(s, maxW, font, slack?)  sortörés L.measure-rel → sorok tömbje. v1.1: slack (px) megadásakor a
+                              maxW + slack-nél szélesebb szót kötőjellel töri, lehetőleg szótaghatáron, különben
+                              betűhatáron; slack nélkül a régi viselkedés (a hosszú szó egyben, kilóghat). A kártya
+                              sorai (S.card) slack = margó − 6 px-szel törnek (eddig a hosszú szó kilógott).
    S.gap(ev, wr)              eltelt évek az esemény(tartomány) és a keletkezés között → {lo, hi, s: '528–531'}
-   S.card(q) → {x, y, w, h}   „Honnan tudjuk?” kártya, a magassága a tartalomhoz igazodik:
-       q = {x, y, w, a, layer, icon, type: {s, k}, title: {s, k},
+   S.card(q) → {x, y, w, h}   „Honnan tudjuk?” kártya, a magassága a tartalomhoz igazodik. a ≤ 0,01 → nem rajzol,
+                              és null-t ad (a doboz ilyenkor is kell? → S.cardSize(q))
+   S.cardSize(q) → {w, h}     (v1.1) a kártya mérete rajzolás nélkül (bármilyen alfánál)
+       q = {x, y, w, a, layer, icon, type: {s, k}, title: {s, k}, compact (v1.1),
             rows: [{l: {s, k}, v: {s, k}, c?}],                         // „Ki írta?”, „Mikor?” …
             line: {T,                                                   // mini időszalag (TortTimeline T)
                    ev: {a0, a1, name: {s, k}, sub?: {s, k}, layer, est, dateK},  // az esemény (csillagászati évek)
                    wr: {a, name?: {s, k}, dateK},                       // a forrás keletkezése
                    mark?: {a, name: {s, k}},                           // pl. egy számított kezdőpont
                    gap: {s: '# évvel később', k}}}
+       A cím 36 px-es; ha keskeny kártyán 22 px alá kellene kicsinyíteni, v1.1 óta két (több) sorba törik
+       (30 px), és a kártya ennyivel magasabb. compact: true (v1.1) → kisebb ikon, 30 px-es cím, 24 px-es értékek,
+       szűkebb sorköz és kb. 45 px-rel alacsonyabb mini-idővonal (összesen kb. 100 px-rel alacsonyabb kártya).
+       A mini-idővonal évszámai egész évek (v1.1: tört évnél – pl. dátumadat 1348,4563 – eddig a tört szám
+       látszott); ha az esemény Kr. e., a forrás keletkezése „Kr. u.” előtaggal áll (v1.1, a 03-gorogok javítása).
+       ev.stampDy: a „becslés” bélyeg függőleges eltolása px-ben (alap 0).
+   Változások: v1.1 (karbantartás 2026-12-09) – wrap slack: túl hosszú szó törése (a kártyasorokban alapból);
+   cardSize; cím sortörése 22 px alatti kicsinyítés helyett; compact; egész évek és Kr. u. a mini-idővonalon; stamp:
+   {s, k, c} saját felirat/szín; ev.stampDy.
    ──────────────────────────────────────────────────────────────────────────────── */
 const TortSource = (() => {
   const F = Lesson.FONTS, U = Lesson.U, TAU = Math.PI * 2;
@@ -1662,11 +1869,12 @@ const TortSource = (() => {
       }
       c.restore();
     };
-    S.stampSize = (kind) => { const m = L.measure(T[kind].s, STF); return { w: m.w + 18, h: 22 * 1.3 + 9 * .8 }; };
+    const stT = (kind) => (typeof kind === 'object' ? kind : T[kind] || { s: kind, k: null });
+    S.stampSize = (kind) => { const m = L.measure(stT(kind).s, STF); return { w: m.w + 18, h: 22 * 1.3 + 9 * .8 }; };
     S.stamp = (kind, x, y) => {
-      const c = L.ctx, col = kind === 'becslés' ? OCHRE : MUT;
+      const c = L.ctx, t = stT(kind), col = t.c || (kind === 'becslés' ? OCHRE : MUT);
       c.save(); c.translate(x, y); c.rotate(-3 * Math.PI / 180);
-      const b = L.pill(T[kind].s, 0, 0, Object.assign({}, STF, { bg: CARD, bd: col, bw: 2, c: col, pad: 9, r: 6, k: T[kind].k }));
+      const b = L.pill(t.s, 0, 0, Object.assign({}, STF, { bg: CARD, bd: col, bw: 2, c: col, pad: 9, r: 6, k: t.k }));
       c.restore(); return b;
     };
     S.icon = (type, cx, cy, s, col) => {
@@ -1696,9 +1904,38 @@ const TortSource = (() => {
       }
       c.restore();
     };
-    S.wrap = (s, maxW, f) => {
+    /* v1.1: a maxW-nél szélesebb szó → darabok kötőjellel. Lehetőleg szótaghatáron (magyar ökölszabály: magánhangzó
+       előtti egyetlen mássalhangzó – vagy kettős betű: cs, gy, ly, ny, sz, ty, zs, dzs – a következő szótagba megy),
+       ha ilyen nincs, betűhatáron. */
+    const VOW = /[aáeéiíoóöőuúüűAÁEÉIÍOÓÖŐUÚÜŰ]/, DI = ['cs', 'dz', 'gy', 'ly', 'ny', 'sz', 'ty', 'zs'];
+    function cuts(ch) {   // lehetséges törési helyek (az i-edik betű elé), szótaghatár szerint
+      const out = [];
+      for (let i = 1; i < ch.length - 1; i++) {
+        if (VOW.test(ch[i]) || !VOW.test(ch[i + 1]) || ch[i] === '-') continue;
+        let j = i;
+        if (j >= 2 && ch.slice(j - 2, j + 1).join('').toLowerCase() === 'dzs') j -= 2;
+        else if (j >= 1 && DI.includes((ch[j - 1] + ch[j]).toLowerCase())) j -= 1;
+        if (j >= 2 && ch.slice(0, j).some((c) => VOW.test(c))) out.push(j);
+      }
+      return out;
+    }
+    function breakWord(word, maxW, f) {
+      const out = []; let ch = Array.from(word);
+      while (ch.length && L.measure(ch.join(''), f).w > maxW) {
+        let k = 0;
+        for (const j of cuts(ch)) if (L.measure(ch.slice(0, j).join('') + '-', f).w <= maxW) k = j;
+        if (!k) { k = 1; while (k < ch.length - 1 && L.measure(ch.slice(0, k + 1).join('') + '-', f).w <= maxW) k++; }
+        out.push(ch.slice(0, k).join('') + '-'); ch = ch.slice(k);
+      }
+      if (ch.length) out.push(ch.join(''));
+      return out;
+    }
+    /* slack: ennyi px-lel szélesebb szó még egyben marad (a kártya belső margójába lóghat – a régi kép); alap: ∞ */
+    S.wrap = (s, maxW, f, slack = Infinity) => {
       const out = []; let line = '';
-      for (const word of String(s).split(' ')) {
+      const words = [];
+      for (const w0 of String(s).split(' ')) { if (w0 && L.measure(w0, f).w > maxW + slack) words.push(...breakWord(w0, maxW, f)); else words.push(w0); }
+      for (const word of words) {
         const t = line ? line + ' ' + word : word;
         if (line && L.measure(t, f).w > maxW) { out.push(line); line = word; } else line = t;
       }
@@ -1709,40 +1946,58 @@ const TortSource = (() => {
       const lo = wr.a - Math.max(ev.a0, ev.a1 == null ? ev.a0 : ev.a1), hi = wr.a - Math.min(ev.a0, ev.a1 == null ? ev.a0 : ev.a1);
       return { lo, hi, s: lo === hi ? U.fmt(lo) : U.fmt(lo) + '–' + U.fmt(hi) };
     };
+    /* kártya-méretek: alap és (v1.1) kompakt */
+    const KN = { pad: 30, ic: 62, icx: 30, icy: 34, tx: 84, ty: 22, hy: 64, ts: 36, head: 116, top: 26, lineH: 34, gapR: 18, vs: 26,
+      ln: { by: 48, yl: 112, nm: 44, dt: 74, st: 67, sub: 104, h: 226 } };
+    const KC = { pad: 22, ic: 46, icx: 22, icy: 26, tx: 62, ty: 18, hy: 50, ts: 30, head: 86, top: 20, lineH: 30, gapR: 12, vs: 24,
+      ln: { by: 40, yl: 84, nm: 38, dt: 66, st: 60, sub: 94, h: 184, hs: 24 } };
+    function layout(q) {
+      const K = q.compact ? KC : KN, pad = K.pad, w = q.w;
+      const LF = { f: F.B, s: 22, w: 700 }, VF = { f: F.B, s: K.vs, w: 500 };
+      const lw = Math.max(...q.rows.map((r) => L.measure(r.l.s, LF).w)) + 26, vw = w - pad * 2 - lw;
+      const rows = q.rows.map((r) => ({ r, lines: S.wrap(r.v.s, vw, VF, pad - 6) }));
+      /* a cím: ha 22 px alá kellene kicsinyíteni, sorokba törik (v1.1) */
+      const TF = { f: F.D, s: K.ts, w: 560 }, tmax = w - pad * 2 - K.tx, tw = L.measure(q.title.s, TF).w;
+      let tl = null;
+      if (tw > tmax && K.ts * tmax / tw < 22) { tl = S.wrap(q.title.s, tmax, { f: F.D, s: 30, w: 560 }); if (tl.length < 2) tl = null; }
+      const head = K.head + (tl ? (tl.length - 1) * 36 : 0);
+      const h = head + K.top + rows.reduce((s, r) => s + r.lines.length * K.lineH + K.gapR, 0) + (q.line ? K.ln.h + (K.ln.hs && q.line.ev && q.line.ev.sub ? K.ln.hs : 0) : 0);
+      return { K, pad, LF, VF, lw, rows, TF, tmax, tl, head, h };
+    }
+    S.cardSize = (q) => { const G = layout(q); return { w: q.w, h: G.h }; };
     S.card = (q) => {
       const c = L.ctx, A = q.a == null ? 1 : q.a; if (A <= .01) return null;
-      const Yt = TortTimeline.Y, pad = 30, x = q.x, y = q.y, w = q.w, col = COL[q.layer] || INK;
-      const LF = { f: F.B, s: 22, w: 700 }, VF = { f: F.B, s: 26, w: 500 };
-      const lw = Math.max(...q.rows.map((r) => L.measure(r.l.s, LF).w)) + 26, vw = w - pad * 2 - lw;
-      const rows = q.rows.map((r) => ({ r, lines: S.wrap(r.v.s, vw, VF) }));
-      const head = 116, lineH = 34, gapR = 18, hLine = q.line ? 226 : 0;
-      const h = head + 26 + rows.reduce((s, r) => s + r.lines.length * lineH + gapR, 0) + hLine;
+      const x = q.x, y = q.y, w = q.w, col = COL[q.layer] || INK;
+      const G = layout(q), K = G.K, pad = G.pad, LF = G.LF, VF = G.VF, lw = G.lw, h = G.h;
       c.save(); c.globalAlpha *= A;
       S.frame(x, y, w, h, q.layer);
-      S.icon(q.icon, x + pad + 30, y + pad + 34, 62, col);
-      L.tx(q.type.s, x + pad + 84, y + pad + 22, Object.assign({}, LF, { c: col, k: q.type.k }));
-      L.tx(q.title.s, x + pad + 84, y + pad + 64, { f: F.D, s: 36, w: 560, c: INK, k: q.title.k, max: w - pad * 2 - 84 });
-      let yy = y + head + 26;
-      for (const { r, lines } of rows) {
+      S.icon(q.icon, x + pad + K.icx, y + pad + K.icy, K.ic, col);
+      L.tx(q.type.s, x + pad + K.tx, y + pad + K.ty, Object.assign({}, LF, { c: col, k: q.type.k }));
+      if (G.tl) G.tl.forEach((ln, i) => L.tx(ln, x + pad + K.tx, y + pad + K.hy - 4 + i * 36, { f: F.D, s: 30, w: 560, c: INK, k: q.title.k, max: G.tmax }));
+      else L.tx(q.title.s, x + pad + K.tx, y + pad + K.hy, { f: F.D, s: K.ts, w: 560, c: INK, k: q.title.k, max: G.tmax });
+      let yy = y + G.head + K.top;
+      for (const { r, lines } of G.rows) {
         L.tx(r.l.s, x + pad, yy, Object.assign({}, LF, { c: MUT, k: r.l.k }));
-        lines.forEach((ln, i) => L.tx(ln, x + pad + lw, yy + i * lineH, Object.assign({}, VF, { c: r.c || INK, k: r.v.k })));
-        yy += lines.length * lineH + gapR;
+        lines.forEach((ln, i) => L.tx(ln, x + pad + lw, yy + i * K.lineH, Object.assign({}, VF, { c: r.c || INK, k: r.v.k })));
+        yy += lines.length * K.lineH + K.gapR;
       }
       if (q.line) {
         c.strokeStyle = U.rgba(INK, .16); c.lineWidth = 2; c.beginPath(); c.moveTo(x + pad, yy - 10); c.lineTo(x + w - pad, yy - 10); c.stroke();
-        drawLine(q.line, x + pad + 10, yy, w - pad * 2 - 20);
+        drawLine(q.line, x + pad + 10, yy, w - pad * 2 - 20, K.ln);
       }
       c.restore();
       return { x, y, w, h };
     };
-    function drawLine(Ln, lx, ly, lw) {
+    const fl = (a) => (a == null ? a : Math.floor(a));   // v1.1: kiírt év = egész év (a dátumadat a tört év)
+    function drawLine(Ln, lx, ly, lw, G) {
       const c = L.ctx, Yt = TortTimeline.Y, T2 = Ln.T, ev = Ln.ev, wr = Ln.wr;
       const us = [ev.a0, ev.a1 + 1, wr.a + .5].concat(Ln.mark ? [Ln.mark.a] : []);
       let lo = Math.min(...us), hi = Math.max(...us); const pd = (hi - lo) * .1; lo -= pd; hi += pd;
-      const X = (u) => lx + (u - lo) / (hi - lo) * lw, yl = ly + 112;
+      const X = (u) => lx + (u - lo) / (hi - lo) * lw, yl = ly + G.yl;
       const xa = X(ev.a0), xb = Math.max(X(ev.a1 + 1), xa + 16), xm = (xa + xb) / 2, xw = X(wr.a + .5);
+      const e0 = fl(ev.a0), e1 = fl(ev.a1), wa = fl(wr.a);
       /* eltelt idő: zárójel az esemény és a keletkezés között */
-      const g = S.gap(ev, wr), gs = Ln.gap.s.replace('#', g.s), by = ly + 48;
+      const g = S.gap({ a0: e0, a1: e1 }, { a: wa }), gs = Ln.gap.s.replace('#', g.s), by = ly + G.by;
       c.strokeStyle = RED; c.lineWidth = 2.5; c.beginPath(); c.moveTo(xm, by + 12); c.lineTo(xm, by); c.lineTo(xw, by); c.lineTo(xw, by + 12); c.stroke();
       L.tx(gs, (xm + xw) / 2, by - 14, { f: F.M, s: 26, w: 700, a: 'center', c: RED, k: [Ln.gap.k, ev.dateK, wr.dateK].flat().filter(Boolean) });
       /* tengely */
@@ -1751,22 +2006,23 @@ const TortSource = (() => {
       /* az esemény (tartomány, a rétege szerint) */
       c.beginPath(); c.roundRect(xa, yl - 15, xb - xa, 30, 6); c.fillStyle = 'rgba(28,36,64,.10)'; c.fill();
       c.strokeStyle = COL[ev.layer] || INK; c.lineWidth = 2.5; if (ev.layer === 'rekonstrukció') c.setLineDash([8, 6]); c.stroke(); c.setLineDash([]);
-      const nm = L.tx(ev.name.s, lx, yl + 44, { f: F.B, s: 22, w: 700, c: INK, k: ev.name.k });
-      const ds = ev.a1 != null && ev.a1 !== ev.a0 ? Yt.range(ev.a0, ev.a1, T2) : Yt.label(ev.a0, T2);
-      const db = L.tx(ds, lx, yl + 74, { f: F.M, s: 22, w: 600, c: INK, k: ev.dateK });
-      if (ev.est) S.stamp('becslés', lx + db.w + 14, yl + 67);
-      if (ev.sub) L.tx(ev.sub.s, lx, yl + 104, { f: F.D, s: 22, w: 500, i: true, c: MUT, k: ev.sub.k });
+      const nm = L.tx(ev.name.s, lx, yl + G.nm, { f: F.B, s: 22, w: 700, c: INK, k: ev.name.k });
+      const ds = e1 != null && e1 !== e0 ? Yt.range(e0, e1, T2) : Yt.label(e0, T2);
+      const db = L.tx(ds, lx, yl + G.dt, { f: F.M, s: 22, w: 600, c: INK, k: ev.dateK });
+      if (ev.est) S.stamp('becslés', lx + db.w + 14, yl + G.st + (ev.stampDy || 0));
+      if (ev.sub) L.tx(ev.sub.s, lx, yl + G.sub, { f: F.D, s: 22, w: 500, i: true, c: MUT, k: ev.sub.k });
       /* számított kezdőpont */
       if (Ln.mark) {
         const xk = X(Ln.mark.a);
         c.strokeStyle = RED; c.lineWidth = 3.5; c.beginPath(); c.moveTo(xk, yl - 20); c.lineTo(xk, yl + 20); c.stroke();
-        L.tx(Ln.mark.name.s + ': ' + Yt.label(Ln.mark.a, T2, true), xk + 12, yl - 26, { f: F.B, s: 22, w: 600, c: RED, k: [Ln.mark.name.k, T2.ad.k] });
+        L.tx(Ln.mark.name.s + ': ' + Yt.label(fl(Ln.mark.a), T2, true), xk + 12, yl - 26, { f: F.B, s: 22, w: 600, c: RED, k: [Ln.mark.name.k, T2.ad.k] });
       }
-      /* a forrás keletkezése */
+      /* a forrás keletkezése (v1.1: Kr. e. esemény mellett „Kr. u.” előtaggal – a 03-gorogok javítása) */
       c.beginPath(); c.arc(xw, yl, 10, 0, TAU); c.fillStyle = TEAL; c.fill(); c.strokeStyle = CARD; c.lineWidth = 3; c.stroke();
-      const ws = Yt.label(wr.a, T2), wf = { f: F.M, s: 22, w: 700 }, ww = L.measure(ws, wf).w;
-      L.tx(ws, Math.min(xw, lx + lw - ww / 2), yl + 44, Object.assign({}, wf, { a: 'center', c: TEAL, k: wr.dateK }));
-      if (wr.name) { const nf = { f: F.B, s: 22, w: 600 }, nw = L.measure(wr.name.s, nf).w; L.tx(wr.name.s, Math.min(xw, lx + lw - nw / 2), yl + 74, Object.assign({}, nf, { a: 'center', c: TEAL, k: wr.name.k })); }
+      const wad = wa > 0 && Math.min(e0, e1 == null ? e0 : e1) <= 0;
+      const ws = Yt.label(wa, T2, wad), wf = { f: F.M, s: 22, w: 700 }, ww = L.measure(ws, wf).w;
+      L.tx(ws, Math.min(xw, lx + lw - ww / 2), yl + G.nm, Object.assign({}, wf, { a: 'center', c: TEAL, k: wad ? [].concat(wr.dateK, T2.ad.k) : wr.dateK }));
+      if (wr.name) { const nf = { f: F.B, s: 22, w: 600 }, nw = L.measure(wr.name.s, nf).w; L.tx(wr.name.s, Math.min(xw, lx + lw - nw / 2), yl + G.dt, Object.assign({}, nf, { a: 'center', c: TEAL, k: wr.name.k })); }
     }
     return S;
   }
