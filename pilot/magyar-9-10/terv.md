@@ -147,7 +147,7 @@ előfordulásnál egy mondatos magyarázatot kap a panelen; a vásznon a fogalom
 | 03 | `03-ki-az-o` | Kire gondol az „ő”? – szövegkohézió, utalás, téma–réma, tudáskeret, deixis | 3 | MagText, TtTipp, TortCards | 2 |
 | 04 | `04-szokepek` | Mit iszik meg, aki „megiszik egy pohárral”? – szóképek két tengelye: hasonlóság és érintkezés, alakzatok | 4 | MagText, TtTipp, TortCards | 2 |
 | 05 | `05-mitosz` | Miért nyeli le Kronosz a gyerekeit? – mítosz, mitológia, istennemzedékek, babiloni párhuzam | 6 (+5) | BioNet, BioTree, TortMap, TtTipp | 3 |
-| 06 | `06-odusszeia` | Húsz év bolyongásból miért csak negyven napot mesél el Homérosz? – eposz, in medias res, eposzi kellékek, hexameter | 7 (+8, +5) | MagStory, **MagMetrum**, MagVers, MagText, TortMap, TtTipp | 3 |
+| 06 | `06-odusszeia` | Húsz év távollétből miért csak negyven napot mesél el Homérosz? – eposz, in medias res, eposzi kellékek, hexameter | 7 (+8, +5) | MagStory, **MagMetrum**, MagVers, MagText, TortMap, TtTipp | 3 |
 | 07 | `07-antigone` | Kinek van igaza: Antigonénak vagy Kreónnak? – tragédia, két törvény, kar, görög színház | 7 | **MagDrama gazda**, MagStory, TtTipp, TortCards | 3 |
 | 08 | `08-talentum` | Hogyan lett egy pénzegységből tehetség? – a Biblia mint kulturális kód: szólás, példázat, gondolatritmus | 9 | MagStory, MagText, BioNet, TtTipp, TortCards | 3 |
 | 09 | `09-pokol` | Miért szűkül lefelé a Pokol? – Dante: túlvilágrend, allegória, tercina | 10 | MagVers, MagText, TtTipp | 3 |
@@ -524,7 +524,7 @@ Fejléc minden leckében (a témakör címe szó szerint a `kerettanterv/temakor
   - A „vándormotívum” szó a kerettantervből jön; a közvetlen átvétel nem bizonyított – a 6. lépés két olvasata.
 - **Lektor:** kötelező.
 
-### 06 · `06-odusszeia` – Húsz év bolyongásból miért csak negyven napot mesél el Homérosz?
+### 06 · `06-odusszeia` – Húsz év távollétből miért csak negyven napot mesél el Homérosz?
 
 - **Fejléc:** `témakör: 7. III. A görög irodalom`. Spec: `"maxWords": 55`, `"interpretive": true`,
   `"review": ["klasszika-filológus"]` (ajánlott).
