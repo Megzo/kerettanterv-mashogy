@@ -27,3 +27,124 @@ A sorozat 2026-12-11-én indult, Team-előfizetéssel, a felhasználó egyéb mu
 | 05 | mitosz | 9 | 271 868 | ~36 perc (alulbecslés) | ✓ nincs hiba | tipp (miért nyeli le?), Káosztól Zeuszig családfa (BioNet csomópontok + saját vonalak, Theog. 116–459), a kő a pólyában (csúszka, TortMap: Lüktosz → Pütho, Theog. 498–500), Métisz (487 ↔ 899 szó szerinti egyezés), Enuma elis fája (Budge 1921), két szerepsor + térkép + időszalag (Hésziodosz ↔ Enuma elis ↔ Kumarbi), öt nemzedék csúszkával (Erga 109–178), szavak és bolygók (káosz, titáni, kronológia ≠ Kronosz), összefoglaló; görög: Evelyn-White 1914 (Perseus), összevetve Rzach 1908 (el.wikisource); magyarul mind saját fordítás (Trencsényi-Waldapfel jogvédett); hagyományeltérések jelölve (Aphrodité, Zeusz születési helye, Apollodórosz); terv-javítások: Tiámatból csak az ég (IV.138), γένος = nemzedék, nem „világkor”; a „kronológia” a χρόνος-ból; **kötelező lektor: ókortörténész/klasszika-filológus** (Szakmai ellenőrzés blokk a .md végén) |
 | 10 | balassi-strofa | 9 | ≥88 197 (hiányos: kontextus-összefoglalás) | ~30 perc (alulbecslés) | ✓ nincs hiba (`L.checks` 24) | tipp (hány sor egy versszak?), 3 hosszú ↔ 9 rövid sor váltógombbal (Szilády 1879, 239. lap jegyzete), szótagszám és hangsúly (6+6+7 = 19, kopogás; ütemhangsúlyos vs. időmértékes – saját számolás), rímképlet aab ccb ddb (az 5. versszak hiányzó belső rímével; ellenpélda: „Adj már csendességet” 6-6-4), kilenc versszak három pillér (egy lehetséges olvasat), a Balassa-kódex sorrendje (számszimbolikus / filológiai olvasat; 31–32 elveszett), Petrarca 61. szonett (abba abba cdc dcd), Shakespeare 75. szonett (abab cdcd efef gg), összefoglaló; szöveg: Szilády 1879 (MEK 15092, szkennel), összevetve Dézsi [1924] (MEK 15110); olasz: Sárközi-kötet [1943] szkenn + it.wikisource; angol: Gutenberg 1041 + Rolfe 1883; magyar műfordítás helyett saját nyersfordítás; terv-javítások: az „Adj már csendességet” nem Balassi-strófa, a kódexben a Katonaénekből csak cím és első sor (61.), a 3/9 tördelés kiadói hagyomány, az elveszett darabok a 31–32. |
 | 04 | szokepek | 9 | 277 686 | ~31 perc (becslés) | ✓ nincs hiba | tipp („megiszik egy pohárral”), tévhit „a szókép a költők dísze” (5 hétköznapi mondat, szó szerinti kapcsoló), két kérdés: érintkezés vagy hasonlóság (denotatív / konnotatív), metonímia és szinekdoché (határeset jelölve), hasonlat–metafora–megszemélyesítés–szinesztézia, kártyarendezés (TortCards, 10 kártya), Petőfi: A bánat? egy nagy óceán (kibontott metafora, csúszka), allegória vs. szimbólum (Föltámadott a tenger… ↔ A magyar Ugaron), szóképtérkép két felosztással; szöveg: MEK 01006 + Athenaeum (Gutenberg 41504), Ady: Új versek 1906 (Gutenberg 43029) + hu.wikisource; fogalmak: Adamikné Jászó 2019, H. Tóth – Patloka 2012; terv-javítások: „oceán / óceán / oczeán” írásmód lektorra vár, „fölhozom”; a brief alakzat- és stílusréteg-része kimaradt (külön leckét javasol) |
+
+## Összesítés
+
+- **Al-ügynökök:** 18, ebből 1 a terv és 17 a lecke. Egyszerre legfeljebb 2 futott, a terv 4.4 fejezetének
+  párjai szerint, a 17-es a 06 és a 12 után.
+  - Javítókör egyik leckénél sem kellett.
+  - Egyszer az 5 órás limit (429) állította meg a 03 és a 09 ügynökét. A limit lejárta után onnan
+    folytatták, ahol abbahagyták.
+- **Koordinátori ellenőrzés:**
+  - Minden leckén újrafuttatta a buildet és a QA-t, és átnézett minden kontaktlapot.
+  - Szúrópróbával maga is ellenőrizte: a 07 családfáját, a 13 sémáit és a Catullus-számokat, a 11
+    jelenetszámait és skandálását, a 06 görög és latin metrumát, a 14 jambusát, a 02 példamondatát (21 hang,
+    13 különböző, 10 morféma, 39³), a 09 sorszámait, valamint a 10 és a 15 rímképleteit.
+  - Két helyen javított: a 06 címét („bolyongásból” → „távollétből”) és a 17 jelmagyarázatát.
+- **Tokenek:**
+  - Al-ügynök-tokenek összesen legalább **3 628 599**, ebből a terv 254 710. A 01, 06–08, 10, 12–14 és 16
+    sora a kontextus-összefoglalás miatt hiányos, ezért a valódi összeg nagyobb.
+  - A teljesnek tűnő sorok (02–05, 09, 11, 15, 17) átlaga ~268 ezer token leckénként.
+- **Idő:**
+  - Al-ügynök-munkaidő ~11 óra: a terv ~38 perc, a leckék ~655 perc. Az idők a 09 és a 03 kivételével
+    alulbecslések (lásd a sorokat).
+  - Falióra a terv commitjától az utolsó leckéig kb. **6 óra** (2026-12-11 13:06 – 19:08), 2-es
+    párhuzamossággal, a limit-szünettel együtt.
+- **Egy lecke átlagosan:** ~39 perc és legalább ~198 ezer token.
+- **Új modulok:**
+  - **MagDrama v1.0** (07; jelenlét-mátrix, színpad, belépési sorrend, tudás-mátrix; md5 844c94ac).
+    Átvette: 11, 14, 16.
+  - **MagMetrum v1.0** (13; tégla-ritmus, időmértékes és ütemhangsúlyos sémák; md5 129135d7). Átvette: 06,
+    11, 14, 15.
+  - A többi modult (TtTipp, MagText, MagVers, MagHang, MagMorph, MagAgrajz, MagStory, TortCards, TortMap,
+    TortTimeline, BioNet, DigUI) bájtra azonosan vették át.
+- **Szövegek és szerzői jog:** csak közkincs szöveg szerepel, a szerző és a fordító † ≤ 1955. A régi szöveg
+  betűhű, és saját átírás áll mellette (08 vizsolyi Biblia 1590, 12 Syrenaia 1651, 10 Szilády 1879).
+  - **Jogvédett fordítás helyett saját nyersfordítás:** Devecseri (06), Trencsényi-Waldapfel (05), Áprily
+    (15), Szabó Lőrinc / Radó / Sárközi (10), Nádasdy (09).
+  - **Bérczy Anyegin-fordítása (1866):** gépileg nem volt elérhető, ezért a 15 orosz eredetivel és saját
+    fordítással dolgozik. Kézzel pótolható, Google Books `RKsRKfbZLaEC`.
+  - **Károli:** a terv (c) döntése szerint a 08 a betűhű vizsolyi szöveget idézi a hasonmás oldalképeiről.
+    Második, független betűhű forrás nem volt elérhető.
+- **Lektori review:**
+  - **Kötelező:**
+    - 05 (ókortörténész / klasszika-filológus: átírások, keltezések, a görög–babiloni párhuzam);
+    - 08 (bibliatudomány: betűhű olvasat, szótörténet, a két olvasat semlegessége);
+    - 13 (klasszika-filológus).
+  - **Ajánlott:**
+    - 06 (41 nap, metrum, térkép);
+    - 09 (körhatárok, olasz szinalefa);
+    - 12 (betűhű olvasat, 1566-egybeesés);
+    - 02 (fonémaszám 38–39);
+    - 03 (kohézió/koherencia-terminológia);
+    - 04 (szinekdoché helye, „oceán / óceán” írásmód);
+    - 10 (időmértékes szemléltetés, kódex-sorszámok);
+    - 14 (tudásszintek, Gertrudis);
+    - 16 (síkok besorolása);
+    - 17 (ma bántó részek kihagyása, olvasatok).
+- **A tervben talált hibák** (az ügynökök javították; a tanári review-nak érdemes elsőként látnia):
+  - **Tényhibák:**
+    - 06: a bolyongás nem 10 év;
+    - 08: a revideált Károli-szövegben nem „tehetsége szerint” áll;
+    - 10: az „Adj már csendességet” nem Balassi-strófa, és az elveszett kódexdarabok a 31–32.;
+    - 12: a számozatlan versszakok 4 és 5 sorosak, és Alectót az ég mozgósítja;
+    - 14: az első kiadás 1820;
+    - 15: „Gremin” csak az operában szerepel;
+    - 16: Ledér nem Csongort csábítja;
+    - 17: nincs Múzsa-invokáció;
+    - 05: Tiámatból csak az ég lesz, γένος ≠ világkor, a „kronológia” ≠ Kronosz.
+  - **Forrás nélküli számok és fogalmak:**
+    - 02: „sok ezer / százezres”, 38–40;
+    - 03: „átívelő témahálózat”, „rematizáció”;
+    - 09: Babits sorai nem mind 11 szótagosak;
+    - 06: a hexameter 12–17 szótagos.
+  - **Ismétlés:** a 02 minimális párjai és a 08 kártyaválogatása korábbi leckéket ismételt volna.
+  - **Kimaradt:** a 04 briefjéből az alakzatok és a stílusrétegek. Ezekre külön leckét javasolt az ügynök.
+  - **Tanulság:** irodalmi briefbe ne kerüljön kész szám vagy idézet. Helyette: „a szövegből ellenőrizendő”.
+- **Ismert modul-, motor- és build-hiányok** (a leckékben megkerülve, egy karbantartási körben javítandók):
+  - **MagDrama:**
+    - a `know()` egyszerre csak egy tényt mutat; nincs tény-cím, jelmagyarázat, felvonásjelölő és
+      oszlopkeret;
+    - a „nem tud” pont alfája nem követi `k`-t;
+    - nincs süllyesztő-zóna;
+    - a `colName` nem tör sort;
+    - az `entrances` nevei 9+ szereplőnél olvashatatlanul zsugorodnak, mert a kilépők is számítanak.
+  - **MagMetrum:**
+    - a `jamb4` / `jamb5` mintából hiányzik az `end: '—'`;
+    - a fejléc hamisan állít MagText/MagVers-függést;
+    - a `lineLay` 26 px alá nem kicsinyít.
+  - **MagVers:**
+    - nincs rímív-rajzoló (09, 15, 10 saját kóddal);
+    - a rímszínezés az utolsó magánhangzót nézi, ez angolra és olaszra rossz;
+    - a ph/ch/th két mássalhangzónak számít.
+  - **TtTipp:**
+    - a `stamp()` `a ≤ 0,005`-nél `null`-t ad, ami láncolásnál JS-hibát okoz;
+    - a `veilIf` elmosott bekezdése beleszámít a panel magasságába.
+  - **TortCards:**
+    - a pontozás nem kapcsolható ki (`score: false` kellene);
+    - a `tray h:'auto'` nem zsugorodik.
+  - **BioNet:** a feliratok nem kattinthatók.
+  - **MagStory:**
+    - a `timing` tengelyfelirata a fölötte lévő címbe lóghat;
+    - a `szerelem` él irány nélküli.
+  - **TortTimeline:** a `T` bc/ad/cent mezői nem írhatók át a `.md`-ből.
+  - **Build:**
+    - a régi írásmód `I` (= j) betűjét magánhangzónak, a `œ`-t nem magánhangzónak veszi;
+    - a `RHYME_NORM` nem azonosítja az á/a és az é/e párt;
+    - a `rhyme` csak kisbetűs képletet fogad (nőrím/hímrím nem jelölhető);
+    - a DEATH_RE a „Kr. e.” évszámot nem érti;
+    - idegen nyelvű sorokat magyarul szótagol;
+    - a 32 karakteres alap-felirathossz kevés;
+    - nem figyelmeztet „{x} betű betű” típusú ismétlésre;
+    - a `tpl` `#` nélkül szó nélkül nem csinál semmit;
+    - fix kulcskészletet vár (új kártya vagy sor a tanárnak nem adható hozzá);
+    - nincs dráma- és tudás-adattípus.
+  - **QA:**
+    - a `__qaStates` állapotai között nincs `enter`-reset, ezért sorrendfüggők;
+    - egy `draw()`-kivétel után minden állapot „hatástalan set()” lesz;
+    - egymásba ágyazott `qaBox` hamis átfedést ad.
+  - **Fontok:**
+    - hiányzik a politonikus görög (06: GLIF-figyelmeztetés) és a cirill (15: latin átírás);
+    - a dőlt Fraunces a hosszú ſ-t f-nek mutatja (12, 17).
+  - **Közös átíró segéd hiányzik:** a 06 görög átírója a U+02BC aposztrófot betűnek veszi (a 05 javította
+    a saját másolatában).

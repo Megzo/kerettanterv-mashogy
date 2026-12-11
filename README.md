@@ -79,6 +79,14 @@ Letöltés után a repó [`index.html`](index.html)-je dupla kattintással is me
   tömörítés, valamint az e-Világ (ajánlórendszer, szójóslás, mém és megosztás); új táblázatkezelő modullal
   (DigSheet) és a blokkprogram- (DigBlock v1.2–1.3) és robotmodul (DigRobot v1.2) bővítésével. Online
   biztonsági lektort kér az ajánlórendszer (14) és a mém (16) lecke
+- **Magyar nyelv és irodalom 9–10.**, 17 lecke – [`leckek/magyar-9-10/`](leckek/magyar-9-10/),
+  [`pilot/magyar-9-10/`](pilot/magyar-9-10/) – nyelv (kommunikáció a képernyőn, nyelvi szintek, szövegkohézió,
+  szóképek) és irodalom (görög mítosz, Odüsszeia, Antigoné, a Biblia mint kulturális kód, Dante Pokla,
+  Balassi-strófa és szonett, Hamlet, Szigeti veszedelem, antik strófák Berzsenyinél, Bánk bán, Anyegin,
+  Csongor és Tünde, A helység kalapácsa); két új modullal (drámai jelenlét- és tudás-mátrix – MagDrama,
+  időmértékes és ütemhangsúlyos versséma – MagMetrum). Csak közkincs szöveget idéz; a régi magyar szöveget
+  (vizsolyi Biblia, 1651-es Syrenaia, Balassi) betűhűen, saját átírással; jogvédett fordítás helyett saját
+  nyersfordítással. Kötelező lektort kér a mítosz (05), a talentum (08) és az antik strófák (13) lecke
 
 Ezzel a nyitóoldal 5–6. évfolyamos oszlopának mind az öt tárgya (matematika, magyar, történelem,
 természettudomány, digitális kultúra) kapott egy-egy sorozatot.
