@@ -1677,3 +1677,110 @@ színkódok) és a **16. fejezet** érvényesek – az alábbi eltérésekkel é
   - [ ] valódi program, szolgáltatás, cég neve, logója, képernyőképe a vásznon és a panelen nincs;
   - [ ] az önellenőrzés nem jelez hibát;
   - [ ] a lektort kérő leckében a `Szakmai ellenőrzés` blokk megvan.
+
+## 29. Magyar nyelv és irodalom-kiegészítés (9–10. évfolyam)
+
+Magyarleckénél a 9–10. évfolyamon a fenti szabályok, a **18.** (Magyar 5–6.), a **27.** (Magyar 7–8.) és a **16.
+fejezet** érvényesek – az alábbi eltérésekkel és kiegészítésekkel. **Kötelező olvasmány:**
+`pilot/magyar-9-10/terv.md` – a saját briefed (3. fejezet), az építőkockák (4.), a szerkesztői elvek és a szerzői
+jogi táblázat (5. – **teljes egészében**) és a build-igények (6.).
+
+- **Mappa, fejléc:** `leckek/magyar-9-10/NN-slug.{html,md,content.js}`; metaadat-sor:
+  `tantárgy: Magyar nyelv és irodalom · évfolyam: 9–10. · témakör: N. <a kerettanterv témakörének címe>` (a cím
+  szó szerint a `kerettanterv/temakorok.json` **4 évfolyamos gimnáziumi** sorából, a forrás hibáival együtt: pl. „4.
+  Stilisztika – … alakzatok JAVASOLT ÓRASZÁM: 12 óra”, „15. X. A magyar romantika irodalma”).
+  - Spec: `"maxWords": 55`, irodalomleckében `"interpretive": true`.
+  - `"review": [...]` a terv 2. fejezete szerint: **05, 08, 13 kötelező**; ajánlott (spec nélkül, a `Szakmai
+    ellenőrzés` blokkban jelezve): 01, 06, 09.
+- **Hangnem 15–16 éveseknek:** panel legfeljebb 55 szó, egy gondolat lépésenként, 7–9 lépés, az utolsó összefoglaló
+  **képben**. A kerettanterv „Fogalmak” szava (propozíció, szinekdoché, katarzis, tercina …) első előfordulásakor
+  **félkövér**, egy mondattal megmagyarázva; a vásznon csak címke.
+- **Minden leckében:** „Tippelj előbb!” (`TtTipp`); **tévhit-lépés**; legalább egy interaktív elem, amelynek
+  állapota a lépésindexből, `L.st`-ből és a csúszkából számolható (visszafelé is). Irodalomleckében legalább egy
+  `> értelmezés:` doboz **két olvasattal**, ítélet nélkül; az olvasatot egy hagyomány nevével jelöld („a romantikus
+  olvasat”, „a hegeli olvasat”), ne élő kritikus idézetével.
+- **Szerzői jog – kötelező (a repó nyilvános).** A 18. és a 27. fejezet szabályai, és:
+  - **Mindkét † számít:** 2026-ban közkincs, ha a szerző **és a fordító** is 1955-ben vagy korábban halt meg. Ókori
+    vagy középkori mű **minden mai fordítása** védett lehet. A terv 5.1 táblázata műre lebontva megmondja, melyik
+    fordítás idézhető.
+  - **A megszokott iskolai fordítás gyakran védett.** Ne idézd: Devecseri Gábor (†1971: Homérosz, Catullus), Mészöly Gedeon (†1960), Mészöly Dezső (†2008) és Trencsényi-Waldapfel Imre (†1970: görög dráma, Hésziodosz), Lakatos István (†1989: *Aeneis*), Szabó Lőrinc (†1957, 2028-tól közkincs: Shakespeare-szonettek, Villon-átköltés), Nádasdy Ádám (Dante, *Hamlet*), Áprily Lajos (†1967) és Galgóczy Árpád (†2005: *Anyegin*), Révay József (†1970: *Dekameron*), Illyés Gyula, Vas István, Bognár Róbert (Molière), Jékely Zoltán (*Faust*), Rákos Sándor (†1999: *Enuma elis*, *Gilgames*), Berda József és Weöres Sándor (Janus Pannonius); a hu.wikisource „LXXV. szonett” lapja (mai fordítás). Szabad: cím, saját
+    összefoglaló, szerkezeti adat (ének-, sor-, versszakszám, rímképlet), legfeljebb 1–2 szavas utalás.
+  - **Közkincs fordítás** (a terv 5.1 szerint): Szabó István †1892 (*Odüsszeia*, MEK 07118), Csiky Gergely †1891 (*Antigoné*, Gutenberg 64403), Remete József †1862 és Radó Antal †1944 (*Aeneis* I. 1–7), Radnóti Miklós †1944 (Anakreón), Babits †1941 és Kölcsey †1838 (Szapphó), Dsida Jenő †1938 (Catullus 5), Virág Benedek †1830 (Horatius), Babits (Dante, MEK 00363), Radó és Sárközi György †1945 (Petrarca), Szász Károly †1905 és Győry Vilmos †1885 (*75. szonett*), Arany †1882 (*Hamlet*, MEK 00485), József Attila †1937 és Tóth Árpád †1928 (Villon), Kozma Andor †1933 (*Faust*), Babits, Tóth Árpád, Kosztolányi (*A holló*), Bérczy Károly †1867 (*Anyegin* – online nem található), angol közkincs: Evelyn-White †1924 (Hésziodosz), Budge †1934 (*Enuma elis*). A fordító nevét és † évét **két forrásban**
+    ellenőrizd (pl. PIM névtér + MEK vagy lexikon); ha nem sikerül, a fordítást ne idézd.
+  - Ha nincs közkincs fordítás: az **eredeti** (latin, angol, olasz; görög latin betűs átírásban) és **saját
+    nyersfordítás** feliratként, „saját fordítás” bélyeggel; a forrásmegjegyzésben `fordító: saját nyersfordítás`.
+    A saját fordítás nem kerül `### Idézet` blokkba. Cirill betű nincs a fontban: orosz szöveg nem jelenik meg.
+  - A panel egyszer kimondja, ha nem az iskolában szokásos fordítást idézi („Az iskolában ma többnyire más
+    fordítást olvastok.”) – a védett fordító nevét megnevezheti, szövegét nem.
+  - **Biblia:** csak **Károli Gáspár** (1590, †1591) szövege, a forrásmegjegyzésben a pontos szövegállapottal
+    (melyik kiadás, revízió). Az újabb bibliafordítások (katolikus és protestáns új fordítások, revideált szövegek)
+    **nem idézhetők**. A MEK 00161 Károli-szövege revideált, a revízió jogállása nyitott (terv 5.1), ezért a 08 a
+    **betűhű 1590-es vizsolyi szöveget** idézi, mellé saját, mai helyesírású átírással („saját átírás”: csak
+    helyesírás és betűalak); a revideált szöveg csak összevetésre szolgál.
+  - **Régi magyar szöveg** (Balassi, Zrínyi): a régi nyomtatvány vagy a 19. századi, 20. század eleji kiadás
+    (közkincs szerkesztő) szövege. Modern kritikai kiadás modernizált szövegállapotát csak akkor vedd át, ha a sajtó
+    alá rendező is közkincs; különben a régi szöveg betűhűen, „régi írásmód” bélyeggel.
+  - Védett művet **ne is írj** `<!-- idézet: … -->` megjegyzésbe: a „védett” szó a forrásmegjegyzésben
+    build-hiba.
+- **Szöveghűség, két kiadás.** A 27. fejezet szabálya **a fordításra is**: a fordítás szövegét két független
+  kiadásból (pl. MEK + archive.org-szkennelés, MEK + DIA, Project Gutenberg + hu.wikisource) vesd össze. Görög és
+  latin eredeti: Perseus vagy The Latin Library + egy második kiadás. A sor-, ének- és versszakszámot magad számold
+  a letöltött nyers szövegből; a brief számait ne vedd át (terv: „a szövegből kikeresendő”).
+- **Build-jelölések** a 18. és a 27. fejezet szerint; a 9–10. kiegészítései (próbaleckén ellenőrizve, 2026-12-11):
+  - **ókori szerző** (05, 06, 07, 13): a `† Kr. e. N` build-hiba (terv 6., B1). Addig `szerző ismeretlen ·
+    lejegyző † kb. <év>` (névtelen hagyomány) vagy a közkincs szövegkiadás szerkesztőjének † éve (`szerkesztő †
+    <év>`), és a `.md` megjegyzése kimondja, mi a valódi helyzet;
+  - **idegen nyelvű verssor** (görög átírás, latin, angol, olasz): `### Idézet` blokkban **szótag-szabály és
+    `metrum` adat nélkül** – a build magyar magánhangzót számol, és eltér (terv 6., B2). A metrum felirat, a lecke
+    `MagMetrum.foreign` + `fit`-tel ellenőrzi (`L.checks()`);
+  - **antik strófa magyarul** (13): `quoteSets` soronkénti `syll`-lel (a szótagszámot magad számold), a `metrum`
+    adat `||` metszettel; ingadozó sornál (szinizézis, elízió) `syll` tartomány: `"11–12"` (terv 6., B5);
+  - **drámai adat** (07, 11, 14, 16): a jelenetbeosztás, a színen lévők és a tudás sima szöveges adat a `### Adatok`
+    alatt, amíg a B3 típus nincs kész; a lecke `L.checks()`-szel validálja a neveket a `MagDrama` `chars` listáján.
+- **Modulok – átvétel:** a terv 4.1 táblájában megadott forrásleckéből, bájtra azonosan, md5-tel ellenőrizve, a
+  függőségi sorrendben: `MagText` v1.1 `c526552e` → `MagMorph` `d192e696` → `MagVers` `0df9a22a` → `MagHang`
+  v1.1 `96d16776` → `MagAgrajz` v1.1 `bc5b45a6` → `MagStory` v1.1 `a6751a50`; `TortTimeline` v1.1 `b69f9ccd`,
+  `TortMap` v1.3 `eae9eab8`, `TortCards` v1.1 `029721b3` (nem a `c2a85a56`), `TtTipp` v1.1 `304da404`, `BioNet`
+  v1.1 `1a38dac4`, utána `BioTree` `161826ff` (05), `DigUI` v1.1 `af7da50d` (01). **Nem veszel át:** `MagAtlas`,
+  `TortScene`, `TortSource`, `TortGlobe`, `Fold…`, `Mat…`, `Kem…` (csak ha a brief kéri).
+- **Új modul** csak a kijelölt gazdában, a terv 4.2 API-jával:
+  - **`MagMetrum`** (`13-antik-strofak`): sorfajták és strófák mintái, `parse`, `fit` (biceps, anceps, metszet),
+    `fitStrophe`, `foreign` (idegen nyelvű sor kézi szótagolása), `bricks`, `schema`, `cmp`;
+  - **`MagDrama`** (`07-antigone`): `matrix` (konfigurációs mátrix), `together`, `never`, `know` / `knowsAt`
+    (tudás-mátrix), `stage` (görög, shakespeare-i, doboz-színpad), `entrances`.
+
+  A felhasználó lecke (06, 11, 14, 15, illetve 11, 14, 16) csak a gazda **commitja után** veheti át (terv 4.4).
+  Harmadik új modult és bővítést ne vezess be; javaslatot a jelentésbe írj.
+- **Vallás, Biblia** (08; a 09, 12, 16 is): semleges, kulturális kódként – „a Biblia elbeszélése szerint”, „a
+  középkori felfogás szerint”. Nincs hitbeli állítás, történetiségi ítélet, felekezeti előny. A *júdáscsók* és
+  hasonló szavak magyarázatában nincs antijudaista felhang. A 09 a Pokol XXVIII. énekének vallásalapító alakjait nem
+  ábrázolja és nem nevezi meg.
+- **Érzékeny tartalom** (terv 5. fejezet – kötelező):
+  - *Erőszak, halál, öngyilkosság* (mítosz, eposz, tragédia): tényként, egy mondatban, kép és részlet nélkül; a
+    görög tragédia színen kívüli halálát a hírnök elbeszéléseként.
+  - *Szexuális erőszak* (14, Melinda): csak a cselekmény megértéséhez szükséges mértékben, a dráma szóhasználatával.
+  - *Ellenfél, idegen nép* (12 török, 14 merániak): a mű saját korának nézőpontjaként jelölve, minősítő jelző nélkül.
+  - *Vitatott eredet* (05 babiloni–görög párhuzam, 06 Homérosz-kérdés, az Odüsszeusz-útvonal): két olvasat vagy
+    „a hagyomány szerint”; térképen „vázlatos” bélyeg.
+- **Lektorálás:** a 27. fejezet `Szakmai ellenőrzés` blokkja; a 05, 08, 13 leckében kötelező, név és elérhetőség
+  nélkül.
+- **QA-kiegészítés** (a 9., a 18. és a 27. fejezeten felül):
+  - [ ] `L.checks()`:
+    - a `MagMetrum`-leckékben (06, 11, 13, 14, 15) minden idézett sor `fit`-je egyezik a `.md` metrumával vagy
+      feliratával (a 13-ban mind a három Berzsenyi-versszakra);
+    - a `MagDrama`-leckékben minden színen lévő és tudó szereplő a `chars`-ban van, és a kiírt „sosem együtt” pár a
+      `D.never()` eredménye;
+    - a kiírt számok (ének, sor, versszak, szótag, ige) egyeznek a `.md` adataival;
+  - [ ] glifpróba: ∪, ×, || (metrum), ā ē ī ō ū (görög átírás), régi magyar betűk (ſ, cz, ö̈), a kiírt idegen
+    szavak ékezetei (olasz, latin); tonusos görög és cirill **nincs** a vásznon;
+  - [ ] csúszka és kapcsoló szélső állapota `window.__qaStates`-ben; a visszaléptetés azonos képet ad;
+  - [ ] a modulblokkok md5-je egyezik a terv 4.1 táblájával (a gazdaleckék után a terv kiegészítésével).
+- **Minden `.md`** végén: a 27. fejezet `<!-- Vitatott / bizonytalan pontok: … -->` blokkja, kiegészítve: melyik
+  fordítást idézi és miért (a fordító † évének forrása), mely olvasatok szerepelnek, mi maradt *(ellenőrizendő)*.
+- **Kész, ha** (a 10. és a 27. fejezeten felül):
+  - [ ] minden idézet közkincs (szerző **és** fordító), két kiadásból; saját fordítás bélyeges; védett fordításból
+    szó szerinti szöveg nincs;
+  - [ ] a brief „Ne ismételd” sora teljesül (magyar 5–6, magyar 7–8, tört 5–6, tört 9–10);
+  - [ ] irodalomleckében két olvasat `> értelmezés:` dobozban;
+  - [ ] az érzékeny tartalom a terv 5. fejezete szerint;
+  - [ ] az önellenőrzés nem jelez hibát; a lektort kérő leckében a `Szakmai ellenőrzés` blokk megvan.
