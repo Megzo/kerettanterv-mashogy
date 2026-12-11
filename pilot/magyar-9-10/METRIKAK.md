@@ -1,0 +1,13 @@
+# Pilot: Magyar nyelv és irodalom 9–10. – gyártási metrikák
+
+A sorozat 2026-12-11-én indult, Team-előfizetéssel, a felhasználó egyéb munkája mellett.
+
+- **Körülmények:** egyszerre legfeljebb **2** al-ügynök (az 5 órás használati limit miatt). A tervet
+  (`terv.md`) egy tervező al-ügynök írta (254 710 token, ~38 perc; benne egy szerzői jogi kutató al-ügynök); a
+  leckék a briefek alapján, egyenként commitolva készülnek, a terv 4.4 fejezetének párjai szerint.
+- **Token:** az al-ügynök összesített tokenszáma a futás végi jelentésből; a koordináló fő munkamenet
+  nincs benne. Ahol az ügynök kontextusa összefoglalásra került, a szám hiányos (jelölve).
+
+| # | lecke | lépés | token | idő | QA | megjegyzés |
+|---|---|---|---|---|---|---|
+| 07 | antigone | 9 | ≥107 906 (hiányos: kontextus-összefoglalás) | ~36 perc | ✓ nincs hiba | **MagDrama v1.0 gazda (md5 844c94ac)**: jelenlét-mátrix a darab 13 részével (a terv „≤ 12 egység” helyett), néma szereplő (`silent`: Kreón a 2. és 4. sztaszimon alatt Csiky színi utasítása szerint), színpad-rajz, belépési sorrend; tipp (hány színész?), mérleg-húzás (6 idézet), „kattints két névre” (Antigoné–Haimón sosem együtt – és még 21 pár: a brief „egyetlen pár” állítása hibás volt), a kar ítéletének íve, két olvasat (hegeli / lelkiismereti, `> értelmezés:`), szerkezet; 16 idézet Csiky fordításából (Franklin 1899, PG 64403), az MDZ bsb12034444 szkennel összevetve |
