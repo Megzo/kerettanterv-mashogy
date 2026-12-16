@@ -1,0 +1,2788 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hogyan lesz kétezer sorból egy kis táblázat? – csoportosítás, kimutatás, összesítés, adattisztítás — Digitális kultúra</title>
+<link rel="stylesheet" href="../../shared/lesson.css">
+<style>
+  .lp-text b { color: var(--ink); }
+  .lp-text .mx { font-family: 'JetBrains Mono', monospace; }
+</style>
+<!-- A lecke által várt tartalomkulcsok. A tools/build_lesson.py ez alapján ellenőrzi a .md-t. -->
+<script type="application/json" id="lesson-spec">
+{
+ "steps": 9,
+ "maxWords": 55,
+ "labels": {
+  "tippelj felirat": null,
+  "kísérlet felirat": null,
+  "magyarázat felirat": null,
+  "a te tipped felirat": null,
+  "jó tipp felirat": null,
+  "rossz tipp felirat": 39,
+  "kitalált bélyeg": null,
+  "modell bélyeg": null,
+  "napló cím": null,
+  "napló sorai felirat": null,
+  "félév mező": null,
+  "évfolyam mező": null,
+  "osztály mező": null,
+  "műfaj mező": null,
+  "napok mező": null,
+  "évfolyamok": null,
+  "osztálybetűk": null,
+  "műfajok": null,
+  "félév érték": null,
+  "évfolyam érték": null,
+  "mezők felirat": 45,
+  "sor polc": null,
+  "oszlop polc": null,
+  "érték polc": null,
+  "szűrő polc": null,
+  "darab függvény": null,
+  "összeg függvény": null,
+  "átlag függvény": null,
+  "érték fejléc": null,
+  "összesen felirat": null,
+  "mind felirat": null,
+  "kupacok cím": null,
+  "kupac szám felirat": null,
+  "kimaradt felirat": null,
+  "eredmény cím": null,
+  "elutasít felirat": 47,
+  "tipp kérdés": null,
+  "tipp kérdés 2": 55,
+  "négy tipp": null,
+  "sor tipp": null,
+  "nulla tipp": null,
+  "fal felirat": null,
+  "polcok felirat": null,
+  "csoport szabály felirat": null,
+  "darab magyarázat": null,
+  "összeg magyarázat": 39,
+  "átlag magyarázat": null,
+  "egy sor felirat": null,
+  "csere gomb": null,
+  "tévhit kérdés 4": null,
+  "tévhit válasz 4": null,
+  "tipp kérdés 5": null,
+  "tipp kérdés 5 b": 56,
+  "kevesebb tipp": null,
+  "annyi tipp": null,
+  "több tipp": null,
+  "nyers gomb": null,
+  "kimetsz gomb": null,
+  "helyette gomb": null,
+  "tisztítva mező": null,
+  "tisztítás 1 képlet": null,
+  "tisztítás 2 képlet": null,
+  "szóköz vége felirat": null,
+  "szóköz közepe felirat": null,
+  "kupacszám felirat": null,
+  "karakterenként felirat": null,
+  "szóközös osztályok": null,
+  "eltérő írásmódú osztály": null,
+  "mind gomb": null,
+  "félév 1 gomb": null,
+  "félév 2 gomb": null,
+  "arány gomb": null,
+  "darab gomb": null,
+  "arány felirat": null,
+  "érintetlen felirat": null,
+  "tévhit kérdés 6": null,
+  "tévhit válasz 6": null,
+  "csoportosított gomb": null,
+  "halmozott gomb": null,
+  "diagram cím": null,
+  "kategória felirat": null,
+  "magasság felirat": null,
+  "szín felirat": null,
+  "sorösszeg felirat": null,
+  "képlet cím": 42,
+  "SZUMHA képlet": 43,
+  "kimutatás cím": null,
+  "módosít gomb": null,
+  "frissít gomb": null,
+  "módosítva felirat": null,
+  "azonnal felirat": null,
+  "elavult felirat": null,
+  "frissítve felirat": null,
+  "eltér felirat": null,
+  "összefoglaló cím": 45,
+  "összegzés csoportosít": null,
+  "összegzés összesít": null,
+  "összegzés szűrő": null,
+  "összegzés tisztítás": null,
+  "összegzés frissítés": 62
+ },
+ "data": {
+  "kölcsönzések száma": {
+   "unit": "sor",
+   "int": true,
+   "min": 500,
+   "max": 3000
+  },
+  "véletlenmag": {
+   "int": true,
+   "min": 1,
+   "max": 99999
+  },
+  "szóközös sorok aránya": {
+   "unit": "%",
+   "min": 1,
+   "max": 20
+  },
+  "eltérő írásmód aránya": {
+   "unit": "%",
+   "min": 1,
+   "max": 20
+  },
+  "hosszabbítás": {
+   "unit": "nap",
+   "int": true,
+   "min": 1,
+   "max": 30
+  }
+ }
+}
+</script>
+</head>
+<body>
+<script src="11-kimutatas.content.js"></script>
+<script src="../../shared/lesson.js"></script>
+<script>
+(function () {
+'use strict';
+/* ── MODUL: „Tippelj!” és bélyegek (TtTipp) · v1.1 · karbantartás 2026-12-09 · forrás: termeszettudomany-5-6/01-tocsa + 03-meres, egységesítve 2026-11-24 ── */
+/* A természettudomány 5–6. sorozat közös mintái (szerződés 17.): kísérlet-/modellbélyeg és a „Tippelj! → kísérlet →
+   magyarázat” jóslat. Csak a Lesson motorra épül (L.ctx, L.tx, L.pill, L.lab, L.button, L.controlsEl, L.panel, L.st,
+   Lesson.U, Lesson.FONTS); a lecke kódjára nem hivatkozik. A panel elmosásához szükséges CSS-t (.tt-rejtett) és a
+   letiltott csúszka halványítását a modul maga teszi a <head>-be – a leckében nem kell <style>-sor.
+
+   BEKÖTÉS (a lecke kódjában, egyszer, legfelső szinten – a getterek miatt a sorrend mindegy):
+     TtTipp.bind({ L: () => L, ga: () => GA });    // ga: a lecke alap-alfája (jelenet-áttűnés); alap: () => 1
+     const { stamp, Tip, tipReset, panelVeil, veilIf, tipGuess, tipHide, tipControls, tipU, rhythm, tipHead, tipRow,
+       tipFeedback, tipGroup } = TtTipp;
+   ALFA: minden rajzoló a globalAlpha-t ga() · a (· belső áttűnés) értékre ÁLLÍTJA (nem szoroz a pillanatnyival, így
+   egy korábbi halvány felirat nem tünteti el), a vonalstílust (lineCap/lineJoin/setLineDash) visszaállítja.
+
+   stamp(kind, x, y, a, o) → doboz | null       kísérlet-/modellbélyeg a KemGHS.stamp stílusával (Bricolage 22 px,
+        600, betűköz 0,08 em, −3°, papír alap, 2 px keret; 'tilos': 700, 3 px). (x, y): a bal szél közepe.
+        a: az alfa – ABSZOLÚT (ga() · a), a hívás előtti globalAlpha nem számít; lépésidőzített megjelenéshez
+        tehát az áttűnés értékét add át (pl. p(1.2)), ne 1-et egy al(…) után. A 4. paraméter helyett objektum is
+        állhat: stamp(kind, x, y, {a, k, …}) (a alapja 1).
+        Szöveg: az o.k || '<kind> bélyeg' .md-kulcs. Szín (STAMP): otthon kékeszöld, felnőtt okker, tilos #b3261e;
+        tanári, modell, kitalált, nem méretarányos, sematikus, vázlatos, képzeletbeli (és minden más) halvány tinta.
+        o = {k, col (szín felülírása), rot: −3 (fok), al: 'left' (igazítás), qa: false (true: a QA átfedés-
+        vizsgálata is nézi)}. a ≤ 0,005 → nem rajzol.
+        Visszaad: {x, y, w, h} a forgatott, (x, y)-ba tolt keretben (mint v1.0 – a w a bélyeg szélessége, láncoláshoz);
+        v1.1: .stage = {x, y, w, h, q} – a SZÍNPADON a forgatott bélyeg befoglaló doboza és a 4 sarka.
+   Tip(keys, ok, o) → P   jóslat-állapot. keys: a válaszok .md-kulcsai (egyben gombfeliratok), ok: a helyes kulcs (az
+        init-ben is beállítható: P.ok = …); ok: null – nincs helyes válasz (vélemény), lásd tipFeedback.
+        P = {keys, ok, guess: null | kulcs, gt: a választás L.st-je, btns, on, row}.
+        P.on(k): választáskor hívódik (a lecke állítja, pl. a kísérlet vezérlőinek feloldására).
+        o (v1.1, mind elhagyható) = {veil0: true – a panel elmosása az 1. bekezdéstől (alap: a 2.-tól),
+          vals: {kulcs: [értékek]} – a válaszfelirat #-jelei (gombon és a vásznon is), click: true – a vásznon
+          rajzolt válaszsor (tipRow / tipHead) kattintható: tippgomb nélkül is lehet tippelni}.
+   tipGroup(P1, P2, …) → [P…]   (v1.1) egy lépés több tippje: a panel addig marad elmosva, amíg MINDEGYIKRE nem
+        tippeltek (veilIf és tipGuess a csoportot nézi). Az init-ben egyszer hívd.
+   tipReset(P)            alaphelyzet (az enter()-ben; utána veilIf(P)).
+   panelVeil(on, from)    a panelszöveg from. bekezdésétől (.lp-text > *, alap from = 1: a 2.-tól) elmos (on) /
+        felold (off: minden bekezdést).
+   veilIf(P)              panelVeil(amíg P – vagy a csoportja – nincs megválaszolva, P.veil0 ? 0 : 1) – az enter()-ben
+        a tipReset után.
+   tipControls(P, o)      a tippgombok (L.button, P.keys sorrendben). A választás után csak ezek tűnnek el: a
+        sorukba tett más gombok maradnak; a sor csak addig rejtett, amíg nincs benne látható gomb (v1.1: a lecke
+        később megjelenített saját gombja a sort is visszahozza).
+        o (v1.1) = {row: true – új gombsorba (pl. a 2. tipp gombjai), cap: kulcs – kis felirat a sor fölött,
+          compact: true – kisebb gombok (18 px; 3 tipp + 1 saját gomb egy panelen), gate: true – a lépés TÖBBI
+          vezérlője (csúszka, gomb, a tippsorba tett saját gomb is) rejtve, amíg erre a tippre nem válaszoltak}.
+   tipGuess(P, k, gt)     választás (csak az első számít): P.guess = k, P.gt = gt ?? L.st, tipHide, panelVeil(false)
+        (csoportban: csak ha már mind megválaszolt), P.on(k). A QA-állapotok is ezt hívhatják (pl. gt = L.st − 30:
+        a kísérlet már lefutott).
+   tipHide(P)             a tippgombok elrejtése, a gate feloldása (a tipGuess hívja; QA-állapotban kézzel is).
+   tipU(P, st) → mp       a választás óta eltelt idő (st − P.gt), −1, ha még nincs tipp.
+   rhythm(ph, a)          a „Tippelj! → kísérlet → magyarázat” sáv a vászon bal felső sarkában (x 40, y 46);
+        ph: 0 / 1 / 2 az aktív szakasz.
+   tipHead(P, st, a, qk, o) → y     fejléc: sáv + kérdés (qk, (40, 116), Fraunces 38, max 1280) + válaszsor (40, y).
+        o = {tExp: 4,5 (a kísérlet hossza mp-ben: ennyi után vált a sáv „magyarázat”-ra, és mutatja a helyes
+        választ), q2 (2. kérdéssor kulcsa, (40, 162); a válaszsor 46 px-szel lejjebb kerül), qv (a kérdés #-jeleinek
+        értékei, sorban; v1.1: ami a kérdésből megmarad, a q2 #-jeleit tölti), qv2 (v1.1: a q2 saját értékei),
+        y: 178 (a válaszsor közepe), noRhythm (a sáv nélkül – pl. olvasási kérdésnél)}.
+        Visszaad: a válaszsor y-ja.
+   tipRow(P, st, a, x, y, o) → [dobozok]    csak a válaszsor (a tipHead is ezt rajzolja), bárhová: a választásig
+        semleges; a választott cinóber keretet és alatta „a te tipped” feliratot kap; o.tExp (0) mp múlva a helyes
+        zöld keretet + pipát kap, a többi elhalványul. Dobozköz 54 px (a pipának). A dobozokat P.row-ba is
+        elteszi (v1.1, a tipFeedback 'auto' helyéhez). A feliratok #-jeleit P.vals tölti (v1.1).
+   tipFeedback(P, st, a, x, y, o) → doboz | null    „Jó tipp!” (zöld) / „Sokan gondolják így – nézzük meg!”
+        (kékeszöld) pill (x: bal szél, y: közép), a választás után 0,15 mp-cel beúszva. o = {s: 24, al: 'left', max}.
+        v1.1: x = 'auto' (vagy null) – a válaszsor (P.row) után, a pipa mögött; ha o.right-ig (1340) nem fér el,
+        a sor alá (a „te tipped” alá); o.k – saját felirat-kulcs (mindkét esetre); ok: null (vélemény) mellett
+        csak o.k-val rajzol (semleges kékeszöld), nélküle null.
+   .md-kulcsok (### Feliratok): tippelj felirat, kísérlet felirat, magyarázat felirat, a te tipped felirat, jó tipp
+        felirat, rossz tipp felirat; a bélyegeké '<kind> bélyeg'.
+   VÁLTOZÁSNAPLÓ – v1.1 (karbantartás 2026-12-09): stamp – .stage (színpadi doboz), o.qa, objektum a 4. helyen, az alfa
+        dokumentálva; Tip o = {veil0, vals, click}; tipGroup; panelVeil(on, from); tipControls o = {row, cap,
+        compact, gate}; JAVÍTÁS: a tipHide után a sor nem marad végleg rejtett (CSS :has szabály a style.display
+        helyett); JAVÍTÁS: a tipHead q2 #-jelei is kitöltődnek (qv maradéka / qv2); tipRow → P.row, # a válaszban;
+        tipFeedback x = 'auto', o.k, ok: null.
+   ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
+const TtTipp = (() => {
+  'use strict';
+  const U = Lesson.U, F = Lesson.FONTS, { clamp, lerp, smooth } = U;
+  const INK = '#1c2440', MUT = '#565d72', RED = '#c8401c', TEAL = '#0a6f86', GOOD = '#1d7a45', BAD = '#b3261e', OKR = '#8f5a0c', CARD = '#fffaf1';
+  const STAMP = { otthon: TEAL, felnőtt: OKR, tilos: BAD, tanári: MUT, modell: MUT, kitalált: MUT, 'nem méretarányos': MUT, sematikus: MUT, vázlatos: MUT, képzeletbeli: MUT };
+  const KEYS = { ph: ['tippelj felirat', 'kísérlet felirat', 'magyarázat felirat'], mine: 'a te tipped felirat', ok: 'jó tipp felirat', bad: 'rossz tipp felirat' };
+  let getL = () => null, ga = () => 1;
+  if (typeof document !== 'undefined' && !document.getElementById('tt-tipp-css')) {
+    const st = document.createElement('style'); st.id = 'tt-tipp-css';
+    st.textContent = '.lp-text > .tt-rejtett { filter: blur(7px); opacity: .5; user-select: none; transition: filter .6s, opacity .6s; }\n'
+      + '.lp-slider:has(input:disabled) { opacity: .45; }\n.lp-slider input:disabled { cursor: not-allowed; }\n'
+      // v1.1: a tippsor csak addig rejtett, amíg minden eleme rejtett (style.display = 'none') – egy később megjelenő saját gomb visszahozza
+      + '.lp-btnrow.tt-row:not(:has(> :not([style*="display: none"]))) { display: none; }\n'
+      // v1.1: gate – a lépés többi vezérlője rejtve, amíg a .tt-kapu jelölő a vezérlősávban van
+      + '.lp-controls:has(> .tt-kapu) > :not(.tt-row):not(.tt-kapu):not(.tt-cap), .lp-controls:has(> .tt-kapu) .tt-row > :not(.tt-btn) { display: none !important; }\n'
+      + '.lp-btn.tt-kicsi { font-size: 18px; padding: 8px 12px; border-radius: 12px; }\n.lp-btnrow.tt-row-kicsi { gap: 8px; }\n'
+      + '.tt-cap { font-size: 18px; font-weight: 600; color: var(--muted, #565d72); margin-bottom: -6px; }';
+    document.head.appendChild(st);
+  }
+  const Lx = () => getL(), cx = () => getL().ctx, lab = (k) => getL().lab(k);
+  const al = (a) => { cx().globalAlpha = ga() * clamp(a); };
+  const fillN = (s, v) => { let i = 0; const out = s.replace(/#/g, () => (v && i < v.length ? String(v[i++]) : '#')); return [out, i]; };
+  const fillIn = (s, v) => fillN(s, v)[0];
+  const labV = (P, k) => (P.vals && P.vals[k] ? fillIn(lab(k), P.vals[k]) : lab(k));
+  const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
+  function check(x, y, a) {                 // pipa (rajz, nem betűjel)
+    const c = cx(); al(a); c.lineWidth = 4.5; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = GOOD; c.beginPath();
+    c.moveTo(x - 10, y); c.lineTo(x - 3, y + 8); c.lineTo(x + 11, y - 9); c.stroke(); c.lineCap = 'butt'; c.lineJoin = 'miter';
+  }
+  function arrow(x1, y1, x2, y2, col, w, hs) {
+    const c = cx(), an = Math.atan2(y2 - y1, x2 - x1), bx = x2 - Math.cos(an) * hs * .8, by = y2 - Math.sin(an) * hs * .8;
+    c.setLineDash([]); c.lineCap = 'round'; c.beginPath(); c.moveTo(x1, y1); c.lineTo(bx, by); c.strokeStyle = col; c.lineWidth = w; c.stroke(); c.lineCap = 'butt';
+    c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - hs * Math.cos(an - .45), y2 - hs * Math.sin(an - .45)); c.lineTo(x2 - hs * Math.cos(an + .45), y2 - hs * Math.sin(an + .45)); c.closePath();
+    c.fillStyle = col; c.fill();
+  }
+
+  function bind(o = {}) { if (o.L) getL = o.L; if (o.ga) ga = o.ga; }
+  function stamp(kind, x, y, a, o = {}) {
+    if (a && typeof a === 'object') { o = a; a = o.a == null ? 1 : o.a; }
+    if (a <= .005) return null;
+    const L = Lx(), c = L.ctx, k = o.k || (kind + ' bélyeg'), col = o.col || STAMP[kind] || MUT, tilos = kind === 'tilos';
+    c.save(); al(a); c.translate(x, y); c.rotate((o.rot == null ? -3 : o.rot) * Math.PI / 180);
+    const b = L.pill(lab(k), 0, 0, { s: 22, w: tilos ? 700 : 600, ls: '0.08em', f: F.B, bg: CARD, bd: col, bw: tilos ? 3 : 2, c: col, r: 6, pad: 10, k, qa: !!o.qa, a: o.al || 'left' });
+    const m = c.getTransform(), kk = L.k || 1;
+    const q = [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]].map(([px, py]) => [(m.a * px + m.c * py + m.e) / kk, (m.b * px + m.d * py + m.f) / kk]);
+    c.restore();
+    const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys);
+    b.stage = { x: x0, y: y0, w: Math.max(...xs) - x0, h: Math.max(...ys) - y0, q };
+    return b;
+  }
+  const Tip = (keys, ok, o = {}) => ({ keys, ok, guess: null, gt: -99, btns: [], on: null, row: null, veil0: !!o.veil0, vals: o.vals || null, click: !!o.click });
+  function tipGroup(...Ps) { if (Ps.length === 1 && Array.isArray(Ps[0])) Ps = Ps[0]; Ps.forEach((P) => { P.group = Ps; }); return Ps; }
+  const answered = (P) => (P.group || [P]).every((Q) => !!Q.guess);
+  function tipReset(P) { P.guess = null; P.gt = -99; }
+  function panelVeil(on, from = 1) {
+    const L = Lx(); if (!L || !L.panel) return;
+    L.panel.querySelectorAll('.lp-text > *').forEach((p, i) => { if (!on) p.classList.remove('tt-rejtett'); else if (i >= from) p.classList.add('tt-rejtett'); else if (from < 1 || i > 0) p.classList.remove('tt-rejtett'); });
+  }
+  const veilIf = (P) => panelVeil(!answered(P), P.veil0 ? 0 : 1);
+  function tipHide(P) {
+    (P.btns || []).forEach((b) => { b.style.display = 'none'; if (b.parentNode) b.parentNode.classList.add('tt-row'); });
+    if (P.gate && P.gate.parentNode) P.gate.remove();
+    if (P.cap) P.cap.style.display = 'none';
+  }
+  function tipGuess(P, k, gt) {
+    if (P.guess) return;
+    P.guess = k; P.gt = gt == null ? Lx().st : gt;
+    tipHide(P); if (answered(P)) panelVeil(false); else panelVeil(true, P.veil0 ? 0 : 1);
+    if (P.on) P.on(k);
+  }
+  function tipControls(P, o = {}) {
+    const L = Lx(), ce = L.controlsEl;
+    if (ce && (o.row || o.cap)) {
+      if (o.cap) { const d = document.createElement('div'); d.className = 'tt-cap'; d.textContent = lab(o.cap); d.dataset.key = o.cap; ce.append(d); P.cap = d; }
+      const r = document.createElement('div'); r.className = 'lp-btnrow'; ce.append(r);
+    }
+    P.btns = P.keys.map((k) => L.button(labV(P, k), () => tipGuess(P, k), k));
+    P.btns.forEach((b) => { b.classList.add('tt-btn'); if (o.compact) b.classList.add('tt-kicsi'); if (b.parentNode) { b.parentNode.classList.add('tt-row'); if (o.compact) b.parentNode.classList.add('tt-row-kicsi'); } });
+    P.gate = null; if (!o.cap) P.cap = null;
+    if (o.gate && ce) { const g = document.createElement('i'); g.className = 'tt-kapu'; g.hidden = true; ce.prepend(g); P.gate = g; }
+  }
+  const tipU = (P, st) => (P.guess ? st - P.gt : -1);
+  function rhythm(ph, a) {
+    const L = Lx(), cols = [RED, TEAL, OKR];
+    let x = 40;
+    KEYS.ph.forEach((k, j) => {
+      const on = ph === j, done = ph > j;
+      al(a * (on ? 1 : done ? .7 : .4));
+      const b = L.pill(lab(k), x, 46, { k, s: 22, w: 700, f: F.B, c: on ? '#ffffff' : cols[j], bg: on ? cols[j] : CARD, bd: cols[j], bw: 2, pad: 10 });
+      x = b.x + b.w;
+      if (j < 2) { al(a * .55); arrow(x + 8, 46, x + 34, 46, MUT, 3, 11); x += 44; }
+    });
+  }
+  function tipRow(P, st, a, x, y, o = {}) {
+    const L = Lx(), c = L.ctx, u = tipU(P, st), tx = o.tExp || 0, out = [];
+    const rev = P.guess ? smooth((u - tx) / .5) : 0;
+    const pt = L.pointer, live = (P.click || o.click) && !P.guess && a >= .5 && pt;
+    let hov = null;
+    P.keys.forEach((k) => {
+      const mine = P.guess === k, ok = k === P.ok, g = rev * (ok ? 1 : 0);
+      const t = labV(P, k), m = L.measure(t, { s: 26, w: 600, f: F.B }), bx = { x, y: y - (26 * 1.3 + 14 * .8) / 2, w: m.w + 28, h: 26 * 1.3 + 14 * .8 };
+      const over = live && pt.inside && pt.x >= bx.x && pt.x <= bx.x + bx.w && pt.y >= bx.y && pt.y <= bx.y + bx.h;
+      if (over) hov = k;
+      al(a * (P.guess && !mine && !ok ? lerp(1, .55, rev) : 1));
+      const b = L.pill(t, x, y, { k, s: 26, w: 600, f: F.B, c: INK, bg: g > .5 ? '#eef6ee' : CARD, bd: g > .5 ? GOOD : over ? RED : 'rgba(28,36,64,.35)', bw: g > .5 || over ? 3 : 2, pad: 14 });
+      if (mine) {
+        al(a * smooth(u / .3)); rr(c, b.x - 6, b.y - 6, b.w + 12, b.h + 12, (b.h + 12) / 2); c.strokeStyle = RED; c.lineWidth = 3.5; c.stroke();
+        L.tx(lab(KEYS.mine), b.x + b.w / 2, b.y + b.h + 30, { k: KEYS.mine, s: 22, w: 700, f: F.B, c: RED, a: 'center' });
+      }
+      if (g > 0) check(b.x + b.w + 24, y, a * g);
+      out.push(b); x = b.x + b.w + 54;
+    });
+    if (live) {
+      if (pt.pressed && pt.px != null) { const i = out.findIndex((b) => pt.px >= b.x && pt.px <= b.x + b.w && pt.py >= b.y && pt.py <= b.y + b.h); if (i >= 0) { tipGuess(P, P.keys[i]); hov = null; } }
+      if (L.stage && (hov || P._hov)) L.stage.style.cursor = hov ? 'pointer' : '';
+      P._hov = hov;
+    }
+    P.row = out;
+    return out;
+  }
+  function tipHead(P, st, a, qk, o = {}) {
+    const L = Lx(), u = tipU(P, st), tx = o.tExp || 4.5;
+    if (!o.noRhythm) rhythm(!P.guess ? 0 : u < tx ? 1 : 2, a);
+    const q = { f: F.D, s: 38, w: 600, c: INK, max: 1280 };
+    let rest = null, qs = lab(qk);
+    if (o.qv) { const [s, n] = fillN(qs, o.qv); qs = s; rest = o.qv.slice(n); }
+    al(a); L.tx(qs, 40, 116, Object.assign({ k: qk }, q));
+    let y = o.y || 178;
+    if (o.q2) { const v2 = o.qv2 || rest; al(a); L.tx(v2 && v2.length ? fillIn(lab(o.q2), v2) : lab(o.q2), 40, 162, Object.assign({ k: o.q2 }, q)); y += 46; }
+    tipRow(P, st, a, 40, y, { tExp: tx });
+    return y;
+  }
+  function tipFeedback(P, st, a, x, y, o = {}) {
+    if (!P.guess) return null;
+    const none = P.ok == null;
+    if (none && !o.k) return null;
+    const u = tipU(P, st), ok = !none && P.guess === P.ok, k = o.k || (ok ? KEYS.ok : KEYS.bad), col = ok ? GOOD : TEAL;
+    const s = o.s || 24, pad = 12;
+    let ali = o.al || 'left';
+    if ((x == null || x === 'auto') && P.row && P.row.length) {
+      const r = P.row, last = r[r.length - 1], m = L_measure(k, s, o.max), right = o.right || 1340;
+      if (last.x + last.w + 54 + m + pad * 2 <= right) { x = last.x + last.w + 54; y = last.y + last.h / 2; }
+      else { x = r[0].x; y = last.y + last.h + 64; }
+      ali = 'left';
+    }
+    if (x == null || x === 'auto') return null;
+    al(a * smooth((u - .15) / .4));
+    return Lx().pill(lab(k), x, y, { k, s, w: 700, f: F.B, c: col, bg: CARD, bd: col, bw: 2.5, pad, a: ali, max: o.max });
+  }
+  function L_measure(k, s, max) { const w = Lx().measure(lab(k), { s, w: 700, f: F.B }).w; return max ? Math.min(w, max) : w; }
+  return { bind, STAMP, stamp, Tip, tipGroup, tipReset, panelVeil, veilIf, tipGuess, tipHide, tipControls, tipU, rhythm, tipHead, tipRow, tipFeedback };
+})();
+/* ── MODUL VÉGE: TtTipp ── */
+
+/* ── MODUL: Táblázat (DigSheet) · forrás: digitalis-kultura-9-10/16-keresofuggveny, 2026-12-16 · v1.2 ── */
+/* Semleges táblázatkezelő-modell és -nézet (terv: pilot/digitalis-kultura-7-8/terv.md 4.2, a v1.2-é
+   pilot/digitalis-kultura-9-10/terv.md 4.2; szerződés 28., 30.; első forrás: digitalis-kultura-7-8/11-cellahivatkozas). Csak a Lesson
+   motorra épül (L.ctx, L.tx, L.measure, L.lab, L.pointer, Lesson.U, Lesson.FONTS); a lecke kódjára nem hivatkozik. Nincs
+   márkajel, programnév, ikonkészlet: betűs oszlopfej, számozott sor, szerkesztőléc.
+   VÁLTOZÁSNAPLÓ: v1.0 (2026-12-08) első (md5 971a4cd7…).
+   v1.1 (karbantartás 2026-12-09, pilot/karbantartas-2/D.md; a v1.0 hívásai ugyanazt a képet adják, a sortAnim mozgás közbeni
+     rétegsorrendjét kivéve):
+     · deps / copyAnim {route: 'rács'} – az átlós nyíl helyett tört vonal a cellahatárokon (a köztes cellák szövegén nem
+       fut át); a soron és oszlopon belüli nyíl változatlan.
+     · sortAnim: a helyben maradó sorok kártyái előbb, a mozgók fölöttük rajzolódnak (v1.0: sorrendben – a mozgó kártya
+       a helyben maradó alá bukhatott); {cover: true} – a mozgó oszlopok tartományát előbb papírral fedi (hide nélkül
+       sem látszanak át az eredeti sorok).
+     · Dokumentálva, a valódi programok leírásával összevetve (Microsoft-súgó, 2026-12-09): a SZUM (és a többi
+       függvény) a szűréssel rejtett sorokat IS számolja – a valódi táblázatkezelők is (a rejtett sort kihagyó függvény a
+       RÉSZÖSSZEG; a súgó: „SUBTOTAL … ignores any rows that are not included in the result of a filter”); a MIN és a MAX
+       szám nélküli tartományra 0 („If the arguments contain no numbers, MIN returns 0”) – a modell így tesz. A „12 ”
+       (szóközzel) a modellben szöveg: ez a MODELL döntése – a valódi programok begépeléskor jellemzően számnak veszik, a
+       „szövegként tárolt szám” leginkább importból (nem törő szóköz) vagy szövegformátumú cellából jön; a lecke ne
+       állítsa, hogy a szóközös begépelés szöveget ad.
+     · A szerkesztőléc (bar) JetBrains Mono ligatúrája (>= → ≥) a font ügye (2. kör, A rész) – a modul nem kerüli meg.
+   v1.2 (2026-12-16, digitalis-kultura-9-10/16-keresofuggveny; md5 v1.1: 8f70c98f…). A v1.1 hívásai ugyanazt a képet adják.
+     · Új függvények (katalógus, magyar név, pontosvessző): FKERES, HAHIBA, SZUMHA, ÁTLAGHA, DÁTUM – lásd „Függvények”.
+     · Új hibakód: 'hiányzik' (megjelenítése a 'hiányzik hiba' .md-kulcsból, pl. „#HIÁNYZIK”; literálként is írható).
+     · S.trace(ref) – az FKERES utolsó kiértékelésének lépései (felezés / soronkénti összevetés) az animációhoz.
+     · Formátum: {date: true} (dátum), {cur: 'Ft'} (pénznem, ezres tagolás 1000-től); S.text / DigSheet.fmt / view
+       {show: 'nyers'} – a tárolt érték 15 értékes jegyig; view {rnd: true} – a kerekítve megjelenített cella jelzése.
+     · Nézet: {head: 1} (fejlécsor: félkövér, alsó vonal), {types: {A: 'szöveg', …}} (típuscímke-sáv a fejlécsor alatt,
+       '.md'-kulcs 'típus <t>'); a {hdr: false} (betűs oszlopfej és sorszám nélkül) a v1.0 óta megvan, most dokumentálva.
+     · A bar a dátumformátumú cellánál a dátumot mutatja (v1.1-ben ilyen formátum nem volt).
+     · Változatlan: a SZUM és társai (az új SZUMHA, ÁTLAGHA is) a szűréssel rejtett sort is számolják.
+
+   BEKÖTÉS (egyszer, legfelső szinten):  DigSheet.bind({ L: () => L, ga: () => GA });  // ga: a lecke alap-alfája
+   ALFA: minden rajzoló a globalAlpha-t ga() · a értékre ÁLLÍTJA (nem szoroz); a vonalstílust (dash) visszaállítja.
+
+   ── Hivatkozás ──  (oszlopindex c: 0-tól (A = 0); sorszám r: 1-től, mint a rácson)
+   DigSheet.ref(c, r) → 'B2' · DigSheet.rc('$B$7') → {c: 1, r: 7, ac: true, ar: true} | null · DigSheet.colName(c) → 'B'
+   DigSheet.cells('B2:C3') → ['B2', 'C2', 'B3', 'C3'] (soronként; egy cellára ['B2'])
+   DigSheet.cycle('B7') → '$B$7' → 'B$7' → '$B7' → 'B7' (a kattintásos váltáshoz; tartományt is: 'B2:B6' → '$B$2:$B$6' …)
+   DigSheet.anchor(f, i, [oszlop$, sor$]) → a képlet szövege az i. hivatkozás (0-tól, a parse().refs sorrendje) új
+        horgonyaival; DigSheet.refAt(f, i) → az i. hivatkozás szövege, ahogy a képletben áll ('$D$7').
+
+   ── Képlet ──
+   DigSheet.parse(f) → {ast, refs: [{ref, s, abs: [oszlop$, sor$], range?: {a, b}, at: [i0, i1]}], fns: [név…]}
+        | {err: 'szintaxis', at}. ref: normalizált ('B7', tartománynál 'B2:B6'), s: ahogy le van írva, at: karakterhely f-ben.
+        Nyelv: + - (vagy −) * / ^ & (összefűz) %, = <> < > <= >=, zárójel; szám tizedesvesszővel (0,5); "szöveg" ("" = ");
+        IGAZ, HAMIS; hivatkozás A1 $A$1 A$1 $A1 (kisbetűvel is); tartomány A1:B5; függvény NÉV(arg; arg) – PONTOSVESSZŐ;
+        hibaérték-literál (#HIV! – a shift írja). Elsőbbség (mint a táblázatkezelőkben): előjel > % > ^ (balról) > * / >
+        + - > & > összehasonlítás; a -2^2 = 4.
+   Függvények (zárt katalógus, magyar nevek): SZUM ÁTLAG MIN MAX DARAB DARABTELI HA KEREKÍTÉS; v1.2: FKERES HAHIBA SZUMHA
+        ÁTLAGHA DÁTUM. DigSheet.FNS() → a nevek.
+        Hivatkozott cellában / tartományban a SZUM, ÁTLAG, MIN, MAX, DARAB csak a SZÁMOT veszi (szöveg, logikai, üres
+        kimarad); közvetlen paraméterként a számnak látszó szöveg szám lesz, más szöveg → 'érték'. ÁTLAG szám nélkül →
+        'zéróosztó'; MIN, MAX szám nélkül → 0. DARABTELI(tartomány; feltétel): ">=50", "<>7.b", "7.b" (egyenlő, kis-/nagybetű
+        mindegy), 50 (szám) – számfeltétel csak számcellára, szövegfeltétel csak szövegcellára illik (a <> mindenre, ami nem
+        egyenlő); helyettesítő jel (* ?) nincs. HA(feltétel; ha igaz; ha hamis) – csak a választott ág számolódik; a 3.
+        paraméter nélkül hamisnál HAMIS. KEREKÍTÉS(szám; jegyek) – a feleket nullától el (2,5 → 3; −2,5 → −3).
+        v1.2: FKERES(keresett; tábla; oszlop; [tartományban]) – a tábla tartomány (különben 'érték'), az oszlop 1-től
+        (< 1: 'érték', a táblánál szélesebb: 'hiv'); tartományban: IGAZ (alap) / HAMIS (0 is). HAMIS: pontos egyezés az
+        első oszlopban, felülről az első találat (szövegnél kis- és nagybetű mindegy; a 12 szám ≠ a "12" szöveg); nincs →
+        'hiányzik'. IGAZ: MODELL – felezéses keresés az első oszlopon: lo = első, hi = utolsó sor; amíg lo ≤ hi: k = ⌊(lo +
+        hi) / 2⌋, ha a k. érték ≤ keresett → találat = k, lo = k + 1, különben hi = k − 1. Növekvő oszlopon ez a
+        legnagyobb, amely ≤ keresett; ha a legkisebb is nagyobb → 'hiányzik'. Rendezetlen oszlopon a felezés
+        determinisztikus, de hibás (vagy 'hiányzik') eredményt adhat – szándékosan; a valódi programok belső lépései
+        eltérhetnek, ők is csak rendezett táblán megbízhatók. Hibaértékű cella a felezésben „nagyobb”-nak számít; üres
+        találati cella → 0.
+        HAHIBA(érték; ha hiba) – ha az érték hiba, a 2. paraméter (csak akkor számolódik); a 'kör' és a 'szintaxis' hibát
+        nem nyeli el (a körhivatkozás látszódjon).
+        SZUMHA(tartomány; feltétel; [összegtartomány]) · ÁTLAGHA(tartomány; feltétel; [átlagtartomány]) – a feltétel a
+        DARABTELI-é (cellahivatkozás is lehet: =ÁTLAGHA($B$2:$B$301;H2;$C$2:$C$301)); az összeg-/átlagtartomány a bal
+        felső cellájától a tartomány méretére igazodik (mint a valódi programokban); csak a szám cellát veszi; ÁTLAGHA
+        találat nélkül → 'zéróosztó'. A tartomány hivatkozás legyen (különben 'érték').
+        DÁTUM(év; hó; nap) → sorszám (MODELL dátumrendszer: a napok száma 1899. 12. 30. óta, 1900. 03. 01. = 61 – ettől
+        kezdve egyezik a terjedt táblázatkezelők 1900-as rendszerével; a hó és a nap túlcsordul: DÁTUM(2026; 13; 1) =
+        2027. 01. 01.; a paraméterek egészre csonkolva). 1900. 03. 01. előtti dátum (a 0–1899 közötti év is) → 'szám':
+        a 1900-as szökőév-kérdés elő se jöjjön.
+        Bővítés: DigSheet.fn(név, impl, {min, max}) – impl(args) → érték; args = [{v, ref}] (v: érték, tartománynál
+        tömb; ref: hivatkozásból jött-e). Szűréssel rejtett sor: minden függvény számolja (mint a valódi SZUM; v1.1 doksi).
+   Kiértékelés (MODELL – egyszerűsítés, a valódi programok részletei eltérhetnek): üres cella számként 0, szövegként "";
+        képletben a szöveg számmá alakul, ha pontosan számalakú ("12", "0,5"; a "12 " szóközzel NEM) – különben 'érték';
+        IGAZ = 1, HAMIS = 0; 0-val osztás → 'zéróosztó'; ismeretlen név/függvény → 'név'; tartomány függvényen kívül →
+        'érték'; nem véges szám → 'szám'; körhivatkozás → 'kör' (nem fagy); a hiba továbbterjed. Az = és <> a szöveget kis- és
+        nagybetűtől függetlenül hasonlítja; szám < szöveg < logikai. A függvények a szűréssel rejtett sorokat is
+        számolják (a modellben; hogy egy valódi program így tesz-e, azt a lecke ellenőrizze).
+   DigSheet.validate(f, {cols, rows}) → {ok, msg} – értelmezhető, a függvénynév a katalógusban, a paraméterszám jó, a
+        hivatkozás a rácson belül (ha cols/rows adott).
+   DigSheet.shift(f, dr, dc) → a képlet szövege dr sorral, dc oszloppal arrébb másolva: a relatív rész csúszik, a $-os
+        nem; a lapról lecsúszó (sor < 1, oszlop < A) hivatkozás helyére '#HIV!' kerül (kiértékelve: 'hiv' hiba).
+   DigSheet.input(s) → begépelt szöveg értelmezése (modell): '' → null, '=…' → képlet, "12" / "0,5" / "−3" → szám,
+        "20 %" / "20%" → 0,2, minden más (a "12 " is) → szöveg.
+   DigSheet.row(s, n) → "Anna; 7.b; 12,4; 56" → ['Anna', '7.b', 12.4, 56] (input()-tal, a mezőket levágva); ha n adott és
+        a mezők száma más, console.error (a QA JS-hibaként látja).
+   DigSheet.fmt(v, {d, pct, unit}) → magyar alak: tizedesvessző, 10 000 fölött ezres szóköz, valódi mínusz; pct: v · 100 +
+        ' %'; d nélkül legfeljebb 4 tizedes, a záró nullák nélkül. Hibaérték → a '<kód> hiba' .md-kulcs szövege; logikai
+        → 'igaz érték' / 'hamis érték' .md-kulcs.
+        v1.2: {date: true} → a sorszám dátumként: '2026. 12. 16.' (ÉÉÉÉ. HH. NN., a magyar sorrend; a tört rész – az
+        időpont – elmarad; 61 alatti vagy nem szám érték számként); {cur: 'Ft'} → '12 000 Ft' (ezres tagolás már 1000-től,
+        d tizedessel, alap 0; a pénznemjel a .md-ből jöhet); {show: 'nyers'} → a tárolt érték 15 értékes jegyig, ezres
+        tagolás és formátum nélkül ('0,333333333333333', '−12000'); a szöveg, a logikai és a hiba mint fent.
+
+   ── Modell ──
+   const S = DigSheet.create({cols: 6, rows: 30, cells: {A1: 'Név', B2: 12, C2: '=B2/$B$7', A2: {raw: 'élelem', k: 'élelem
+        cella'}}, fmt: {C: {d: 1, pct: true}, B7: {unit: 'Ft'}}})
+        Cellatartalom (raw): szám | szöveg | logikai | képlet ('=' kezdetű szöveg) | null (üres). A szöveg mindig szöveg
+        (a '12 ' is) – a begépelést az input() utánozza. {raw, k}: k a cella .md-kulcsa (a nézet ezzel írja ki).
+   S.get(ref) → {raw, v, deps: ['B2', 'B2:B6'…], k, type} · S.val(ref) → v (szám | szöveg | logikai | null |
+        {err: 'zéróosztó' | 'hiv' | 'név' | 'érték' | 'kör' | 'szám' | 'szintaxis' | 'hiányzik' (v1.2)}) · S.raw(ref) · S.key(ref)
+   S.type(ref) → 'szám' | 'szöveg' | 'logikai' | 'képlet' | 'üres' · DigSheet.isErr(v)
+   S.set(ref, raw, k?) · S.setMany({ref: raw}) → újraszámolás (függőségi sorrendben, emlékezettel); visszaad: S.changed
+   S.changed → [ref…] – az utolsó set/setMany/copy/fill/sort óta ÚJRASZÁMOLT, megváltozott értékű cellák (a közvetlenül
+        beállított nélkül) – a villanáshoz
+   S.text(ref, {show: 'érték' | 'képlet' | 'nyers' (v1.2)}) → a cellában látszó szöveg (a cella/oszlop formátumával;
+        'nyers': a tárolt érték, mint DigSheet.fmt {show: 'nyers'}) · S.fmtOf(ref)
+   S.setFmt('C' | 'C2', {d, pct, unit, date, cur})
+   S.trace(ref) (v1.2) → a ref cella képletében az UTOLSÓ kiértékelt FKERES lépései: [{row, i, v, cmp}] (row: a lap
+        sorszáma, i: a tábla sora 0-tól, v: az első oszlop értéke, cmp: −1 | 0 | 1 = v és a keresett összevetése);
+        .mode: 'felezés' (IGAZ) | 'soronként' (HAMIS), .found: a találat sora (lap-sorszám) | null, .key: a keresett,
+        .table: {c0, c1, r0, r1}. Nincs FKERES (vagy hibás a paraméter) → []. Minden újraszámolás frissíti.
+   S.copy(src, dst) → a cél raw-ja (képletnél shift-tel; a formátum nem másolódik) · S.fill(src, 'le' | 'jobbra' |
+        'fel' | 'balra', n) → [célcellák]
+   S.sort('A2:D25', {key: 'C' | 2, dir: 'növekvő' | 'csökkenő', key2, dir2, rows: true}) → perm: perm[k] = a régi k.
+        sor (a tartományon belül, 0-tól) új helye; perm.order[új] = régi; perm.r0, perm.cols. rows: false → csak a
+        kulcsoszlop rendeződik, a többi helyben marad (a 12 tévhit-demója). Stabil; az üres cella mindig a végére
+        kerül; szám < szöveg < logikai. A mozgó képlet a sorával együtt csúszik (shift).
+   S.filter('A2:D25', 'B' | 1, pred) → a látható sorok sorszámai; pred: függvény (érték → igaz/hamis) vagy DARABTELI-
+        feltétel ("7.b", ">=50", 50). A rejtett sor NEM törlődik: S.hidden(r) → igaz/hamis; S.unfilter().
+   S.series('B2:B21') → [szám | null…] (a diagramhoz: MatChart) · S.circ() → a 'kör' hibás cellák · S.clone()
+
+   ── Nézet (minden képkockán hívható; L.tx-szel ír, a cellák szövege a cella k-jával) ──
+   const V = DigSheet.view(L, S, {x, y, cw: px | [px…] (oszlopszélesség – a tartalomhoz nő, legfeljebb growMax · cw,
+        alap 1,6; grow: false → fix, a túl hosszú szöveg „…”), rh: 44, hh: 40 (fejsor), hw: 58 (sorszám-oszlop),
+        rows: [r0, r1], cols: [c0, c1], hdr: true, s: 1 (lépték), fs: 24 (cellaszöveg px · s), show: 'érték' | 'képlet',
+        sel: ref (vastag keret + a fejlécek kiemelése), hi: {ref | tartomány: szín} (halvány kitöltés), flash: mp (a
+        változás óta; flashRefs: [ref…] – alap S.changed; flashDur: 0,8), dim: [ref | tartomány…] (halványan), hide:
+        [ref | tartomány…] (üresen rajzolja – másolás, rendezés közben), col: {ref: szín} (szövegszín), align: 'auto'
+        (szám jobbra, szöveg balra, hiba és logikai középre), a, dry: true (csak elrendez, nem rajzol),
+        v1.2: hdr: false – betűs oszlopfej és sorszám nélkül (adattábla-nézet; a v1.0 óta így működik);
+        head: r – az r. sor fejlécsor: félkövér szöveg, halvány kitöltés, alatta vastag vonal; types: {A: 'szöveg', …}
+        – típuscímke-sáv (th: 30 · s magas) a fejlécsor alatt (head nélkül a rács tetején), oszloponként a 'típus <t>'
+        .md-kulcs szövege (22 px · s, halvány); rnd: true – a kerekítve megjelenített szám cella (a látszó és a
+        nyers szöveg eltér) bal felső sarkában okker háromszög; show: 'nyers' – a cellák a tárolt értéket mutatják})
+        A szűréssel rejtett sor kimarad (a sorszám ugrik). Oszlopfej (A, B…) és sorszám: kódban rögzített jel.
+   V.cell(ref) → {x, y, w, h, vis} (a nézeten kívüli cellát a szélső méretekkel kivetíti) · V.range('B2:B6') → doboz ·
+        V.th (v1.2: a típussáv magassága, 0 ha nincs) ·
+        V.hit(px, py) → ref | null · V.x, V.y, V.w, V.h, V.cols [{c, x, w}], V.rows [{r, y, h}]
+   DigSheet.bar(L, S, ref, {x, y, w, s: 26, a, f (más képletszöveg), name (a névmező szövege, alap ref)}) → szerkesztőléc:
+        „C2 | =B2/$B$7”; a hivatkozások a deps-színekkel, félkövéren. Visszaad: {x, y, w, h, parts: [{i, ref, s, x, w, col}]}
+        (a hivatkozások doboza – kattintásra pl. DigSheet.anchor). Szám-cellánál a beírt értéket mutatja (v1.2:
+        dátumformátumú cellánál a dátumot).
+   DigSheet.colors(f) → a hivatkozások színe a parse().refs sorrendjében: kékeszöld, lila, okker, kék, ismétlődve; ugyanaz
+        a hivatkozás ugyanazt a színt kapja (a bar, a deps és a copyAnim ezt használja).
+   DigSheet.deps(L, V, S, ref, {u: 0..1 (kirajzolás), a, f (más képlet), only: [i…], at: doboz (a cél helye), route}) →
+        színes keret a hivatkozott cellák/tartományok körül + szaggatott nyíl a hivatkozott cella széléről (pöttyel) a
+        célcellába; tartománynál a keret széléről. route: 'egyenes' (alap) | 'rács' (v1.1: átlós helyzetben tört vonal a
+        cellahatárokon – a forrás oldalélén, a cél sora fölötti / alatti sorhatáron, be a cél bal ötödénél). → [{i, ref, box, col}]
+   DigSheet.copyAnim(L, V, S, src, dst, u, {a, f, ghost: true, route}) → a képlet „csúszása”: a keretek és a nyilak u szerint
+        vándorolnak a src hivatkozásairól a dst-éire (a $-os helyben marad; a lapról lecsúszó elhalványul), fölötte a
+        képlet szövege úszik. u = 1: a cél képlete. Zárt képlet (u-ból), visszalépés-biztos. → {f: a cél képlete}
+   DigSheet.sortAnim(L, V, S0, perm, u, {a, cols, cover}) → a rendezés ELŐTTI S0 sorai kártyaként a helyükre csúsznak (cols:
+        csak ezek az oszlopok mozognak – alap perm.cols); a lecke előtte a nézetet hide-dal rajzolja, vagy cover: true
+        (v1.1 – a tartományt papírral fedi). A mozgó kártyák a helyben maradók fölött (v1.1).
+   DigSheet.handle(L, V, ref, {a, dir: 'le' | 'jobbra', max: ref (a húzás vége legfeljebb ez)}) → kitöltőfogó a cella
+        jobb alsó sarkában; húzás közben szaggatott keret és {to, drag: true}; felengedéskor egyszer {to, done: true}; különben
+        null (a lecke dönt, mikor másol: S.fill).
+
+   ── QA ── DigSheet.checks(L, {sheets: [S…], cols, rows}) → [{name, ok, got, want}]: minden '… képlet' .md-kulcs
+        validate()-en átmegy, és a megadott lapokon nincs körhivatkozás. A lecke a saját kiírt eredményeit maga veti össze.
+   ── Feliratok (.md) ── '<kód> hiba' (a megjelenő hibaérték szövege: 'zéróosztó hiba: #ZÉRÓOSZTÓ!' …, v1.2: 'hiányzik
+        hiba: #HIÁNYZIK'), 'típus <t>' (v1.2, csak types mellett), 'igaz érték',
+        'hamis érték' – csak ami a vásznon megjelenhet; a képletek '<ref> képlet' kulcsú feliratok (a kulcs szabad, de
+        ' képlet'-re végződjön – a checks ezt keresi).
+   ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
+const DigSheet = (() => {
+  'use strict';
+  const U = Lesson.U, F = Lesson.FONTS, { clamp, lerp, smooth } = U;
+  const INK = '#1c2440', MUT = '#565d72', RED = '#c8401c', OKR = '#8f5a0c', CARD = '#fffaf1', TEAL = '#0a6f86';
+  const REFCOL = ['#0a6f86', '#7b4fa0', '#8f5a0c', '#2a4d9b'];
+  const ERRLIT = { '#ZÉRÓOSZTÓ!': 'zéróosztó', '#HIV!': 'hiv', '#NÉV?': 'név', '#ÉRTÉK!': 'érték', '#SZÁM!': 'szám', '#HIÁNYZIK': 'hiányzik' };
+  const NB = '\u202f', DAY0 = Date.UTC(1899, 11, 30);     // v1.2: ezres tagoló (mint az U.fmt), a dátumrendszer 0. napja
+  let getL = () => null, ga = () => 1;
+  const bind = (o = {}) => { if (o.L) getL = o.L; if (o.ga) ga = o.ga; };
+  const al = (c, a) => { c.globalAlpha = ga() * clamp(a == null ? 1 : a); };
+
+  /* ════════ hivatkozás ════════ */
+  const colName = (c) => { let s = ''; c += 1; while (c > 0) { const m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; };
+  const colIdx = (s) => { let c = 0; for (const ch of s) c = c * 26 + ch.charCodeAt(0) - 64; return c - 1; };
+  const ref = (c, r) => colName(c) + r;
+  const REF_RE = /^(\$?)([A-Z]{1,3})(\$?)(\d+)$/;
+  function rc(s) {
+    const m = REF_RE.exec(String(s).toUpperCase()); if (!m || +m[4] < 1) return null;
+    return { c: colIdx(m[2]), r: +m[4], ac: !!m[1], ar: !!m[3] };
+  }
+  const refS = (p) => (p.ac ? '$' : '') + colName(p.c) + (p.ar ? '$' : '') + p.r;
+  function rangeOf(s) {
+    const [x, y] = String(s).split(':'), a = rc(x), b = rc(y || x); if (!a || !b) return null;
+    return { c0: Math.min(a.c, b.c), c1: Math.max(a.c, b.c), r0: Math.min(a.r, b.r), r1: Math.max(a.r, b.r) };
+  }
+  function cells(s) { const R = rangeOf(s), out = []; if (!R) return out; for (let r = R.r0; r <= R.r1; r++) for (let c = R.c0; c <= R.c1; c++) out.push(ref(c, r)); return out; }
+  const expand = (list) => { const set = new Set(); (list || []).forEach((x) => cells(x).forEach((r) => set.add(r))); return set; };
+  const colArg = (k, R) => (typeof k === 'number' ? (k < R.c0 ? R.c0 + k : k) : colIdx(String(k).toUpperCase()));
+
+  /* ════════ lexer + parser ════════ */
+  const LET = 'A-Za-zÁÉÍÓÖŐÚÜŰáéíóöőúüű';
+  const ID_RE = new RegExp('^[' + LET + '_$][' + LET + '0-9_.$]*');
+  const OPS2 = ['<=', '>=', '<>'], OPS1 = '+-*/^&=<>();:%';
+  function lex(f) {
+    const T = []; let i = f[0] === '=' ? 1 : 0;
+    while (i < f.length) {
+      const ch = f[i], rest = f.slice(i); let m;
+      if (/\s/.test(ch)) { i++; continue; }
+      if ((m = /^\d+(?:,\d+)?/.exec(rest))) { T.push({ t: 'num', v: parseFloat(m[0].replace(',', '.')), at: [i, i + m[0].length] }); i += m[0].length; continue; }
+      if (ch === '"') {
+        let j = i + 1, s = '';
+        for (;;) { if (j >= f.length) return { err: 'szintaxis', at: i }; if (f[j] === '"') { if (f[j + 1] === '"') { s += '"'; j += 2; continue; } break; } s += f[j++]; }
+        T.push({ t: 'str', v: s, at: [i, j + 1] }); i = j + 1; continue;
+      }
+      if (ch === '#') {
+        m = /^#[A-ZÁÉÍÓÖŐÚÜŰ/0-9]+[!?]?/.exec(rest); if (!m || !ERRLIT[m[0]]) return { err: 'szintaxis', at: i };
+        T.push({ t: 'err', v: ERRLIT[m[0]], at: [i, i + m[0].length] }); i += m[0].length; continue;
+      }
+      if ((m = ID_RE.exec(rest))) { T.push({ t: 'id', v: m[0], at: [i, i + m[0].length] }); i += m[0].length; continue; }
+      const two = rest.slice(0, 2);
+      if (OPS2.includes(two)) { T.push({ t: 'op', v: two, at: [i, i + 2] }); i += 2; continue; }
+      if (ch === '−') { T.push({ t: 'op', v: '-', at: [i, i + 1] }); i++; continue; }
+      if (OPS1.includes(ch)) { T.push({ t: 'op', v: ch, at: [i, i + 1] }); i++; continue; }
+      return { err: 'szintaxis', at: i };
+    }
+    return T;
+  }
+  const CMP = ['=', '<>', '<', '>', '<=', '>='];
+  function parse(f) {
+    f = String(f == null ? '' : f);
+    const T = lex(f); if (T.err) return T;
+    let p = 0; const refs = [], fns = [];
+    const isOp = (v) => T[p] && T[p].t === 'op' && T[p].v === v;
+    const fail = () => { throw { err: 'szintaxis', at: T[p] ? T[p].at[0] : f.length }; };
+    function cmp() { let a = cat(); while (T[p] && T[p].t === 'op' && CMP.includes(T[p].v)) { const op = T[p++].v; a = { t: 'op', op, a, b: cat() }; } return a; }
+    function cat() { let a = add(); while (isOp('&')) { p++; a = { t: 'op', op: '&', a, b: add() }; } return a; }
+    function add() { let a = mul(); while (isOp('+') || isOp('-')) { const op = T[p++].v; a = { t: 'op', op, a, b: mul() }; } return a; }
+    function mul() { let a = pow(); while (isOp('*') || isOp('/')) { const op = T[p++].v; a = { t: 'op', op, a, b: pow() }; } return a; }
+    function pow() { let a = una(); while (isOp('^')) { p++; a = { t: 'op', op: '^', a, b: una() }; } return a; }
+    function una() { if (isOp('-')) { p++; return { t: 'neg', a: una() }; } if (isOp('+')) { p++; return una(); } return post(); }
+    function post() { let a = prim(); while (isOp('%')) { p++; a = { t: 'pct', a }; } return a; }
+    function prim() {
+      const k = T[p]; if (!k) fail();
+      if (k.t === 'num' || k.t === 'str' || k.t === 'err') { p++; return { t: k.t, v: k.v }; }
+      if (isOp('(')) { p++; const e = cmp(); if (!isOp(')')) fail(); p++; return e; }
+      if (k.t !== 'id') fail();
+      p++;
+      if (isOp('(')) {
+        p++; const name = k.v.toUpperCase(), args = []; fns.push(name);
+        if (!isOp(')')) for (;;) { args.push(cmp()); if (isOp(';')) { p++; continue; } break; }
+        if (!isOp(')')) fail(); p++;
+        return { t: 'fn', name, args };
+      }
+      const a = rc(k.v);
+      if (a) {
+        if (isOp(':') && T[p + 1] && T[p + 1].t === 'id' && rc(T[p + 1].v)) {
+          const kb = T[p + 1], b = rc(kb.v); p += 2;
+          refs.push({ ref: ref(a.c, a.r) + ':' + ref(b.c, b.r), s: f.slice(k.at[0], kb.at[1]).toUpperCase(), abs: [a.ac, a.ar], range: { a, b }, at: [k.at[0], kb.at[1]] });
+          return { t: 'rng', a, b, i: refs.length - 1 };
+        }
+        refs.push({ ref: ref(a.c, a.r), s: k.v.toUpperCase(), abs: [a.ac, a.ar], at: k.at });
+        return { t: 'ref', c: a.c, r: a.r, i: refs.length - 1 };
+      }
+      const up = k.v.toUpperCase();
+      if (up === 'IGAZ' || up === 'HAMIS') return { t: 'bool', v: up === 'IGAZ' };
+      return { t: 'name', v: k.v };
+    }
+    try { const ast = cmp(); if (p < T.length) fail(); return { ast, refs, fns }; } catch (e) { if (e && e.err) return e; throw e; }
+  }
+
+  /* ════════ hivatkozás-átírás: shift, anchor, cycle ════════ */
+  function rewrite(f, fnRef) {
+    const P = parse(f); if (P.err) return f;
+    let out = f;
+    for (let i = P.refs.length - 1; i >= 0; i--) { const R = P.refs[i]; out = out.slice(0, R.at[0]) + fnRef(R, i) + out.slice(R.at[1]); }
+    return out;
+  }
+  const mv = (p, dr, dc) => ({ c: p.ac ? p.c : p.c + dc, r: p.ar ? p.r : p.r + dr, ac: p.ac, ar: p.ar });
+  const ok = (p) => p.c >= 0 && p.r >= 1;
+  function shift(f, dr, dc) {
+    if (typeof f !== 'string' || f[0] !== '=') return f;
+    return rewrite(f, (R) => {
+      if (R.range) { const a = mv(R.range.a, dr, dc), b = mv(R.range.b, dr, dc); return ok(a) && ok(b) ? refS(a) + ':' + refS(b) : '#HIV!'; }
+      const p = mv(rc(R.s), dr, dc); return ok(p) ? refS(p) : '#HIV!';
+    });
+  }
+  const setAbs = (p, abs) => Object.assign({}, p, { ac: !!abs[0], ar: !!abs[1] });
+  function anchor(f, i, abs) {
+    return rewrite(f, (R, j) => {
+      if (j !== i) return R.s;
+      if (R.range) return refS(setAbs(R.range.a, abs)) + ':' + refS(setAbs(R.range.b, abs));
+      return refS(setAbs(rc(R.s), abs));
+    });
+  }
+  const NEXT = (ac, ar) => (!ac && !ar ? [1, 1] : ac && ar ? [0, 1] : !ac && ar ? [1, 0] : [0, 0]);
+  function cycle(s) {
+    const [x, y] = String(s).split(':'), a = rc(x); if (!a) return s;
+    const n = NEXT(a.ac, a.ar);
+    return y ? refS(setAbs(a, n)) + ':' + refS(setAbs(rc(y), n)) : refS(setAbs(a, n));
+  }
+  function refAt(f, i) { const P = parse(f); return P.err || !P.refs[i] ? null : P.refs[i].s; }
+
+  /* ════════ értékek ════════ */
+  const E = (code) => ({ err: code });
+  const isErr = (v) => v != null && typeof v === 'object' && !Array.isArray(v) && 'err' in v;
+  function parseNum(s) {
+    const m = /^[−-]?\d+(?:,\d+)?$/.exec(s); return m ? parseFloat(s.replace('−', '-').replace(',', '.')) : null;
+  }
+  function numOf(v) {
+    if (v == null) return 0;
+    if (typeof v === 'number') return v;
+    if (typeof v === 'boolean') return v ? 1 : 0;
+    if (typeof v === 'string') { const n = parseNum(v); return n == null ? E('érték') : n; }
+    if (isErr(v)) return v;
+    return E('érték');
+  }
+  function gen(v) {
+    if (Number.isInteger(v)) return U.fmt(v, 0);
+    let s = U.fmt(v, 4); if (s.includes(',')) s = s.replace(/0+$/, '').replace(/,$/, '');
+    return s === '−0' ? '0' : s;
+  }
+  function strOf(v) {
+    if (v == null) return '';
+    if (typeof v === 'number') return gen(v);
+    if (typeof v === 'boolean') return v ? 'IGAZ' : 'HAMIS';
+    if (typeof v === 'string') return v;
+    if (isErr(v)) return v;
+    return E('érték');
+  }
+  const rank = (v) => (typeof v === 'number' ? 0 : typeof v === 'string' ? 1 : 2);
+  const sCmp = (a, b) => { const x = a.toLocaleLowerCase('hu'), y = b.toLocaleLowerCase('hu'); return x === y ? 0 : x.localeCompare(y, 'hu'); };
+  function cmpV(a, b) {     // −1 / 0 / 1 | hiba
+    if (isErr(a)) return a; if (isErr(b)) return b;
+    if (Array.isArray(a) || Array.isArray(b)) return E('érték');
+    if (a == null) a = typeof b === 'string' ? '' : typeof b === 'boolean' ? false : 0;
+    if (b == null) b = typeof a === 'string' ? '' : typeof a === 'boolean' ? false : 0;
+    const ra = rank(a), rb = rank(b); if (ra !== rb) return ra < rb ? -1 : 1;
+    if (ra === 1) return Math.sign(sCmp(a, b));
+    return a === b ? 0 : a < b ? -1 : 1;
+  }
+  function binop(op, a, b) {
+    if (op === '&') { const x = strOf(a), y = strOf(b); if (isErr(x)) return x; if (isErr(y)) return y; return x + y; }
+    if (CMP.includes(op)) {
+      const k = cmpV(a, b); if (isErr(k)) return k;
+      return op === '=' ? k === 0 : op === '<>' ? k !== 0 : op === '<' ? k < 0 : op === '>' ? k > 0 : op === '<=' ? k <= 0 : k >= 0;
+    }
+    const x = numOf(a), y = numOf(b); if (isErr(x)) return x; if (isErr(y)) return y;
+    let r;
+    if (op === '+') r = x + y; else if (op === '-') r = x - y; else if (op === '*') r = x * y;
+    else if (op === '/') { if (y === 0) return E('zéróosztó'); r = x / y; } else if (op === '^') r = Math.pow(x, y);
+    return Number.isFinite(r) ? r : E('szám');
+  }
+
+  /* ════════ függvénykatalógus ════════ */
+  function nums(args) {        // a SZUM-család számai: hivatkozásból csak a szám, közvetlenül átalakítva
+    const out = [];
+    for (const A of args) {
+      const vs = Array.isArray(A.v) ? A.v : [A.v];
+      if (A.ref) { for (const v of vs) { if (isErr(v)) return v; if (typeof v === 'number') out.push(v); } }
+      else for (const v of vs) { const n = numOf(v); if (isErr(n)) return n; out.push(n); }
+    }
+    return out;
+  }
+  function crit(cv) {
+    if (typeof cv === 'number') return { op: '=', v: cv };
+    if (typeof cv === 'boolean') return { op: '=', v: cv };
+    const m = /^(<=|>=|<>|<|>|=)?([\s\S]*)$/.exec(String(cv == null ? '' : cv)), n = parseNum(m[2]);
+    return { op: m[1] || '=', v: n == null ? m[2] : n };
+  }
+  function critOk(C, v) {
+    if (isErr(v)) return false;
+    if (C.op === '<>') { if (v == null) return C.v !== ''; return typeof v !== typeof C.v || cmpV(v, C.v) !== 0; }
+    if (C.v === '' && C.op === '=') return v == null || v === '';
+    if (v == null || typeof v !== typeof C.v) return false;
+    const k = cmpV(v, C.v);
+    return C.op === '=' ? k === 0 : C.op === '<' ? k < 0 : C.op === '>' ? k > 0 : C.op === '<=' ? k <= 0 : k >= 0;
+  }
+  function roundHalf(x, n) {
+    const s = Math.sign(x), a = Math.abs(x), k = Math.pow(10, n);
+    return s * Math.round(+(a * k).toPrecision(15)) / k;
+  }
+  const FN = {
+    'SZUM': { min: 1, max: 255, f: (A) => { const n = nums(A); return isErr(n) ? n : n.reduce((s, x) => s + x, 0); } },
+    'ÁTLAG': { min: 1, max: 255, f: (A) => { const n = nums(A); return isErr(n) ? n : n.length ? n.reduce((s, x) => s + x, 0) / n.length : E('zéróosztó'); } },
+    'MIN': { min: 1, max: 255, f: (A) => { const n = nums(A); return isErr(n) ? n : n.length ? Math.min(...n) : 0; } },
+    'MAX': { min: 1, max: 255, f: (A) => { const n = nums(A); return isErr(n) ? n : n.length ? Math.max(...n) : 0; } },
+    'DARAB': { min: 1, max: 255, f: (A) => {
+      let k = 0;
+      for (const X of A) { const vs = Array.isArray(X.v) ? X.v : [X.v]; for (const v of vs) if (typeof v === 'number' || (!X.ref && typeof v === 'string' && parseNum(v) != null)) k++; }
+      return k;
+    } },
+    'DARABTELI': { min: 2, max: 2, f: (A) => {
+      if (!A[0].ref) return E('érték'); if (isErr(A[1].v)) return A[1].v; if (Array.isArray(A[1].v)) return E('érték');
+      const C = crit(A[1].v), vs = Array.isArray(A[0].v) ? A[0].v : [A[0].v];
+      return vs.filter((v) => critOk(C, v)).length;
+    } },
+    'HA': { min: 1, max: 3, lazy: true },
+    'KEREKÍTÉS': { min: 2, max: 2, f: (A) => {
+      if (Array.isArray(A[0].v) || Array.isArray(A[1].v)) return E('érték');
+      const x = numOf(A[0].v), n = numOf(A[1].v); if (isErr(x)) return x; if (isErr(n)) return n;
+      return roundHalf(x, Math.trunc(n));
+    } },
+    /* v1.2 – a sp: true függvényeket az evalN special() ága számolja (tartomány-alak, lusta ág, nyomvonal kell) */
+    'FKERES': { min: 3, max: 4, sp: true },
+    'HAHIBA': { min: 2, max: 2, sp: true },
+    'SZUMHA': { min: 2, max: 3, sp: true },
+    'ÁTLAGHA': { min: 2, max: 3, sp: true },
+    'DÁTUM': { min: 3, max: 3, f: (A) => {
+      if (A.some((X) => Array.isArray(X.v))) return E('érték');
+      const q = A.map((X) => numOf(X.v)); for (const x of q) if (isErr(x)) return x;
+      return dateSerial(Math.trunc(q[0]), Math.trunc(q[1]), Math.trunc(q[2]));
+    } },
+  };
+  /* v1.2: MODELL dátumrendszer – napok 1899. 12. 30. óta; 1900. 03. 01. (61) előtt 'szám' hiba */
+  function dateSerial(y, m, d) {
+    if (!(y >= 1900 && y <= 9999)) return E('szám');
+    const n = Math.round((Date.UTC(y, m - 1, d) - DAY0) / 864e5);
+    return n >= 61 && n <= 2958465 ? n : E('szám');
+  }
+  const fn = (name, f, o = {}) => { FN[String(name).toUpperCase()] = { min: o.min || 0, max: o.max == null ? 255 : o.max, f }; };
+
+  /* ════════ kiértékelés ════════ */
+  function evalN(S, n, X) {
+    switch (n.t) {
+      case 'num': case 'str': case 'bool': return n.v;
+      case 'err': return E(n.v);
+      case 'name': return E('név');
+      case 'ref': return cellV(S, ref(n.c, n.r), X);
+      case 'rng': { const out = []; for (let r = Math.min(n.a.r, n.b.r); r <= Math.max(n.a.r, n.b.r); r++) for (let c = Math.min(n.a.c, n.b.c); c <= Math.max(n.a.c, n.b.c); c++) out.push(cellV(S, ref(c, r), X)); return out; }
+      case 'neg': { const a = numOf(evalN(S, n.a, X)); return isErr(a) ? a : -a; }
+      case 'pct': { const a = numOf(evalN(S, n.a, X)); return isErr(a) ? a : a / 100; }
+      case 'op': return binop(n.op, evalN(S, n.a, X), evalN(S, n.b, X));
+      case 'fn': {
+        const D = FN[n.name]; if (!D) return E('név');
+        if (n.args.length < D.min || n.args.length > D.max) return E('érték');
+        if (D.sp) return special(S, n, X);     // v1.2
+        if (D.lazy) {     // HA
+          const cv = evalN(S, n.args[0], X); if (isErr(cv)) return cv; if (Array.isArray(cv)) return E('érték');
+          let b; if (typeof cv === 'string') return E('érték'); b = cv == null ? false : typeof cv === 'boolean' ? cv : cv !== 0;
+          if (b) return n.args[1] ? nz(evalN(S, n.args[1], X)) : true;
+          return n.args[2] ? nz(evalN(S, n.args[2], X)) : false;
+        }
+        const A = n.args.map((a) => ({ v: evalN(S, a, X), ref: a.t === 'ref' || a.t === 'rng' }));
+        return D.f(A);
+      }
+    }
+    return E('érték');
+  }
+  const nz = (v) => (Array.isArray(v) ? E('érték') : v);
+  /* v1.2: FKERES, HAHIBA, SZUMHA, ÁTLAGHA */
+  const boxOf = (a) => (a.t === 'rng' ? { c0: Math.min(a.a.c, a.b.c), c1: Math.max(a.a.c, a.b.c), r0: Math.min(a.a.r, a.b.r), r1: Math.max(a.a.r, a.b.r) }
+    : a.t === 'ref' ? { c0: a.c, c1: a.c, r0: a.r, r1: a.r } : null);
+  function special(S, n, X) {
+    const A = n.args, nm = n.name;
+    if (nm === 'HAHIBA') {
+      const v = evalN(S, A[0], X); if (Array.isArray(v)) return E('érték');
+      return isErr(v) && v.err !== 'kör' && v.err !== 'szintaxis' ? nz(evalN(S, A[1], X)) : v;
+    }
+    if (nm === 'SZUMHA' || nm === 'ÁTLAGHA') {
+      const R = boxOf(A[0]); if (!R) return E('érték');
+      const cv = evalN(S, A[1], X); if (isErr(cv)) return cv; if (Array.isArray(cv)) return E('érték');
+      const T = A[2] ? boxOf(A[2]) : R; if (!T) return E('érték');
+      const C = crit(cv); let sum = 0, k = 0;
+      for (let r = R.r0; r <= R.r1; r++) for (let c = R.c0; c <= R.c1; c++) {
+        if (!critOk(C, cellV(S, ref(c, r), X))) continue;
+        const w = cellV(S, ref(T.c0 + c - R.c0, T.r0 + r - R.r0), X);
+        if (isErr(w)) return w; if (typeof w === 'number') { sum += w; k++; }
+      }
+      return nm === 'SZUMHA' ? sum : k ? sum / k : E('zéróosztó');
+    }
+    /* FKERES */
+    const tr = []; tr.mode = 'felezés'; tr.found = null; tr.key = null; tr.table = null;
+    const done = (v) => { if (X.cur) S.tr[X.cur] = tr; return v; };
+    const key = evalN(S, A[0], X); if (Array.isArray(key)) return done(E('érték')); if (isErr(key)) return done(key);
+    const T = A[1].t === 'rng' ? boxOf(A[1]) : null; if (!T) return done(E('érték'));
+    const col = numOf(nz(evalN(S, A[2], X))); if (isErr(col)) return done(col);
+    const ci = Math.trunc(col); if (ci < 1) return done(E('érték')); if (ci > T.c1 - T.c0 + 1) return done(E('hiv'));
+    let approx = true;
+    if (A[3]) {
+      const m = nz(evalN(S, A[3], X)); if (isErr(m)) return done(m);
+      const b = typeof m === 'boolean' ? m : m == null ? false : numOf(m); if (isErr(b)) return done(b);
+      approx = typeof b === 'boolean' ? b : b !== 0;
+    }
+    tr.mode = approx ? 'felezés' : 'soronként'; tr.key = key; tr.table = T;
+    const N = T.r1 - T.r0 + 1, first = (i) => cellV(S, ref(T.c0, T.r0 + i), X);
+    const cmpK = (v) => { if (isErr(v)) return 1; const k = cmpV(v, key); return isErr(k) ? 1 : k; };
+    let hit = -1;
+    if (!approx) {
+      for (let i = 0; i < N; i++) {
+        const v = first(i), k = cmpK(v); tr.push({ row: T.r0 + i, i, v, cmp: k });
+        if (k === 0 && v != null && rank(v) === rank(key)) { hit = i; break; }
+      }
+    } else {
+      let lo = 0, hi = N - 1;
+      while (lo <= hi) {
+        const m = (lo + hi) >> 1, v = first(m), k = cmpK(v); tr.push({ row: T.r0 + m, i: m, v, cmp: k });
+        if (k <= 0) { hit = m; lo = m + 1; } else hi = m - 1;
+      }
+    }
+    if (hit < 0) return done(E('hiányzik'));
+    tr.found = T.r0 + hit;
+    const v = cellV(S, ref(T.c0 + ci - 1, T.r0 + hit), X);
+    return done(Array.isArray(v) ? E('érték') : v == null ? 0 : v);
+  }
+  function cellV(S, r, X) {
+    const C = S.cells[r]; if (!C) return null;
+    if (!C.P) return C.raw;
+    if (X.done[r]) return X.val[r];
+    if (X.busy[r]) return E('kör');
+    X.busy[r] = true; const cur0 = X.cur; X.cur = r;
+    let v = C.P.err ? E('szintaxis') : evalN(S, C.P.ast, X);
+    if (Array.isArray(v)) v = E('érték'); else if (v == null) v = 0;
+    X.cur = cur0;
+    X.busy[r] = false; X.done[r] = true; X.val[r] = v;
+    return v;
+  }
+  const same = (a, b) => (isErr(a) || isErr(b) ? isErr(a) && isErr(b) && a.err === b.err : a === b);
+  function recalc(S, direct) {
+    const X = { done: {}, busy: {}, val: {} }, old = {}; S.tr = {};
+    for (const r in S.cells) old[r] = S.cells[r].v;
+    for (const r in S.cells) { const C = S.cells[r]; C.v = C.P ? cellV(S, r, X) : C.raw; }
+    const dset = new Set(direct || []);
+    S.changed = Object.keys(S.cells).filter((r) => S.cells[r].P && !dset.has(r) && !same(old[r], S.cells[r].v));
+    return S.changed;
+  }
+
+  /* ════════ formátum ════════ */
+  function lab(k, fb) { const L = getL(); return L ? L.lab(k) : fb; }
+  /* v1.2: tárolt érték 15 értékes jegyig; dátum; ezres tagolás 1000-től */
+  function rawNum(v) {
+    let s = String(+v.toPrecision(15)).replace('.', ',').replace('e', 'E');
+    if (s[0] === '-') s = '−' + s.slice(1);
+    return s === '−0' ? '0' : s;
+  }
+  function dateStr(n) {
+    const d = new Date(DAY0 + Math.floor(n) * 864e5), p = (x) => (x < 10 ? '0' : '') + x;
+    return d.getUTCFullYear() + '. ' + p(d.getUTCMonth() + 1) + '. ' + p(d.getUTCDate()) + '.';
+  }
+  function grp(v, d) {
+    const s = Math.abs(v).toFixed(d).split('.'), i = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, NB);
+    return (v < 0 && Math.abs(v) >= Math.pow(10, -d) / 2 ? '−' : '') + i + (s[1] ? ',' + s[1] : '');
+  }
+  /* a megjelenített (kerekített) számérték – a view {rnd} jelzéséhez */
+  function shown(v, o) {
+    if (o.date && v >= 61) return Math.floor(v);
+    const r = (x, d) => Math.round(+(x * Math.pow(10, d)).toPrecision(15)) / Math.pow(10, d);
+    if (o.pct) return r(v * 100, o.d == null ? 0 : o.d) / 100;
+    if (o.cur != null) return r(v, o.d == null ? 0 : o.d);
+    return r(v, o.d == null ? 4 : o.d);
+  }
+  function fmt(v, o = {}) {
+    if (v == null) return '';
+    if (isErr(v)) return lab(v.err + ' hiba', '#' + v.err.toUpperCase());
+    if (typeof v === 'boolean') return lab(v ? 'igaz érték' : 'hamis érték', v ? 'IGAZ' : 'HAMIS');
+    if (typeof v === 'string') return v;
+    if (o.show === 'nyers') return rawNum(v);
+    if (o.date && v >= 61) return dateStr(v);
+    if (o.pct) return U.fmt(v * 100, o.d == null ? 0 : o.d) + ' %';
+    if (o.cur != null) return grp(v, o.d == null ? 0 : o.d) + ' ' + o.cur;
+    const s = o.d == null ? gen(v) : U.fmt(v, o.d);
+    return o.unit ? s + ' ' + o.unit : s;
+  }
+  function input(s) {
+    if (s == null) return null; s = String(s);
+    if (s === '') return null; if (s[0] === '=') return s;
+    const n = parseNum(s); if (n != null) return n;
+    const m = /^([−-]?\d+(?:,\d+)?) ?%$/.exec(s); if (m) return parseNum(m[1]) / 100;
+    return s;
+  }
+  function row(s, n) {
+    const out = String(s).split(';').map((x) => input(x.trim()));
+    if (n != null && out.length !== n) console.error(`DigSheet.row: ${out.length} mező, ${n} kellene: „${s}”`);
+    return out;
+  }
+
+  /* ════════ a lap (modell) ════════ */
+  function put(S, r, x, k) {
+    const p = rc(r); if (!p) throw new Error('DigSheet: rossz hivatkozás: ' + r); r = ref(p.c, p.r);
+    let raw = x;
+    if (x != null && typeof x === 'object' && !isErr(x)) { raw = x.raw; if (x.k) k = x.k; }
+    if (raw == null || raw === '') { delete S.cells[r]; return r; }
+    const C = { raw, k: k || null };
+    if (typeof raw === 'string' && raw[0] === '=') C.P = parse(raw);
+    S.cells[r] = C; return r;
+  }
+  function create(o = {}) {
+    const S = { cols: o.cols || 6, rows: o.rows || 30, cells: {}, fm: Object.assign({}, o.fmt || {}), hid: new Set(), changed: [], tr: {} };
+    for (const r in (o.cells || {})) put(S, r, o.cells[r]);
+    recalc(S); S.changed = [];
+    S.get = (r) => {
+      const C = S.cells[norm(r)];
+      return C ? { raw: C.raw, v: C.v, k: C.k, deps: C.P && !C.P.err ? C.P.refs.map((R) => R.ref) : [], type: S.type(r) } : { raw: null, v: null, k: null, deps: [], type: 'üres' };
+    };
+    S.val = (r) => { const C = S.cells[norm(r)]; return C ? C.v : null; };
+    S.raw = (r) => { const C = S.cells[norm(r)]; return C ? C.raw : null; };
+    S.key = (r) => { const C = S.cells[norm(r)]; return C ? C.k : null; };
+    S.type = (r) => {
+      const C = S.cells[norm(r)]; if (!C) return 'üres'; if (C.P) return 'képlet';
+      return typeof C.raw === 'number' ? 'szám' : typeof C.raw === 'boolean' ? 'logikai' : 'szöveg';
+    };
+    S.set = (r, raw, k) => { const C = S.cells[norm(r)]; const rr = put(S, r, raw, k || (C && raw != null && typeof raw !== 'object' ? C.k : null)); return recalc(S, [rr]); };
+    S.setMany = (m) => { const d = Object.keys(m).map((r) => put(S, r, m[r])); return recalc(S, d); };
+    S.fmtOf = (r) => { const p = rc(r); return S.fm[norm(r)] || (p && S.fm[colName(p.c)]) || {}; };
+    S.setFmt = (k, f) => { S.fm[String(k).toUpperCase()] = f; };
+    S.text = (r, o2 = {}) => {
+      const C = S.cells[norm(r)]; if (!C) return '';
+      if (o2.show === 'képlet' && C.P) return C.raw;
+      if (o2.show === 'nyers') return fmt(C.v, { show: 'nyers' });
+      return fmt(C.v, S.fmtOf(r));
+    };
+    S.copy = (src, dst) => {
+      const a = rc(src), b = rc(dst), raw = S.raw(src);
+      const nr = typeof raw === 'string' && raw[0] === '=' ? shift(raw, b.r - a.r, b.c - a.c) : raw;
+      put(S, dst, nr); recalc(S, [norm(dst)]); return nr;
+    };
+    S.fill = (src, dir, n) => {
+      const a = rc(src), out = [], d = { le: [1, 0], fel: [-1, 0], jobbra: [0, 1], balra: [0, -1] }[dir || 'le'];
+      const raw = S.raw(src);
+      for (let i = 1; i <= n; i++) {
+        const r = a.r + d[0] * i, c = a.c + d[1] * i; if (r < 1 || c < 0) break;
+        const dst = ref(c, r); put(S, dst, typeof raw === 'string' && raw[0] === '=' ? shift(raw, r - a.r, c - a.c) : raw); out.push(dst);
+      }
+      recalc(S, out); return out;
+    };
+    S.sort = (rg, o2 = {}) => {
+      const R = rangeOf(rg), n = R.r1 - R.r0 + 1, kc = colArg(o2.key == null ? R.c0 : o2.key, R);
+      const k2 = o2.key2 == null ? null : colArg(o2.key2, R), d1 = o2.dir === 'csökkenő' ? -1 : 1, d2 = o2.dir2 === 'csökkenő' ? -1 : 1;
+      const v = (c, i) => S.val(ref(c, R.r0 + i));
+      const sc = (a, b, d) => {
+        const ea = a == null || a === '', eb = b == null || b === ''; if (ea || eb) return ea && eb ? 0 : ea ? 1 : -1;
+        const xa = isErr(a) ? 3 : rank(a), xb = isErr(b) ? 3 : rank(b); if (xa !== xb) return (xa - xb) * d;
+        if (xa === 3) return 0; return cmpV(a, b) * d;
+      };
+      const order = [...Array(n).keys()].sort((i, j) => sc(v(kc, i), v(kc, j), d1) || (k2 == null ? 0 : sc(v(k2, i), v(k2, j), d2)) || i - j);
+      const perm = Array(n); order.forEach((old, nw) => { perm[old] = nw; });
+      const cols = o2.rows === false ? [kc] : [...Array(R.c1 - R.c0 + 1).keys()].map((i) => R.c0 + i);
+      const snap = cols.map((c) => [...Array(n).keys()].map((i) => S.cells[ref(c, R.r0 + i)]));
+      cols.forEach((c, ci) => order.forEach((old, nw) => {
+        const C = snap[ci][old], dst = ref(c, R.r0 + nw);
+        if (!C) { delete S.cells[dst]; return; }
+        const raw = typeof C.raw === 'string' && C.raw[0] === '=' ? shift(C.raw, nw - old, 0) : C.raw;
+        put(S, dst, raw, C.k);
+      }));
+      recalc(S); perm.order = order; perm.r0 = R.r0; perm.cols = cols; return perm;
+    };
+    S.filter = (rg, col, pred) => {
+      const R = rangeOf(rg), c = colArg(col, R), C = typeof pred === 'function' ? null : crit(pred), vis = [];
+      for (let r = R.r0; r <= R.r1; r++) {
+        const v = S.val(ref(c, r)), keep = C ? critOk(C, v) : !!pred(v);
+        if (keep) { S.hid.delete(r); vis.push(r); } else S.hid.add(r);
+      }
+      return vis;
+    };
+    S.hidden = (r) => S.hid.has(r);
+    S.unfilter = () => { S.hid.clear(); };
+    S.trace = (r) => S.tr[norm(r)] || [];
+    S.series = (rg) => cells(rg).map((r) => { const v = S.val(r); return typeof v === 'number' ? v : null; });
+    S.circ = () => Object.keys(S.cells).filter((r) => isErr(S.cells[r].v) && S.cells[r].v.err === 'kör');
+    S.clone = () => {
+      const T = create({ cols: S.cols, rows: S.rows, fmt: Object.assign({}, S.fm) });
+      for (const r in S.cells) put(T, r, S.cells[r].raw, S.cells[r].k);
+      S.hid.forEach((r) => T.hid.add(r)); recalc(T); T.changed = []; return T;
+    };
+    return S;
+  }
+  const norm = (r) => { const p = rc(r); return p ? ref(p.c, p.r) : String(r); };
+
+  /* ════════ ellenőrzés ════════ */
+  function validate(f, o = {}) {
+    const P = parse(f); if (P.err) return { ok: false, msg: `nem értelmezhető (${P.at + 1}. karakter)` };
+    if (typeof f !== 'string' || f[0] !== '=') return { ok: false, msg: 'nem = jellel kezdődik' };
+    for (const n of P.fns) if (!FN[n]) return { ok: false, msg: `ismeretlen függvény: ${n}` };
+    const bad = (function walk(n) {
+      if (!n || typeof n !== 'object') return null;
+      if (n.t === 'fn') { const D = FN[n.name]; if (n.args.length < D.min || n.args.length > D.max) return `${n.name}: ${n.args.length} paraméter`; for (const a of n.args) { const b = walk(a); if (b) return b; } return null; }
+      if (n.t === 'name') return `ismeretlen név: ${n.v}`;
+      return walk(n.a) || walk(n.b);
+    })(P.ast);
+    if (bad) return { ok: false, msg: bad };
+    for (const R of P.refs) {
+      const ps = R.range ? [R.range.a, R.range.b] : [rc(R.s)];
+      for (const q of ps) if ((o.cols && q.c >= o.cols) || (o.rows && q.r > o.rows)) return { ok: false, msg: `a rácson kívül: ${R.s}` };
+    }
+    return { ok: true, msg: '' };
+  }
+  function checks(L, o = {}) {
+    const labs = (L.content && L.content.labels) || {}, out = [];
+    Object.keys(labs).filter((k) => / képlet$/.test(k)).forEach((k) => {
+      const r = validate(labs[k], o);
+      out.push({ name: `„${k}” értelmezhető képlet`, ok: r.ok, got: r.ok ? labs[k] : r.msg, want: 'helyes képlet, ismert függvény' });
+    });
+    (o.sheets || []).forEach((S, i) => { const k = S.circ(); out.push({ name: `${i + 1}. lap: nincs körhivatkozás`, ok: !k.length, got: k.join(', ') || '–', want: '–' }); });
+    return out;
+  }
+
+  /* ════════ rajz ════════ */
+  const pathRect = (c, b, r = 0) => { c.beginPath(); if (r) c.roundRect(b.x, b.y, b.w, b.h, r); else c.rect(b.x, b.y, b.w, b.h); };
+  function colors(f) {
+    const P = typeof f === 'string' ? parse(f) : f; if (!P || P.err) return [];
+    const seen = {}; let k = 0;
+    return P.refs.map((R) => { if (!(R.ref in seen)) seen[R.ref] = REFCOL[k++ % REFCOL.length]; return seen[R.ref]; });
+  }
+  function fit(L, s, o, w) {     // levágás „…”-ra
+    if (L.measure(s, o).w <= w) return s;
+    let lo = 0, hi = s.length;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (L.measure(s.slice(0, m) + '…', o).w <= w) lo = m; else hi = m - 1; }
+    return s.slice(0, lo) + '…';
+  }
+  function cellFont(S, r, show, fs) {
+    const t = S.type(r), v = S.val(r);
+    if (show === 'képlet' && t === 'képlet') return { s: fs, f: F.M, w: 500, al: 'left', c: INK };
+    if (isErr(v)) return { s: fs, f: F.B, w: 700, al: 'center', c: RED };
+    if (typeof v === 'number') return { s: fs, f: F.M, w: 500, al: 'right', c: INK };
+    if (typeof v === 'boolean') return { s: fs, f: F.B, w: 600, al: 'center', c: INK };
+    return { s: fs, f: F.B, w: 500, al: 'left', c: INK };
+  }
+  function view(L, S, o = {}) {
+    const c = L.ctx, s = o.s || 1, fs = (o.fs || 24) * s, pad = 10 * s, a = o.a == null ? 1 : o.a;
+    const hdr = o.hdr !== false, rh = (o.rh || 44) * s, hh = hdr ? (o.hh || 40) * s : 0, hw = hdr ? (o.hw || 58) * s : 0;
+    const [c0, c1] = o.cols || [0, S.cols - 1], [r0, r1] = o.rows || [1, S.rows];
+    const x0 = o.x || 0, y0 = o.y || 0, hide = expand(o.hide), dim = expand(o.dim), show = o.show || 'érték';
+    /* v1.2: fejlécsor (head) és típussáv (types) */
+    const head = o.head || 0, th = o.types ? (o.th || 30) * s : 0; let tyY = null;
+    const rows = []; let y = y0 + hh;
+    if (th && !(head >= r0 && head <= r1 && !S.hidden(head))) { tyY = y; y += th; }
+    for (let r = r0; r <= r1; r++) { if (S.hidden(r)) continue; rows.push({ r, y, h: rh }); y += rh; if (th && r === head) { tyY = y; y += th; } }
+    const hf = (r, fo) => (head && r === head ? Object.assign({}, fo, { w: 700 }) : fo);
+    const cols = []; let x = x0 + hw, lastBase = 140 * s;
+    for (let ci = c0; ci <= c1; ci++) {
+      const base = ((Array.isArray(o.cw) ? o.cw[ci - c0] : o.cw) || 140) * s; let w = base; lastBase = base;
+      if (o.grow !== false) {
+        let m = 0;
+        for (const R of rows) { const r = ref(ci, R.r); if (hide.has(r)) continue; const t = S.text(r, { show }); if (t) m = Math.max(m, L.measure(t, hf(R.r, cellFont(S, r, show, fs))).w); }
+        w = Math.max(base, Math.min(m + 2 * pad, base * (o.growMax || 1.6)));
+      }
+      cols.push({ c: ci, x, w }); x += w;
+    }
+    const V = { x: x0, y: y0, w: x - x0, h: y - y0, hh, hw, rh, s, fs, cols, rows, r0, r1, c0, c1, th };
+    V.cell = (r) => {
+      const p = rc(r); if (!p) return null;
+      let X, W, Y, vis = true;
+      const C = cols.find((q) => q.c === p.c);
+      if (C) { X = C.x; W = C.w; } else if (p.c < c0) { X = x0 + hw - (c0 - p.c) * lastBase; W = lastBase; vis = false; } else { X = x + (p.c - c1 - 1) * lastBase; W = lastBase; vis = false; }
+      const R = rows.find((q) => q.r === p.r);
+      if (R) Y = R.y;
+      else { vis = false; if (p.r < r0) Y = y0 + hh - (r0 - p.r) * rh; else if (p.r > r1) Y = y + (p.r - r1 - 1) * rh; else { const nx = rows.find((q) => q.r > p.r); Y = nx ? nx.y : y; } }
+      return { x: X, y: Y, w: W, h: R ? rh : (p.r > r1 || p.r < r0 ? rh : 0), vis };
+    };
+    V.range = (rg) => {
+      const R = rangeOf(rg); if (!R) return null;
+      const A = V.cell(ref(R.c0, R.r0)), B = V.cell(ref(R.c1, R.r1));
+      return { x: A.x, y: A.y, w: B.x + B.w - A.x, h: B.y + B.h - A.y };
+    };
+    V.hit = (px, py) => {
+      const C = cols.find((q) => px >= q.x && px < q.x + q.w), R = rows.find((q) => py >= q.y && py < q.y + q.h);
+      return C && R ? ref(C.c, R.r) : null;
+    };
+    if (o.dry || a <= .005) return V;
+
+    al(c, a); c.setLineDash([]);
+    c.fillStyle = CARD; c.fillRect(x0, y0, V.w, V.h);
+    if (hdr) { c.fillStyle = 'rgba(28,36,64,.07)'; c.fillRect(x0, y0, V.w, hh); c.fillRect(x0, y0 + hh, hw, V.h - hh); }
+    const sp = o.sel ? rc(o.sel) : null;
+    if (sp && hdr) {
+      c.fillStyle = U.rgba(TEAL, .2);
+      const C = cols.find((q) => q.c === sp.c), R = rows.find((q) => q.r === sp.r);
+      if (C) c.fillRect(C.x, y0, C.w, hh); if (R) c.fillRect(x0, R.y, hw, R.h);
+    }
+    if (head) { const R = rows.find((q) => q.r === head); if (R) { c.fillStyle = 'rgba(28,36,64,.05)'; c.fillRect(x0 + hw, R.y, V.w - hw, R.h); } }
+    if (tyY != null) { c.fillStyle = 'rgba(28,36,64,.035)'; c.fillRect(x0 + hw, tyY, V.w - hw, th); }
+    for (const k in (o.hi || {})) { const b = k.includes(':') ? V.range(k) : V.cell(k); if (b) { c.fillStyle = U.rgba(o.hi[k], .16); c.fillRect(b.x, b.y, b.w, b.h); } }
+    if (o.flash != null) {
+      const fa = 1 - o.flash / (o.flashDur || .8);
+      if (fa > 0 && o.flash >= 0) for (const r of (o.flashRefs || S.changed)) { const b = V.cell(r); if (b && b.vis) { c.fillStyle = U.rgba(OKR, .38 * fa); c.fillRect(b.x, b.y, b.w, b.h); } }
+    }
+    c.lineWidth = 1.5; c.strokeStyle = 'rgba(28,36,64,.22)'; c.beginPath();
+    for (const C of cols) { c.moveTo(C.x + C.w, y0); c.lineTo(C.x + C.w, y0 + V.h); }
+    for (const R of rows) { c.moveTo(x0, R.y + R.h); c.lineTo(x0 + V.w, R.y + R.h); }
+    if (tyY != null) { c.moveTo(x0, tyY + th); c.lineTo(x0 + V.w, tyY + th); }
+    c.stroke();
+    if (head) { const R = rows.find((q) => q.r === head); if (R) { c.strokeStyle = 'rgba(28,36,64,.6)'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x0, R.y + R.h); c.lineTo(x0 + V.w, R.y + R.h); c.stroke(); } }
+    if (hdr) { c.strokeStyle = 'rgba(28,36,64,.45)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x0, y0 + hh); c.lineTo(x0 + V.w, y0 + hh); c.moveTo(x0 + hw, y0); c.lineTo(x0 + hw, y0 + V.h); c.stroke(); }
+    c.strokeStyle = 'rgba(28,36,64,.5)'; c.lineWidth = 2; c.strokeRect(x0, y0, V.w, V.h);
+    if (hdr) {
+      for (const C of cols) L.tx(colName(C.c), C.x + C.w / 2, y0 + hh / 2 + 1, { s: 22 * s, w: 600, f: F.B, c: sp && sp.c === C.c ? INK : MUT, a: 'center', b: 'middle' });
+      for (const R of rows) L.tx(String(R.r), x0 + hw / 2, R.y + R.h / 2 + 1, { s: 22 * s, w: 600, f: F.M, c: sp && sp.r === R.r ? INK : MUT, a: 'center', b: 'middle' });
+    }
+    if (tyY != null) for (const C of cols) {
+      const tk = o.types[colName(C.c)]; if (!tk) continue;
+      al(c, a); L.tx(L.lab('típus ' + tk), C.x + pad, tyY + th / 2 + 1, { s: 22 * s, f: F.B, w: 500, c: MUT, b: 'middle', k: 'típus ' + tk, max: C.w - 2 * pad });
+    }
+    for (const R of rows) for (const C of cols) {
+      const r = ref(C.c, R.r); if (hide.has(r)) continue;
+      const t0 = S.text(r, { show }); if (!t0) continue;
+      const fo = hf(R.r, cellFont(S, r, show, fs)), t = fit(L, t0, fo, C.w - 2 * pad);
+      if (o.rnd && show === 'érték') {
+        const v = S.val(r), f = S.fmtOf(r);
+        if (typeof v === 'number' && Math.abs(shown(v, f) - v) > 1e-12 * Math.max(1, Math.abs(v))) {
+          al(c, a * (dim.has(r) ? .3 : 1)); c.fillStyle = OKR; c.beginPath(); c.moveTo(C.x + 1.5, R.y + 1.5); c.lineTo(C.x + 1.5 + 12 * s, R.y + 1.5); c.lineTo(C.x + 1.5, R.y + 1.5 + 12 * s); c.closePath(); c.fill();
+        }
+      }
+      const xx = fo.al === 'right' ? C.x + C.w - pad : fo.al === 'center' ? C.x + C.w / 2 : C.x + pad;
+      al(c, a * (dim.has(r) ? .3 : 1));
+      const k = S.key(r);
+      L.tx(t, xx, R.y + R.h / 2 + 1, Object.assign({ s: fo.s, f: fo.f, w: fo.w, c: (o.col && o.col[r]) || fo.c, a: fo.al, b: 'middle' }, k ? { k } : {}));
+    }
+    al(c, a);
+    if (sp) { const b = V.cell(o.sel); if (b.vis) { c.strokeStyle = INK; c.lineWidth = 3.5; c.strokeRect(b.x, b.y, b.w, b.h); } }
+    return V;
+  }
+
+  function bar(L, S, r, o = {}) {
+    const c = L.ctx, s = o.s || 26, x = o.x || 0, y = o.y || 0, w = o.w || 800, h = Math.round(s * 1.9), a = o.a == null ? 1 : o.a;
+    const out = { x, y, w, h, parts: [] }; if (a <= .005) return out;
+    let raw = o.f != null ? o.f : S && r ? S.raw(r) : '';
+    if (typeof raw === 'number') raw = S && r && S.fmtOf(r).pct ? fmt(raw, { pct: true, d: S.fmtOf(r).d }) : S && r && S.fmtOf(r).date && raw >= 61 ? dateStr(raw) : gen(raw);
+    else if (typeof raw === 'boolean') raw = raw ? 'IGAZ' : 'HAMIS';
+    raw = raw == null ? '' : String(raw);
+    const name = o.name != null ? o.name : r || '';
+    al(c, a); c.setLineDash([]);
+    pathRect(c, { x, y, w, h }, 8); c.fillStyle = CARD; c.fill(); c.strokeStyle = 'rgba(28,36,64,.4)'; c.lineWidth = 2; c.stroke();
+    const fo = { s, f: F.M, w: 600 }, nb = Math.max(110, L.measure(name, fo).w + 32);
+    c.fillStyle = 'rgba(28,36,64,.07)'; pathRect(c, { x: x + 2, y: y + 2, w: nb - 2, h: h - 4 }, 6); c.fill();
+    c.strokeStyle = 'rgba(28,36,64,.4)'; c.beginPath(); c.moveTo(x + nb, y + 6); c.lineTo(x + nb, y + h - 6); c.stroke();
+    if (name) L.tx(name, x + nb / 2, y + h / 2 + 1, { s, f: F.M, w: 600, c: INK, a: 'center', b: 'middle' });
+    const P = raw[0] === '=' ? parse(raw) : null, cols = P && !P.err ? colors(P) : [];
+    const segs = []; let i0 = 0;
+    if (P && !P.err) P.refs.forEach((R, i) => { if (R.at[0] > i0) segs.push({ t: raw.slice(i0, R.at[0]) }); segs.push({ t: raw.slice(R.at[0], R.at[1]), i, R }); i0 = R.at[1]; });
+    if (i0 < raw.length) segs.push({ t: raw.slice(i0) });
+    const avail = w - nb - 36; let tot = 0; segs.forEach((g) => { tot += L.measure(g.t, { s, f: F.M, w: g.R ? 700 : 500 }).w; });
+    const ss = tot > avail ? s * avail / tot : s;
+    let xx = x + nb + 18;
+    segs.forEach((g) => {
+      const so = { s: ss, f: F.M, w: g.R ? 700 : 500, c: g.R ? cols[g.i] : INK, b: 'middle' };
+      const bx = L.tx(g.t, xx, y + h / 2 + 1, so);
+      if (g.R) out.parts.push({ i: g.i, ref: g.R.ref, s: g.R.s, x: xx, w: bx.w, y, h, col: cols[g.i] });
+      xx += bx.w;
+    });
+    return out;
+  }
+
+  function arrow(c, x1, y1, x2, y2, col, lw, dash, halo = true) {
+    const an = Math.atan2(y2 - y1, x2 - x1), hs = 13, len = Math.hypot(x2 - x1, y2 - y1); if (len < 2) return;
+    const bx = x2 - Math.cos(an) * hs * .7, by = y2 - Math.sin(an) * hs * .7;
+    c.lineCap = 'round'; c.setLineDash([]);
+    if (halo) { c.strokeStyle = CARD; c.lineWidth = lw + 4; c.beginPath(); c.moveTo(x1, y1); c.lineTo(bx, by); c.stroke(); }
+    c.setLineDash(dash ? [9, 7] : []); c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(x1, y1); c.lineTo(bx, by); c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - hs * Math.cos(an - .45), y2 - hs * Math.sin(an - .45)); c.lineTo(x2 - hs * Math.cos(an + .45), y2 - hs * Math.sin(an + .45)); c.closePath();
+    c.fillStyle = col; c.fill(); c.lineCap = 'butt';
+  }
+  /* a (x1,y1)→(x2,y2) szakasz kilépési pontja a b dobozból (ha x1,y1 benne van) */
+  function exitBox(b, x1, y1, x2, y2) {
+    let t = 1; const dx = x2 - x1, dy = y2 - y1;
+    if (dx > 0) t = Math.min(t, (b.x + b.w - x1) / dx); if (dx < 0) t = Math.min(t, (b.x - x1) / dx);
+    if (dy > 0) t = Math.min(t, (b.y + b.h - y1) / dy); if (dy < 0) t = Math.min(t, (b.y - y1) / dy);
+    return [x1 + dx * t, y1 + dy * t];
+  }
+  /* v1.1: tört vonal (a vonal a cellahatárokon fut), animálva: a teljes hossz k-szorosáig, a végén nyílhegy */
+  function poly(c, P, k, col) {
+    const seg = []; let tot = 0;
+    for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); seg.push(l); tot += l; }
+    let left = tot * k; const Q = [P[0]];
+    for (let i = 1; i < P.length && left > 1e-6; i++) { const f = Math.min(1, left / seg[i - 1]); Q.push([lerp(P[i - 1][0], P[i][0], f), lerp(P[i - 1][1], P[i][1], f)]); left -= seg[i - 1]; }
+    if (Q.length < 2) return;
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.setLineDash([9, 7]); c.strokeStyle = col; c.lineWidth = 3; c.beginPath();
+    for (let i = 0; i < Q.length - 1; i++) { if (i) c.lineTo(Q[i][0], Q[i][1]); else c.moveTo(Q[i][0], Q[i][1]); }
+    c.stroke(); c.setLineDash([]); c.lineJoin = 'miter';
+    const A = Q[Q.length - 2], B = Q[Q.length - 1]; arrow(c, A[0], A[1], B[0], B[1], col, 3, true, false);
+  }
+  function link(L, box, isRange, tgt, col, u, a, route) {
+    const c = L.ctx;
+    al(c, a * smooth(u * 2)); c.setLineDash([]); c.strokeStyle = col; c.lineWidth = 3; c.fillStyle = U.rgba(col, .1);
+    c.fillRect(box.x, box.y, box.w, box.h); c.strokeRect(box.x + 1.5, box.y + 1.5, box.w - 3, box.h - 3);
+    if (!tgt) return;
+    const cx2 = tgt.x + tgt.w / 2, cy2 = tgt.y + tgt.h / 2;
+    /* a nyíl a forráscella SZÉLÉRŐL indul (pöttyel), így nem takarja a cella szövegét; halo nélkül, hogy az
+       útba eső cellák szövege átlátsszon */
+    let [sx, sy] = exitBox(box, box.x + box.w / 2, box.y + box.h / 2, cx2, cy2);
+    let [ex, ey] = exitBox(tgt, cx2, cy2, sx, sy);
+    /* soron belüli (vízszintes) nyíl: a sor alsó harmadában fut, a köztes cellák szövege alatt */
+    if (Math.abs(ey - sy) < Math.min(box.h, tgt.h) / 2) { const off = Math.min(box.h, tgt.h) * .32; sy += off; ey += off; }
+    /* oszlopon belüli (függőleges) nyíl: a cella bal harmadában fut (a számok jobbra igazítottak) */
+    else if (Math.abs(ex - sx) < Math.min(box.w, tgt.w) / 2) { const off = Math.min(box.w, tgt.w) * .32; sx -= off; ex -= off; }
+    if (Math.hypot(ex - sx, ey - sy) < 20) return;
+    const k = clamp((u - .25) / .75); if (k <= 0) return;
+    /* v1.1, route: 'rács' – átlós helyett tört vonal a cellahatárokon: a forrás oldaléléről függőlegesen az oszlophatáron,
+       a cél sora fölött (alatt) a sorhatáron vízszintesen, végül röviden be a célcellába (a bal ötödénél) */
+    const scx = box.x + box.w / 2, scy = box.y + box.h / 2, diag = Math.abs(cy2 - scy) >= Math.min(box.h, tgt.h) / 2 && Math.abs(cx2 - scx) >= Math.min(box.w, tgt.w) / 2;
+    if (route === 'rács' && diag) {
+      const right = cx2 > scx, down = cy2 > scy, x0 = right ? box.x + box.w : box.x, y0 = scy;
+      const yh = down ? tgt.y : tgt.y + tgt.h, xt = tgt.x + Math.max(14, tgt.w * .2), tip = down ? tgt.y + 14 : tgt.y + tgt.h - 14;
+      al(c, a);
+      if (!isRange) { c.fillStyle = col; c.beginPath(); c.arc(x0, y0, 6, 0, U.TAU); c.fill(); }
+      poly(c, [[x0, y0], [x0, yh], [xt, yh], [xt, tip]], k, col);
+      return;
+    }
+    al(c, a);
+    if (!isRange) { c.fillStyle = col; c.beginPath(); c.arc(sx, sy, 6, 0, U.TAU); c.fill(); }
+    arrow(c, sx, sy, lerp(sx, ex, k), lerp(sy, ey, k), col, 3, true, false);
+  }
+  function deps(L, V, S, r, o = {}) {
+    const f = o.f != null ? o.f : S.raw(r); if (typeof f !== 'string' || f[0] !== '=') return [];
+    const P = parse(f); if (P.err) return [];
+    const cols = colors(P), u = o.u == null ? 1 : o.u, a = o.a == null ? 1 : o.a, tgt = o.at || V.cell(r), out = [], seen = new Set();
+    if (a <= .005) return out;
+    P.refs.forEach((R, i) => {
+      if (o.only && !o.only.includes(i)) return;
+      const box = R.range ? V.range(R.ref) : V.cell(R.ref);
+      if (!seen.has(R.ref)) link(L, box, !!R.range, tgt, cols[i], u, a, o.route);
+      seen.add(R.ref); out.push({ i, ref: R.ref, box, col: cols[i] });
+    });
+    return out;
+  }
+  const lerpBox = (A, B, t) => ({ x: lerp(A.x, B.x, t), y: lerp(A.y, B.y, t), w: lerp(A.w, B.w, t), h: lerp(A.h, B.h, t) });
+  function copyAnim(L, V, S, src, dst, u, o = {}) {
+    const c = L.ctx, f0 = o.f != null ? o.f : S.raw(src), a = o.a == null ? 1 : o.a;
+    const p0 = rc(src), p1 = rc(dst), dr = p1.r - p0.r, dc = p1.c - p0.c, f1 = shift(f0, dr, dc);
+    if (typeof f0 !== 'string' || f0[0] !== '=' || a <= .005) return { f: f1 };
+    const P = parse(f0); if (P.err) return { f: f1 };
+    const e = U.inOut(u), cols = colors(P), T = lerpBox(V.cell(src), V.cell(dst), e), seen = new Set();
+    P.refs.forEach((R, i) => {
+      if (seen.has(R.ref)) return; seen.add(R.ref);
+      let A, B, gone = false;
+      if (R.range) {
+        const qa = mv(R.range.a, dr, dc), qb = mv(R.range.b, dr, dc); gone = !ok(qa) || !ok(qb);
+        A = V.range(R.ref); B = gone ? A : V.range(ref(qa.c, qa.r) + ':' + ref(qb.c, qb.r));
+      } else { const q = mv(rc(R.s), dr, dc); gone = !ok(q); A = V.cell(R.ref); B = gone ? A : V.cell(ref(q.c, q.r)); }
+      link(L, lerpBox(A, B, e), !!R.range, T, cols[i], 1, a * (gone ? 1 - e : 1), o.route);
+    });
+    if (o.ghost !== false && u > 0 && u < 1) {
+      al(c, a * Math.sin(Math.PI * clamp(u)));
+      L.pill(e < .5 ? f0 : f1, T.x + T.w + 14, T.y + T.h / 2, { s: 24, f: F.M, w: 600, c: INK, bg: CARD, bd: INK, bw: 2, pad: 10, r: 8, qa: false });
+    }
+    return { f: f1 };
+  }
+  function sortAnim(L, V, S0, perm, u, o = {}) {
+    const c = L.ctx, a = o.a == null ? 1 : o.a, e = U.inOut(u), cols = o.cols ? o.cols.map((k) => (typeof k === 'number' ? k : colIdx(String(k).toUpperCase()))) : perm.cols;
+    if (a <= .005) return;
+    const moving = e > 0 && e < 1;
+    /* v1.1, cover: true – a mozgó oszlopok teljes tartományát előbb papírral fedi (az eredeti sorok nem látszanak át) */
+    if (o.cover && perm.length) cols.forEach((ci) => { const A = V.cell(ref(ci, perm.r0)), B = V.cell(ref(ci, perm.r0 + perm.length - 1)); al(c, a); c.fillStyle = CARD; c.fillRect(A.x, A.y, A.w, B.y + B.h - A.y); });
+    /* v1.1: a helyben maradó sorok előbb, a mozgók fölöttük (v1.0: sorrendben – a mozgó kártya a helyben maradó alá is bukhatott) */
+    const ord = perm.map((nw, old) => old).sort((p, q) => (perm[p] !== p) - (perm[q] !== q) || p - q);
+    ord.forEach((old) => {
+      const nw = perm[old];
+      cols.forEach((ci) => {
+        const A = V.cell(ref(ci, perm.r0 + old)), B = V.cell(ref(ci, perm.r0 + nw)), y = lerp(A.y, B.y, e), r = ref(ci, perm.r0 + old);
+        al(c, a); c.setLineDash([]); c.fillStyle = CARD; c.fillRect(A.x, y, A.w, A.h);
+        c.strokeStyle = nw !== old && moving ? TEAL : 'rgba(28,36,64,.22)'; c.lineWidth = nw !== old && moving ? 2.5 : 1.5; c.strokeRect(A.x, y, A.w, A.h);
+        const t0 = S0.text(r); if (!t0) return;
+        const fo = cellFont(S0, r, 'érték', V.fs), pad = 10 * V.s, t = fit(L, t0, fo, A.w - 2 * pad);
+        const xx = fo.al === 'right' ? A.x + A.w - pad : fo.al === 'center' ? A.x + A.w / 2 : A.x + pad, k = S0.key(r);
+        L.tx(t, xx, y + A.h / 2 + 1, Object.assign({ s: fo.s, f: fo.f, w: fo.w, c: fo.c, a: fo.al, b: 'middle', qa: !moving }, k ? { k } : {}));
+      });
+    });
+  }
+  let drag = null;
+  function handle(L, V, r, o = {}) {
+    const c = L.ctx, b = V.cell(r), hx = b.x + b.w, hy = b.y + b.h, P = L.pointer, a = o.a == null ? 1 : o.a, dir = o.dir || 'le';
+    if (a <= .005 || !b.vis) return null;
+    const near = (x, y) => Math.abs(x - hx) < 20 && Math.abs(y - hy) < 20, p = rc(r), mx = o.max ? rc(o.max) : null;
+    if (P.pressed && near(P.px, P.py)) drag = { r, to: r };
+    let res = null;
+    if (drag && drag.r === r) {
+      let to = r;
+      if (dir === 'le') {
+        let rr = p.r; for (const R of V.rows) if (P.y >= R.y && R.r > rr) rr = R.r;
+        if (mx) rr = Math.min(rr, mx.r); to = ref(p.c, rr);
+      } else {
+        let cc = p.c; for (const C of V.cols) if (P.x >= C.x && C.c > cc) cc = C.c;
+        if (mx) cc = Math.min(cc, mx.c); to = ref(cc, p.r);
+      }
+      drag.to = to;
+      const B = V.range(r + ':' + to);
+      al(c, a); c.setLineDash([8, 6]); c.strokeStyle = INK; c.lineWidth = 3; c.strokeRect(B.x, B.y, B.w, B.h); c.setLineDash([]);
+      if (!P.down) { res = { to, done: true }; drag = null; } else res = { to, drag: true };
+    }
+    const hov = P.inside && near(P.x, P.y), sz = (hov || res ? 16 : 12) * V.s;
+    al(c, a); c.fillStyle = INK; c.fillRect(hx - sz / 2, hy - sz / 2, sz, sz); c.strokeStyle = CARD; c.lineWidth = 2; c.strokeRect(hx - sz / 2, hy - sz / 2, sz, sz);
+    if (L.stage && L.stage.style) L.stage.style.cursor = hov || res ? 'crosshair' : '';
+    return res;
+  }
+
+  return {
+    version: '1.2', bind, ref, rc, colName, cells, cycle, anchor, refAt, parse, shift, validate, input, row, fmt, isErr,
+    create, fn, FNS: () => Object.keys(FN), colors, view, bar, deps, copyAnim, sortAnim, handle, checks, REFCOL,
+  };
+})();
+/* ── MODUL VÉGE: DigSheet ── */
+
+/* ── MODUL: Diagramok (MatChart) · forrás: matematika-5-6/17-statisztika, 2026-11-24 · v1.1 (2026-11-24) ──────
+   Oszlop-, kör-, vonal- és pontdiagram; oszlop → szalag → kör morf; strigula; kockatornyok (átlag mint
+   kiegyenlítés); rendezhető kártyasor (medián); átlag/medián/módusz jelzővonalak; „kitalált adat” bélyeg.
+   Csak a Lesson motorra (L.ctx, L.tx, L.pill, L.measure, L.pointer, Lesson.U, Lesson.FONTS) és – ha be van
+   töltve – a MatQ-ra (shared/matek/mtext.js: pontos átlag) épül; lecke-specifikus kódra nem hivatkozik.
+   Minden felirat {s, k} pár (szöveg + .md-kulcs); kulcs nélkül csak a tengelyszám és a számolt érték megy ki.
+   Az állapot zárt képletű: a mozgó elemek t (0..1) fázist kapnak. o.a: abszolút átlátszóság (a lecke a saját
+   áttűnés-szorzóját adja bele). Minden függvény save/restore-ral visszaállítja a vászonállapotot.
+
+   Színek: MatChart.COL {ink, mut, red, teal, ochre, plum, blue, green, card, grid, good, bad}; MatChart.PAL – a
+   kategóriák színei sorban (cinóber, kékeszöld, okker, szilva, kék, zöld); MatChart.fill(col) világos kitöltés,
+   MatChart.edge(col) sötét körvonal (szerződés 6.: a körvonal mindig a sötét változat).
+
+   ── Oszlop- és vonaldiagram (kategória-tengely) ──
+   const ch = MatChart.create(L, {x, y, w, h,     // a rajzterület; a tengelyek a bal és az alsó szélén
+                                  n,              // kategóriák (oszlopok) száma
+                                  min = 0, max,   // függőleges tartomány; min > 0: levágott tengely (cikcakk jel)
+                                  step,           // rácsköz (alap: 1–2–5 lépcső, kb. 6 osztás)
+                                  gap = .35})     // oszlopköz a sávszélesség arányában (0: hisztogram)
+   ch.X(i) az i. sáv közepe (i tört is lehet) · ch.Y(v) · ch.base (a vízszintes tengely y-ja) · ch.band · ch.bw
+   ch.set({…}) – ugyanazok a mezők (pl. animált max) · ch.ticks() → [v…] · ch.hit(px, py) → sáv indexe | −1
+   ch.axes({a, t (kirajzolás 0..1), cats: [{s, k}], cs = 24 (kategóriafelirat px), cc (szín), yName: {s, k},
+            xName: {s, k}, grid = true, every = 1 (minden hányadik osztás kap számot), fmt (v → szöveg), ys = 22,
+            cut (alap: min > 0 → cikcakk), arrow = true (y), xArrow = false})
+   ch.bars(vals, {a, t (0..1 vagy [t_i]: felnövés), cols: [..] | col, values: true | fmt(v, i) | [{s, k}], vs = 26,
+                  hi: i | [i], dim = .25, ghost: [v…] (szaggatott körvonal, pl. elméleti érték), units: 0..1 (az
+                  egységek választóvonala: „egy kocka = egy adat”), bw (px)}) → [{i, x, y, w, h}]
+          Az értékfeliratok dobozát (ch.labs: [[x, y, w, h]…], az utolsó bars-hívásé) a ghost szaggatott kerete és a
+          ch.hline vonala kikerüli (rés a vonalban) – a felirat akkor is olvasható, ha az oszlop teteje a vonal közelében van.
+   ch.cell(i, k) → {x, y, w, h} – az i. oszlop k. egységkockája (alulról, 0-tól): ide repülhet egy adat
+   ch.line(vals, {a, c, w = 4, t (kirajzolás 0..1), dots = 8 (sugár; 0: nincs), dotCols: [..], values, vs})
+          → [[px, py]…]
+   ch.hline(v, {c, w = 3, dash, a, label: {s, k}, side: 'right' | 'left', avoid = true (rés a ch.labs feliratoknál;
+            false: a vonal megszakítás nélkül fut)})   – vízszintes szint (pl. átlag)
+
+   ── Kördiagram ──
+   MatChart.pie(L, {cx, cy, r, vals, cols, a, t (körbefutás 0..1), start = −π/2 (fölül, óramutató szerint),
+                    names: [{s, k}] (kívül, vezetővonallal), sub: (i, fr, deg, v) → szöveg | null (a név alatti
+                    sor), ns = 24, hi, dim = .25, lr = 1.16 (feliratsugár / r), na (a feliratok átlátszósága)})
+          → [{a0, a1, mid, fr, deg}]
+   MatChart.arcs(vals, start) → ugyanez rajzolás nélkül
+
+   ── Oszlop → kör morf ── a lefekvő oszlopok szalaggá (szalagdiagram) állnak össze, a szalag körré görbül, majd
+   körcikkekké telik, és a kezdete felülre fordul. A szalag hossza 2πr, ezért a görbülés pontosan zár.
+   MatChart.morph(L, ch, vals, {cx, cy, r}, t, {a, cols, h0 = 56 (a szalag vastagsága), hi, dim})
+          t: 0 oszlopdiagram … 1 kördiagram; fázisok [0; .35] lefekszik, [.35; .72] görbül, [.72; 1] telik.
+          A két végállapot alakra azonos a ch.bars és a MatChart.pie (start = −π/2) rajzával.
+   MatChart.morphPt(ch, vals, P, t, i, u, v, h0) → [x, y] – az i. darab pontja (u: hossz 0..1, v: 0 kívül … 1 belül)
+
+   ── Strigula ── ötösével: négy álló vonás + egy áthúzó
+   MatChart.tally(L, n, x, y, {h = 46, dx = 14, g = 26, c, w = 3.5, t (kirajzolt vonások, tört is; alap n), a})
+          → {w} · MatChart.tallyAt(j, x, y, o) → [x, y] a j. vonás közepe · MatChart.tallyW(n, o)
+
+   ── Kockatornyok (átlag = kiegyenlítés) ──
+   MatChart.towers(L, {vals (egészek), x (az első torony közepe), dx (toronyköz), base (alap y), cell (kockaméret),
+          t (0 eredeti … 1 kiegyenlített), cols, a, level = true (szaggatott szintvonal a végén), lw (szintvonal
+          túlnyúlása)}) → {n, sum, q, r, mean (szám), meanQ (MatQ | null), levelY, top: [y…] (a tornyok teteje)}
+          A szint fölötti kockák (felülről) a hiányzó helyekre repülnek; ha az összeg nem osztható, a maradék r
+          kockát n egyenlő szeletre vágja, minden toronyra r szelet jut → magasság q + r/n.
+          Fázisok: r = 0: [0; 1] repülés; r > 0: [0; .55] repülés, [.55; .7] vágás, [.7; 1] szeletek.
+
+   ── Pontdiagram (húzható) ──
+   const D = MatChart.dotplot(L, {x0, x1, y (tengely), min, max, step = 1, r = 17, dy = 2r + 4, hitR = 30})
+          D.X(v) · D.inv(px) · D.axis({a, name: {s, k}, every = 1, fmt, s = 24})
+          D.draw(vals, {a, col | cols(i), hi: [i], move: {i, from, t} (az i. pötty ívben repül from-ból vals[i]-be)})
+                 → [{i, x, y}] – az azonos értékek index szerint egymásra halmozódnak
+          D.update(vals, {onChange(i, v)}) → a húzott index | −1 – minden képkockán hívd (a D.draw után); L.pointer
+                 (pressed/down); egészre (step) ugrik, [min; max]-ban marad · D.drag – a húzott index (−1: nincs) ·
+                 D.sel – kijelölt pötty (szaggatott gyűrű) · D.reset()
+          D.key(e, vals, onChange) → true, ha kezelte: Tab / Shift+Tab kijelöl, A/D (Shift: 3×) mozgat
+   Jelzővonalak: MatChart.marks(L, {X (v → px), y0 (alul), y1 (a vonal teteje), items: [{v, c, label: {s, k}, dash,
+          w}], a, s = 24, rowH = 48, xmin, xmax}) → [{x, row, box}] – függőleges vonalak; ütköző feliratok egymás fölé
+   Kártyasor (medián): MatChart.cards(L, {vals, x (a sor közepe), y (teteje), w = 88, h = 104, gap = 16,
+          from: [hely…], to: [hely…] (az i. kártya helye; alap: from = index, to = rendezett hely), t, hi: {i: szín},
+          a, s = 44}) → [{i, x, y, w, h}] – a kártyák felváltva fölfelé/lefelé ívben cserélnek helyet
+   Statisztika: MatChart.stats(vals) → {n, sum, mean, meanQ (MatQ | null), median, modes: [v…] (minden érték, ha
+          mind egyszer fordul elő: maxf = 1), maxf, sorted, rank: [i → rendezett hely] (stabil)}
+          MatChart.rank(vals) · MatChart.nice(span, n) → lépésköz
+   Bélyeg: MatChart.stamp(L, {s, k}, x, y, {a, c}) – „kitalált adat” (Bricolage 22, 600, −3°, keret 2 px; (x, y) bal közép)
+   Jelmagyarázat: MatChart.legend(L, [{s, k, c}], x, y, {dir: 'right' | 'down', s = 24, gap = 26, a}) → {w, h}
+   v1.1 (2026-11-24): a ghost és a hline nem húzza át az oszlopok értékfeliratát (ch.labs, avoid).
+   ──────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+const MatChart = (() => {
+  'use strict';
+  const U = Lesson.U, F = Lesson.FONTS, clamp = U.clamp, lerp = U.lerp, sm = U.smooth, TAU = Math.PI * 2;
+  const COL = { ink: '#1c2440', mut: '#565d72', red: '#c8401c', teal: '#0a6f86', ochre: '#8f5a0c', plum: '#7b3f8c',
+    blue: '#1b5a94', green: '#3d6b1f', card: '#fffaf1', grid: 'rgba(28,36,64,.08)', good: '#1d7a45', bad: '#b3261e' };
+  const PAL = [COL.red, COL.teal, COL.ochre, COL.plum, COL.blue, COL.green];
+  const fill = (col) => U.mix(col, '#fffaf1', .34);
+  const edge = (col) => U.mix(col, '#1c2440', .28);
+  const colOf = (o, i) => (Array.isArray(o.cols) ? o.cols[i % o.cols.length] : typeof o.cols === 'function' ? o.cols(i) : o.col || PAL[i % PAL.length]);
+  const A = (o) => (o && o.a != null ? clamp(o.a) : 1);
+  const his = (o) => (o.hi == null ? null : [].concat(o.hi));
+  const nice = (span, n = 6) => { const raw = span / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p; };
+  const arrowHead = (c, x, y, ang, s = 14) => {
+    c.beginPath(); c.moveTo(x + Math.cos(ang) * s * .2, y + Math.sin(ang) * s * .2);
+    c.lineTo(x - Math.cos(ang - .42) * s, y - Math.sin(ang - .42) * s); c.lineTo(x - Math.cos(ang + .42) * s, y - Math.sin(ang + .42) * s);
+    c.closePath(); c.fill();
+  };
+
+  /* ── oszlop- és vonaldiagram ── */
+  function create(L, o0) {
+    const o = Object.assign({ min: 0, gap: .35 }, o0), ch = { L };
+    ch.set = (q) => {
+      Object.assign(o, q || {});
+      ch.n = Math.max(1, o.n || 1); ch.min = o.min || 0; ch.max = o.max; ch.step = o.step || nice(ch.max - ch.min);
+      ch.x = o.x; ch.y = o.y; ch.w = o.w; ch.h = o.h; ch.band = o.w / ch.n; ch.bw = ch.band * (1 - o.gap); ch.base = o.y + o.h;
+      return ch;
+    };
+    ch.set();
+    ch.X = (i) => o.x + (i + .5) * ch.band;
+    ch.Y = (v) => o.y + o.h - (v - ch.min) / (ch.max - ch.min) * o.h;
+    ch.ticks = () => { const out = []; for (let v = Math.ceil(ch.min / ch.step - 1e-9) * ch.step; v <= ch.max + 1e-9; v += ch.step) out.push(+v.toPrecision(12)); return out; };
+    ch.hit = (px, py) => { if (py < o.y - 20 || py > ch.base + 60) return -1; const i = Math.floor((px - o.x) / ch.band); return i >= 0 && i < ch.n ? i : -1; };
+    ch.axes = (ao = {}) => {
+      const c = L.ctx, a = A(ao), t = ao.t == null ? 1 : clamp(ao.t); if (a <= 0 || t <= 0) return;
+      const x0 = o.x, y0 = ch.base, x1 = o.x + o.w, yt = o.y, fmt = ao.fmt || ((v) => U.fmt(v, ch.step < 1 ? Math.min(3, Math.ceil(-Math.log10(ch.step) - 1e-9)) : 0));
+      c.save(); c.globalAlpha = a;
+      if (ao.grid !== false) {
+        c.strokeStyle = COL.grid; c.lineWidth = 2; c.beginPath();
+        for (const v of ch.ticks()) { if (Math.abs(v - ch.min) < 1e-9) continue; const y = ch.Y(v); c.moveTo(x0, y); c.lineTo(lerp(x0, x1, t), y); }
+        c.stroke();
+      }
+      c.strokeStyle = COL.ink; c.fillStyle = COL.ink; c.lineWidth = 2.5; c.lineCap = 'round'; c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(lerp(x0, x1 + (ao.xArrow ? 34 : 12), t), y0); c.moveTo(x0, y0); c.lineTo(x0, lerp(y0, yt - 34, t)); c.stroke();
+      if (t >= 1) { if (ao.arrow !== false) arrowHead(c, x0, yt - 34, -Math.PI / 2); if (ao.xArrow) arrowHead(c, x1 + 34, y0, 0); }
+      const cut = ao.cut == null ? ch.min > 0 : ao.cut;
+      if (cut) {   // levágott tengely: cikcakk a tengely alján
+        const yc = y0 - 18; c.fillStyle = COL.card; c.fillRect(x0 - 9, yc - 9, 18, 18);
+        c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0, yc + 9); c.lineTo(x0 - 8, yc + 4); c.lineTo(x0 + 8, yc - 4); c.lineTo(x0, yc - 9); c.stroke();
+      }
+      const ta = clamp((t - .4) / .6);
+      if (ta > 0) {
+        c.globalAlpha = a * ta; c.strokeStyle = COL.ink; c.lineWidth = 2;
+        const every = ao.every || 1;
+        ch.ticks().forEach((v, j) => {
+          const y = ch.Y(v); c.beginPath(); c.moveTo(x0 - 8, y); c.lineTo(x0, y); c.stroke();
+          if (j % every === 0) L.tx(fmt(v), x0 - 14, y, { f: F.M, s: ao.ys || 22, w: 500, a: 'right', b: 'middle', c: COL.mut });
+        });
+        if (ao.cats) ao.cats.forEach((ct, i) => { if (ct) L.tx(ct.s, ch.X(i), y0 + 12, { k: ct.k, s: ao.cs || 24, w: 600, f: F.B, a: 'center', b: 'top', c: ao.cc || COL.ink }); });
+        if (ao.yName) L.tx(ao.yName.s, x0 + 20, yt - 30, { k: ao.yName.k, s: 22, w: 700, f: F.B, a: 'left', b: 'middle', c: COL.mut });
+        if (ao.xName) L.tx(ao.xName.s, x1 + (ao.xArrow ? 34 : 12), y0 + 14 + (ao.cats ? (ao.cs || 24) + 10 : 0), { k: ao.xName.k, s: 22, w: 700, f: F.B, a: 'right', b: 'top', c: COL.mut });
+      }
+      c.restore();
+    };
+    ch.cell = (i, k) => { const bw = ch.bw, yb = ch.Y(ch.min + k), yt = ch.Y(ch.min + k + 1); return { x: ch.X(i) - bw / 2, y: yt, w: bw, h: yb - yt }; };
+    // a vonal a dobozokon (értékfeliratok) kívül: kivágás páros–páratlan szabállyal (a dobozok nem fedik egymást)
+    const avoidClip = (c, boxes) => {
+      if (!boxes || !boxes.length) return false;
+      c.beginPath(); c.rect(-4000, -4000, 8000, 8000);
+      boxes.forEach(([x, y, w, h]) => c.rect(x, y, w, h));
+      c.clip('evenodd'); return true;
+    };
+    ch.labs = [];
+    ch.bars = (vals, bo = {}) => {
+      const c = L.ctx, a = A(bo), H = his(bo), out = [], bw = bo.bw || ch.bw;
+      ch.labs = [];
+      if (a <= 0) return out;
+      // az értékfeliratok szövege és doboza előre (a ghost kerete ezeket kerüli)
+      const tOf = (i) => (Array.isArray(bo.t) ? clamp(bo.t[i]) : bo.t == null ? 1 : clamp(bo.t));
+      const vsz = bo.vs || 26, labs = vals.map((v, i) => {
+        const ti = tOf(i); if (!bo.values || ti <= .98) return null;
+        const lv = Array.isArray(bo.values) ? bo.values[i] : null;
+        const s = lv ? lv.s : typeof bo.values === 'function' ? bo.values(v, i) : U.fmt(v, Math.abs(v - Math.round(v)) < 1e-9 ? 0 : 1);
+        if (s == null || s === '') return null;
+        const vv = ch.min + Math.max(0, Math.min(ch.max, v) - ch.min) * ti, yT = ch.Y(vv), w = L.measure(s, { f: F.M, s: vsz, w: 700 }).w;
+        return { s, k: lv ? lv.k : undefined, box: [ch.X(i) - w / 2 - 6, yT - 10 - vsz * .74 - 5, w + 12, vsz * .98 + 10] };
+      });
+      ch.labs = labs.filter(Boolean).map((l) => l.box);
+      c.save();
+      vals.forEach((v, i) => {
+        const ti = tOf(i);
+        const vv = ch.min + Math.max(0, Math.min(ch.max, v) - ch.min) * ti, yT = ch.Y(vv), x = ch.X(i) - bw / 2, h = ch.base - yT;
+        const col = colOf(bo, i), on = !H || H.includes(i), ai = a * (on ? 1 : (bo.dim == null ? .25 : bo.dim));
+        c.globalAlpha = ai; c.setLineDash([]);
+        if (h > .5) {
+          c.fillStyle = fill(col); c.fillRect(x, yT, bw, h);
+          if (bo.units) {
+            c.globalAlpha = ai * clamp(bo.units); c.strokeStyle = edge(col); c.lineWidth = 1.5; c.beginPath();
+            for (let k = Math.floor(ch.min) + 1; k < vv - 1e-6; k++) { const y = ch.Y(k); c.moveTo(x, y); c.lineTo(x + bw, y); }
+            c.stroke(); c.globalAlpha = ai;
+          }
+          c.strokeStyle = edge(col); c.lineWidth = H && on ? 4 : 2.5; c.lineJoin = 'miter'; c.strokeRect(x, yT, bw, h);
+        }
+        if (bo.ghost && bo.ghost[i] != null) {
+          const yg = ch.Y(Math.max(ch.min, bo.ghost[i])); c.save(); avoidClip(c, ch.labs);
+          c.globalAlpha = a * .9; c.setLineDash([8, 6]); c.strokeStyle = COL.mut; c.lineWidth = 2.5;
+          c.strokeRect(x, yg, bw, ch.base - yg); c.restore(); c.setLineDash([]); c.globalAlpha = ai;
+        }
+        if (labs[i]) L.tx(labs[i].s, ch.X(i), yT - 10, { k: labs[i].k, f: F.M, s: vsz, w: 700, a: 'center', c: edge(col) });
+        out.push({ i, x, y: yT, w: bw, h });
+      });
+      c.restore(); return out;
+    };
+    ch.line = (vals, lo = {}) => {
+      const c = L.ctx, a = A(lo), t = lo.t == null ? 1 : clamp(lo.t), pts = vals.map((v, i) => [ch.X(i), ch.Y(v)]);
+      if (a <= 0 || !pts.length) return pts;
+      const reach = t * (pts.length - 1), col = lo.c || COL.red;
+      c.save(); c.globalAlpha = a; c.strokeStyle = col; c.lineWidth = lo.w || 4; c.lineCap = 'round'; c.lineJoin = 'round';
+      if (lo.dash) c.setLineDash(lo.dash);
+      c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+      for (let j = 1; j < pts.length && j - 1 < reach; j++) { const f = clamp(reach - (j - 1)); c.lineTo(lerp(pts[j - 1][0], pts[j][0], f), lerp(pts[j - 1][1], pts[j][1], f)); }
+      c.stroke(); c.setLineDash([]);
+      const r = lo.dots == null ? 8 : lo.dots;
+      pts.forEach((p, j) => {
+        if (j > reach + 1e-6) return;
+        const dc = lo.dotCols ? lo.dotCols[j % lo.dotCols.length] : col;
+        if (r > 0) { c.beginPath(); c.arc(p[0], p[1], r, 0, TAU); c.fillStyle = fill(dc); c.fill(); c.strokeStyle = edge(dc); c.lineWidth = 2.5; c.stroke(); }
+        if (lo.values) L.tx(typeof lo.values === 'function' ? lo.values(vals[j], j) : U.fmt(vals[j]), p[0], p[1] - r - 10, { f: F.M, s: lo.vs || 24, w: 700, a: 'center', c: edge(col) });
+      });
+      c.restore(); return pts;
+    };
+    ch.hline = (v, ho = {}) => {
+      const c = L.ctx, a = A(ho); if (a <= 0) return null;
+      const y = ch.Y(v), col = ho.c || COL.red;
+      c.save(); if (ho.avoid !== false) avoidClip(c, ch.labs);
+      c.globalAlpha = a; c.strokeStyle = col; c.lineWidth = ho.w || 3; c.setLineDash(ho.dash || [12, 8]);
+      c.beginPath(); c.moveTo(o.x, y); c.lineTo(o.x + o.w, y); c.stroke(); c.setLineDash([]); c.restore();
+      c.save(); c.globalAlpha = a;
+      let b = null;
+      if (ho.label) b = L.pill(ho.label.s, ho.side === 'left' ? o.x - 10 : o.x + o.w + 10, y, { k: ho.label.k, s: 24, w: 700, f: F.B, a: ho.side === 'left' ? 'right' : 'left', c: col, bg: COL.card, bd: col, pad: 10 });
+      c.restore(); return b;
+    };
+    return ch;
+  }
+
+  /* ── kördiagram ── */
+  function arcs(vals, start = -Math.PI / 2) {
+    const S = vals.reduce((s, v) => s + Math.max(0, v), 0) || 1; let a0 = start;
+    return vals.map((v) => { const fr = Math.max(0, v) / S, a1 = a0 + fr * TAU, r = { a0, a1, mid: (a0 + a1) / 2, fr, deg: fr * 360 }; a0 = a1; return r; });
+  }
+  function pie(L, o) {
+    const c = L.ctx, a = A(o), t = o.t == null ? 1 : clamp(o.t), ar = arcs(o.vals, o.start == null ? -Math.PI / 2 : o.start), H = his(o);
+    if (a <= 0 || !ar.length) return ar;
+    const end = ar[0].a0 + t * TAU;
+    c.save(); c.lineJoin = 'round';
+    ar.forEach((s, i) => {
+      const a1 = Math.min(s.a1, end); if (a1 <= s.a0 + 1e-6) return;
+      const col = colOf(o, i), on = !H || H.includes(i);
+      c.globalAlpha = a * (on ? 1 : (o.dim == null ? .25 : o.dim));
+      c.beginPath(); c.moveTo(o.cx, o.cy); c.arc(o.cx, o.cy, o.r, s.a0, a1); c.closePath();
+      c.fillStyle = fill(col); c.fill(); c.strokeStyle = edge(col); c.lineWidth = H && on ? 4 : 2.5; c.stroke();
+    });
+    const na = (o.na == null ? 1 : clamp(o.na)) * clamp((t - .95) / .05);
+    if (o.names && na > 0) {
+      ar.forEach((s, i) => {
+        const nm = o.names[i]; if (!nm || s.fr <= 0) return;
+        const col = colOf(o, i), on = !H || H.includes(i), cs = Math.cos(s.mid), sn = Math.sin(s.mid), lr = (o.lr || 1.16) * o.r;
+        c.globalAlpha = a * na * (on ? 1 : (o.dim == null ? .25 : o.dim));
+        c.strokeStyle = edge(col); c.lineWidth = 2; c.beginPath(); c.moveTo(o.cx + cs * o.r * .98, o.cy + sn * o.r * .98); c.lineTo(o.cx + cs * (lr - 10), o.cy + sn * (lr - 10)); c.stroke();
+        const al = cs > .3 ? 'left' : cs < -.3 ? 'right' : 'center', ns = o.ns || 24;
+        const sub = o.sub ? o.sub(i, s.fr, s.deg, o.vals[i]) : null;
+        const hTot = ns + (sub ? 30 : 0), x = o.cx + cs * lr + (al === 'left' ? 4 : al === 'right' ? -4 : 0);
+        let y = o.cy + sn * lr; y = sn > .3 ? y + 4 : sn < -.3 ? y - hTot : y - hTot / 2;
+        L.tx(nm.s, x, y, { k: nm.k, s: ns, w: 700, f: F.B, a: al, b: 'top', c: edge(col) });
+        if (sub) L.tx(sub, x, y + ns + 6, { f: F.M, s: 22, w: 600, a: al, b: 'top', c: COL.ink });
+      });
+    }
+    c.restore(); return ar;
+  }
+
+  /* ── oszlop → szalag → kör ── */
+  function morphPt(ch, vals, P, t, i, u, v, h0 = 56) {
+    const S = vals.reduce((s, x) => s + Math.max(0, x), 0) || 1, Lt = TAU * P.r, Y0 = P.cy - P.r;
+    let c0 = 0; for (let j = 0; j < i; j++) c0 += Math.max(0, vals[j]);
+    const fr0 = c0 / S, fr = Math.max(0, vals[i]) / S;
+    const pA = sm(t / .35), pB = sm((t - .35) / .37), pC = sm((t - .72) / .28);
+    if (pB <= 0) {
+      const Hb = ch.base - ch.Y(Math.max(ch.min, Math.min(ch.max, vals[i]))), bw = ch.bw;
+      const cx = lerp(ch.X(i), P.cx - Lt / 2 + (fr0 + fr / 2) * Lt, pA), cy = lerp(ch.base - Hb / 2, Y0 + h0 / 2, pA);
+      const al = lerp(-Math.PI / 2, 0, pA), len = lerp(Hb, fr * Lt, pA), th = lerp(bw, h0, pA);
+      const dx = Math.cos(al), dy = Math.sin(al), nx = -Math.sin(al), ny = Math.cos(al);
+      return [cx + dx * (u - .5) * len + nx * (v - .5) * th, cy + dy * (u - .5) * len + ny * (v - .5) * th];
+    }
+    const s = (fr0 + u * fr) * Lt - Lt / 2, rr = v * lerp(h0, P.r, pC), k = pB * TAU / Lt;
+    if (k < 1e-9) return [P.cx + s, Y0 + rr];
+    const R = 1 / k, th = s * k + Math.PI * pC, rho = Math.max(0, R - rr);
+    return [P.cx + rho * Math.sin(th), Y0 + R - rho * Math.cos(th)];
+  }
+  function morph(L, ch, vals, P, t, o = {}) {
+    const c = L.ctx, a = A(o), H = his(o), h0 = o.h0 || 56, S = vals.reduce((s, x) => s + Math.max(0, x), 0) || 1;
+    if (a <= 0) return;
+    c.save(); c.lineJoin = 'round'; c.setLineDash([]);
+    vals.forEach((v, i) => {
+      if (v <= 0) return;
+      const col = colOf(o, i), on = !H || H.includes(i), N = Math.max(6, Math.ceil(v / S * 180));
+      c.globalAlpha = a * (on ? 1 : (o.dim == null ? .25 : o.dim));
+      c.beginPath();
+      for (let j = 0; j <= N; j++) { const p = morphPt(ch, vals, P, t, i, j / N, 0, h0); if (j) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }
+      for (let j = N; j >= 0; j--) { const p = morphPt(ch, vals, P, t, i, j / N, 1, h0); c.lineTo(p[0], p[1]); }
+      c.closePath(); c.fillStyle = fill(col); c.fill(); c.strokeStyle = edge(col); c.lineWidth = 2.5; c.stroke();
+    });
+    c.restore();
+  }
+
+  /* ── strigula ── */
+  const TD = (o) => ({ h: o.h || 46, dx: o.dx || 14, g: o.g || 26 });
+  function tallyAt(j, x, y, o = {}) {
+    const { h, dx, g } = TD(o), G = Math.floor(j / 5), R = j % 5, gx = x + G * (3 * dx + g);
+    return R < 4 ? [gx + R * dx, y + h / 2] : [gx + 1.5 * dx, y + h / 2];
+  }
+  function tallyW(n, o = {}) { if (n <= 0) return 0; const { dx, g } = TD(o), j = n - 1, G = Math.floor(j / 5), R = j % 5; return G * (3 * dx + g) + (R < 4 ? R * dx : 3.45 * dx) + 4; }
+  function tally(L, n, x, y, o = {}) {
+    const c = L.ctx, a = A(o), { h, dx, g } = TD(o), t = o.t == null ? n : Math.min(n, o.t);
+    if (a <= 0 || t <= 0) return { w: tallyW(n, o) };
+    c.save(); c.globalAlpha = a; c.strokeStyle = o.c || COL.ink; c.lineWidth = o.w || 3.5; c.lineCap = 'round';
+    for (let j = 0; j < n && j < t; j++) {
+      const f = clamp(t - j), G = Math.floor(j / 5), R = j % 5, gx = x + G * (3 * dx + g);
+      c.beginPath();
+      if (R < 4) { c.moveTo(gx + R * dx, y); c.lineTo(gx + R * dx, y + h * f); }
+      else { const xa = gx - .45 * dx, ya = y + h * .8, xb = gx + 3.45 * dx, yb = y + h * .2; c.moveTo(xa, ya); c.lineTo(lerp(xa, xb, f), lerp(ya, yb, f)); }
+      c.stroke();
+    }
+    c.restore(); return { w: tallyW(n, o) };
+  }
+
+  /* ── kockatornyok ── */
+  function plan(vals) {
+    const n = vals.length, sum = vals.reduce((s, v) => s + v, 0), q = Math.floor(sum / n), r = sum - q * n, exc = [], def = [];
+    vals.forEach((h, i) => { for (let k = h - 1; k >= q; k--) exc.push({ i, k }); for (let k = h; k < q; k++) def.push({ i, k }); });
+    exc.sort((A, B) => B.k - A.k || A.i - B.i); def.sort((A, B) => A.k - B.k || A.i - B.i);
+    return { n, sum, q, r, moves: def.map((d, m) => ({ from: exc[m], to: d })), left: exc.slice(def.length) };
+  }
+  function cube(c, x, y, w, h, col) {
+    c.fillStyle = fill(col); c.fillRect(x + 1.5, y + 1.5, w - 3, h - 3);
+    c.strokeStyle = edge(col); c.lineWidth = 2.5; c.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
+  }
+  function towers(L, o) {
+    const c = L.ctx, a = A(o), vals = o.vals, P = plan(vals), { n, q, r } = P, cell = o.cell, t = o.t == null ? 1 : clamp(o.t);
+    const X = (i) => o.x + i * o.dx, Yk = (k) => o.base - (k + 1) * cell, colT = (i) => colOf(o, i);
+    const tf = r ? clamp(t / .55) : t, tc = r ? clamp((t - .55) / .15) : 0, ts = r ? clamp((t - .7) / .3) : 0;
+    const res = { n, sum: P.sum, q, r, mean: P.sum / n, meanQ: typeof MatQ === 'function' ? MatQ(P.sum, n) : null, levelY: o.base - P.sum / n * cell, top: [] };
+    if (a <= 0) return res;
+    c.save(); c.globalAlpha = a; c.setLineDash([]); c.lineJoin = 'miter';
+    const moving = new Set(P.moves.map((m) => m.from.i + ':' + m.from.k)), leftSet = new Set(P.left.map((m) => m.i + ':' + m.k));
+    // helyben maradó kockák
+    vals.forEach((h, i) => { for (let k = 0; k < h; k++) { const id = i + ':' + k; if (moving.has(id) || (leftSet.has(id) && ts > 0)) continue; cube(c, X(i) - cell / 2, Yk(k), cell, cell, colT(i)); } });
+    // vándorló kockák (felülről a hiányzó helyekre)
+    const M = P.moves.length;
+    P.moves.forEach((m, j) => {
+      const s0 = M > 1 ? j / (M - 1) * .5 : 0, p = sm((tf - s0) / .5);
+      const x0 = X(m.from.i), y0 = Yk(m.from.k), x1 = X(m.to.i), y1 = Yk(m.to.k);
+      const x = lerp(x0, x1, p), y = lerp(y0, y1, p) - Math.sin(Math.PI * p) * (cell * 1.1 + Math.abs(x1 - x0) * .12);
+      cube(c, x - cell / 2, y, cell, cell, colT(m.from.i));
+    });
+    // maradék: vágás és szeletek
+    if (r) {
+      const sh = cell / n;
+      P.left.forEach((m, j) => {
+        if (ts <= 0) {
+          if (tc > 0) {   // vágóvonalak
+            c.save(); c.globalAlpha = a * tc; c.strokeStyle = COL.ink; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath();
+            for (let s = 1; s < n; s++) { const y = Yk(m.k) + s * sh; c.moveTo(X(m.i) - cell / 2 - 8, y); c.lineTo(X(m.i) + cell / 2 + 8, y); }
+            c.stroke(); c.restore();
+          }
+          return;
+        }
+        for (let s = 0; s < n; s++) {   // az s. szelet az s. toronyra, a j. rétegbe
+          const st0 = (j * n + s) / Math.max(1, r * n - 1) * .45, p = sm((ts - st0) / .55);
+          const xa = X(m.i), ya = Yk(m.k) + s * sh, xb = X(s), yb = o.base - (q + (j + 1) / n) * cell;
+          const x = lerp(xa, xb, p), y = lerp(ya, yb, p) - Math.sin(Math.PI * p) * cell * .8;
+          c.fillStyle = fill(colT(m.i)); c.fillRect(x - cell / 2 + 1.5, y + .75, cell - 3, sh - 1.5);
+          c.strokeStyle = edge(colT(m.i)); c.lineWidth = 2; c.strokeRect(x - cell / 2 + 1.5, y + .75, cell - 3, sh - 1.5);
+        }
+      });
+    }
+    // tornyok teteje (a rajzolt állapotból)
+    for (let i = 0; i < n; i++) res.top.push(t >= 1 ? res.levelY : o.base - vals[i] * cell);
+    if (o.level !== false && t > .9) {
+      c.globalAlpha = a * clamp((t - .9) / .1); c.strokeStyle = COL.red; c.lineWidth = 3.5; c.setLineDash([12, 8]);
+      const lw = o.lw == null ? 40 : o.lw;
+      c.beginPath(); c.moveTo(X(0) - cell / 2 - lw, res.levelY); c.lineTo(X(n - 1) + cell / 2 + lw, res.levelY); c.stroke(); c.setLineDash([]);
+    }
+    c.restore(); return res;
+  }
+
+  /* ── statisztika ── */
+  function rank(vals) { const idx = vals.map((v, i) => i).sort((p, q) => vals[p] - vals[q] || p - q), r = []; idx.forEach((i, p) => { r[i] = p; }); return r; }
+  function stats(vals) {
+    const n = vals.length, sorted = vals.slice().sort((p, q) => p - q), sum = vals.reduce((s, v) => s + v, 0);
+    const median = !n ? NaN : n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+    const f = new Map(); sorted.forEach((v) => { const key = Math.round(v * 1e6) / 1e6; f.set(key, (f.get(key) || 0) + 1); });
+    let maxf = 0; f.forEach((k) => { maxf = Math.max(maxf, k); });
+    const modes = []; f.forEach((k, v) => { if (k === maxf) modes.push(v); });
+    const ints = vals.every((v) => Number.isInteger(v));
+    return { n, sum, mean: n ? sum / n : NaN, meanQ: ints && n && typeof MatQ === 'function' ? MatQ(sum, n) : null, median, modes, maxf, sorted, rank: rank(vals) };
+  }
+
+  /* ── pontdiagram ── */
+  function dotplot(L, o) {
+    const D = { L, sel: -1, drag: -1, hover: -1, _pos: [] }, r = o.r || 17, dy = o.dy || 2 * r + 4, step = o.step || 1, hitR = o.hitR || 30;
+    D.X = (v) => o.x0 + (v - o.min) / (o.max - o.min) * (o.x1 - o.x0);
+    D.inv = (px) => o.min + (px - o.x0) / (o.x1 - o.x0) * (o.max - o.min);
+    D.reset = () => { D.sel = -1; D.drag = -1; D.hover = -1; };
+    D.axis = (ao = {}) => {
+      const c = L.ctx, a = A(ao); if (a <= 0) return;
+      c.save(); c.globalAlpha = a; c.strokeStyle = COL.ink; c.fillStyle = COL.ink; c.lineWidth = 2.5; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(o.x0 - 24, o.y); c.lineTo(o.x1 + 36, o.y); c.stroke(); arrowHead(c, o.x1 + 36, o.y, 0);
+      const every = ao.every || 1, fm = ao.fmt || ((v) => U.fmt(v));
+      c.lineWidth = 2;
+      for (let v = o.min, j = 0; v <= o.max + 1e-9; v += step, j++) {
+        const x = D.X(v); c.beginPath(); c.moveTo(x, o.y - 7); c.lineTo(x, o.y + 7); c.stroke();
+        if (j % every === 0) L.tx(fm(+v.toPrecision(12)), x, o.y + 14, { f: F.M, s: ao.s || 24, w: 500, a: 'center', b: 'top', c: COL.mut });
+      }
+      if (ao.name) L.tx(ao.name.s, o.x1 + 36, o.y + 52, { k: ao.name.k, s: 22, w: 700, f: F.B, a: 'right', b: 'top', c: COL.mut });
+      c.restore();
+    };
+    const slots = (vals, skip) => {
+      const cnt = new Map(), out = [];
+      vals.forEach((v, i) => { if (i === skip) return; const key = Math.round(v / step); const k = cnt.get(key) || 0; cnt.set(key, k + 1); out[i] = k; });
+      return { out, cnt };
+    };
+    D.slot = (v, lev) => [D.X(v), o.y - r - 8 - lev * dy];
+    D.draw = (vals, dopt = {}) => {
+      const c = L.ctx, a = A(dopt), mv = dopt.move, H = dopt.hi || null;
+      const S = slots(vals, mv ? mv.i : -1), pos = [];
+      if (mv) { const key = Math.round(vals[mv.i] / step); S.out[mv.i] = S.cnt.get(key) || 0; }
+      c.save(); c.setLineDash([]);
+      vals.forEach((v, i) => {
+        let [x, y] = D.slot(v, S.out[i]);
+        if (mv && i === mv.i && mv.t < 1) {
+          const S0 = slots(vals.map((w, j) => (j === i ? mv.from : w)), -1), [xa, ya] = D.slot(mv.from, S0.out[i]), p = sm(mv.t);
+          x = lerp(xa, x, p); y = lerp(ya, y, p) - Math.sin(Math.PI * p) * Math.min(260, 60 + Math.abs(x - xa) * .35);
+        }
+        const col = typeof dopt.cols === 'function' ? dopt.cols(i) : dopt.col || COL.teal, act = D.drag === i || D.hover === i;
+        c.globalAlpha = a * (H && !H.includes(i) ? .3 : 1);
+        if (act) { c.beginPath(); c.arc(x, y, r + 9, 0, TAU); c.fillStyle = U.rgba(col, .2); c.fill(); }
+        c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = act ? col : fill(col); c.fill(); c.strokeStyle = edge(col); c.lineWidth = 3; c.stroke();
+        if (D.sel === i) { c.setLineDash([5, 4]); c.beginPath(); c.arc(x, y, r + 9, 0, TAU); c.lineWidth = 2; c.stroke(); c.setLineDash([]); }
+        pos.push({ i, x, y });
+      });
+      c.restore(); D._pos = pos; D._vals = vals; return pos;
+    };
+    const nearest = (px, py) => { let best = -1, bd = hitR; for (const p of D._pos) { const d = Math.hypot(p.x - px, p.y - py); if (d < bd) { bd = d; best = p.i; } } return best; };
+    D.update = (vals, g = {}) => {
+      const p = L.pointer;
+      if (D.drag < 0 && p.pressed && p.px <= L.VW) { const i = nearest(p.px, p.py); if (i >= 0) { D.drag = i; D.sel = i; } }
+      if (D.drag >= 0) {
+        if (!p.down) D.drag = -1;
+        else { const v = clamp(Math.round(D.inv(p.x) / step) * step, o.min, o.max); if (v !== vals[D.drag] && g.onChange) g.onChange(D.drag, v); }
+      }
+      const h = D.drag >= 0 ? D.drag : p.inside && p.x <= L.VW ? nearest(p.x, p.y) : -1;
+      if (h !== D.hover) { D.hover = h; if (L.stage) L.stage.style.cursor = h >= 0 ? (D.drag >= 0 ? 'grabbing' : 'grab') : ''; }
+      return D.drag;
+    };
+    D.key = (e, vals, onChange) => {
+      const n = vals.length; if (!n) return false;
+      if (e.key === 'Tab') { D.sel = D.sel < 0 ? (e.shiftKey ? n - 1 : 0) : (D.sel + (e.shiftKey ? n - 1 : 1)) % n; e.preventDefault(); return true; }
+      const d = { a: -1, d: 1 }[(e.key || '').toLowerCase()];
+      if (d && D.sel >= 0) { const v = clamp(vals[D.sel] + d * step * (e.shiftKey ? 3 : 1), o.min, o.max); if (v !== vals[D.sel]) onChange(D.sel, v); e.preventDefault(); return true; }
+      return false;
+    };
+    return D;
+  }
+
+  /* ── jelzővonalak ── */
+  function marks(L, o) {
+    const c = L.ctx, a = A(o), s = o.s || 24, rowH = o.rowH || 48, out = [];
+    if (a <= 0) return out;
+    const items = o.items.filter((it) => isFinite(it.v)).map((it) => ({ it, x: o.X(it.v), w: L.measure(it.label.s, { s, w: 700, f: F.B }).w + 22 })).sort((p, q) => p.x - q.x);
+    const placed = [];
+    items.forEach((m) => {
+      let row = 0; while (placed.some((p) => p.row === row && Math.abs(p.lx - m.x) < (p.w + m.w) / 2 + 10)) row++;
+      m.row = row; m.lx = m.x; placed.push(m);
+    });
+    c.save(); c.globalAlpha = a;
+    placed.forEach((m) => {
+      const yTop = o.y1 - m.row * rowH;
+      c.strokeStyle = m.it.c; c.lineWidth = m.it.w || 3.5; c.setLineDash(m.it.dash || []); c.lineCap = 'butt';
+      c.beginPath(); c.moveTo(m.x, o.y0); c.lineTo(m.x, yTop); c.stroke(); c.setLineDash([]);
+    });
+    placed.forEach((m) => {
+      const yTop = o.y1 - m.row * rowH; let lx = m.x;
+      if (o.xmin != null) lx = Math.max(lx, o.xmin + m.w / 2); if (o.xmax != null) lx = Math.min(lx, o.xmax - m.w / 2);
+      const b = L.pill(m.it.label.s, lx, yTop - 20, { k: m.it.label.k, s, w: 700, f: F.B, a: 'center', c: m.it.c, bg: COL.card, bd: m.it.c, pad: 11 });
+      out.push({ x: m.x, row: m.row, box: b, v: m.it.v });
+    });
+    c.restore(); return out;
+  }
+
+  /* ── kártyasor ── */
+  function cards(L, o) {
+    const c = L.ctx, a = A(o), n = o.vals.length, w = o.w || 88, h = o.h || 104, gap = o.gap || 16, W = n * w + (n - 1) * gap, x0 = o.x - W / 2;
+    const from = o.from || o.vals.map((v, i) => i), to = o.to || rank(o.vals), t = o.t == null ? 1 : clamp(o.t), out = [];
+    if (a <= 0) return out;
+    c.save(); c.globalAlpha = a; c.setLineDash([]); c.lineJoin = 'round';
+    const order = o.vals.map((v, i) => i).sort((p, q) => Math.abs(to[p] - from[p]) - Math.abs(to[q] - from[q]));   // a mozgók legfölül
+    order.forEach((i) => {
+      const p = sm(t), d = to[i] - from[i], x = x0 + lerp(from[i], to[i], p) * (w + gap), y = o.y + (d ? (d > 0 ? -1 : 1) * Math.sin(Math.PI * p) * h * .62 : 0);
+      const hc = o.hi && o.hi[i];
+      c.beginPath(); c.roundRect(x, y, w, h, 12); c.fillStyle = hc ? U.mix(hc, '#fffaf1', .86) : COL.card; c.fill();
+      c.strokeStyle = hc || 'rgba(28,36,64,.4)'; c.lineWidth = hc ? 4 : 2.5; c.stroke();
+      L.tx(U.fmt(o.vals[i]), x + w / 2, y + h / 2 + 2, { f: F.M, s: o.s || 44, w: 700, a: 'center', b: 'middle', c: hc ? edge(hc) : COL.ink });
+      out[i] = { i, x, y, w, h };
+    });
+    c.restore(); return out;
+  }
+
+  /* ── bélyeg, jelmagyarázat ── */
+  function stamp(L, t, x, y, o = {}) {
+    const c = L.ctx, col = o.c || COL.mut; c.save(); c.globalAlpha = A(o); c.translate(x, y); c.rotate(-3 * Math.PI / 180);
+    const b = L.pill(t.s, 0, 0, { k: t.k, s: 22, w: 600, f: F.B, ls: '1.76px', a: 'left', c: col, bg: COL.card, bd: col, bw: 2, pad: 10, r: 6 });
+    c.restore(); return b;
+  }
+  function legend(L, items, x, y, o = {}) {
+    const c = L.ctx, s = o.s || 24, gap = o.gap || 26, down = o.dir === 'down'; let cx = x, cy = y, W = 0;
+    c.save(); c.globalAlpha = A(o); c.setLineDash([]);
+    items.forEach((it) => {
+      c.fillStyle = fill(it.c); c.fillRect(cx, cy - s * .42, s * .84, s * .84); c.strokeStyle = edge(it.c); c.lineWidth = 2.5; c.strokeRect(cx, cy - s * .42, s * .84, s * .84);
+      const b = L.tx(it.s, cx + s * .84 + 10, cy, { k: it.k, s, w: 600, f: F.B, b: 'middle', c: COL.ink });
+      if (down) { cy += s + 16; W = Math.max(W, b.x + b.w - x); } else { cx = b.x + b.w + gap; W = cx - gap - x; }
+    });
+    c.restore(); return { w: W, h: down ? cy - y : s };
+  }
+
+  return { COL, PAL, fill, edge, nice, create, arcs, pie, morph, morphPt, tally, tallyAt, tallyW, towers, plan, stats, rank,
+    dotplot, marks, cards, stamp, legend };
+})();
+/* ── MODUL VÉGE ── */
+
+/* ── JELÖLT: Kimutatás (DigPivot) · lecke: digitalis-kultura-11/11-kimutatas, 2026-12-16 ── */
+/* Kimutatás-modell és -nézet: csoportosítás (sor, oszlop), szűrés, összesítés (darab, összeg, átlag), a sorok
+   „kupacba repülése” csíkokként, mezőkártya, polc, eredménytábla. Csak a Lesson motorra épül (L.ctx, L.tx, L.pill,
+   L.measure, Lesson.U, Lesson.FONTS); a lecke kódjára nem hivatkozik. Az állapot zárt képletű: a csíkok helye az
+   eltelt időből (t) számolódik, képkockánként semmi nem halmozódik.
+
+   BEKÖTÉS (egyszer):  DigPivot.bind({ L: () => L, ga: () => GA });   // ga: a lecke alap-alfája (jelenet-áttűnés)
+
+   ── Modell ──
+   DigPivot.pivot(rows, o) → P      rows: tetszőleges objektumok tömbje.
+        o = {row: f(r) → kulcs | null (null: egyetlen „összesen” csoport), col: f | null, filter: f(r) → igaz/hamis | null,
+             val: f(r) → szám | null (null: a darab számol), agg: 'darab' | 'összeg' | 'átlag',
+             order: (a, b) → szám (a kulcsok sorrendje; alap: szám < szöveg, a szövegek magyar ábécé szerint)}
+        P = {rk: [sorkulcsok], ck: [oszlopkulcsok] (col nélkül [null]), n: [[darab]], s: [[összeg]], gi: Int32Array (sor →
+             sorkulcs indexe; −1: a szűrő kiszűrte), cj: Int32Array (sor → oszlopkulcs indexe), N: a szűrt sorok száma}
+        P.cell(i, j) → az agg szerinti érték; i = −1: oszlopösszeg, j = −1: sorösszeg, (−1, −1): végösszeg. Az átlag összesen
+             sora a sorok átlaga (súlyozott), nem az átlagok átlaga. Üres csoportnál az átlag null.
+        P.share(i, j) → P.cell darabja / végösszeg darabja (a „végösszeg %-a”, 0..1)
+   ── Kupacok (csíkok) ──
+   DigPivot.heaps(P, g) → H        a csoportok egymás alatti sorokban; egy kupac csíkoszlopokból áll (depth csík egy
+        oszlopban), a kupacon belül oszlopkulcs, majd sorindex szerint. g = {x, y, rowH: 26, gap: 12, w (a leghosszabb
+        kupac legfeljebb), depth: 6, rest: false (true: a kiszűrt sorok egy külön, utolsó sorba)}.
+        H = {pos: Float32Array [x, y, …] (NaN: nincs helye), rowY(i) (a kupac sorának közepe), end: [a kupac jobb széle],
+             pitch, sw, sh (csík mérete), restRow (a „kiszűrt” sor indexe vagy −1), restEnd}
+   DigPivot.src(n, box) → Float32Array – a sorok kiinduló helye egy téglalapban (pl. a napló ablaka), szórtan.
+   DigPivot.strips(L, A, B, t, o) – a csíkok A → B úton. Az i. csík indulása t_i = D · i / n, repülése fl mp (ívben,
+        arc px-szel felfelé). o = {D: 2,5, fl: .7, arc: 60, sw, sh, col(i) → szín, alpha(i) → 0..1, a, hidden: true
+        (A-n még nem induló csík nem látszik – „a napló sorában van”)}. NaN-hely: a csík a másik végén áll.
+   DigPivot.landed(P, i, t, o) → a P i. sorkulcsú csoportjának t-ig célba ért sorai (zárt képlet, o = {D, fl, n}).
+   ── Nézet ──
+   DigPivot.card(L, s, x, y, o) → {x, y, w, h}: mezőkártya (a doboz a szöveghez méreteződik; (x, y): bal szél, közép).
+        o = {k, a, s: 22, hot (cinóber keret), ghost (halvány, szaggatott), chip: {s, k} (jobb oldali kis címke)}
+   DigPivot.shelf(L, s, x, y, w, h, o) → {x, y, w, h, slot: {x, y, w, h}}: polc felirattal és szaggatott fészekkel.
+        o = {k, a, hot}
+   DigPivot.table(L, P, x, y, o) → {x, y, w, h, cols: [{x, w}], rows: [{y, h}]}: eredménytábla (fejlécsor, sorkulcsok,
+        összesen sor és oszlop). o = {a, rh: 34, s: 22, cw0: px | 'auto' (az első oszlop), cw: px | 'auto' (az
+        értékoszlopok; 'auto': a fejléc és a számok legszélesebbje + 24, legalább cwMin: 70), right (a tábla jobb széle –
+        x helyett), corner: {s, k}, rows: [{s, k}], cols: [{s, k}], tot: {s, k}, valHead: {s, k} (oszlopmező nélkül az
+        értékoszlop feje), fmt(v, i, j) → szöveg, numK (a számok .md-kulcsa), hi: {i, j} (kiemelt cella), stale: [[i, j]…]
+        (okker kitöltésű cellák; −1 = összesen), totals: true, rowMark(i, x, y, doboz) (a sorfelirat után hívódik)}
+   ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
+const DigPivot = (() => {
+  'use strict';
+  const U = Lesson.U, F = Lesson.FONTS, { clamp, lerp } = U;
+  const INK = '#1c2440', MUT = '#565d72', RED = '#c8401c', OKR = '#8f5a0c', CARD = '#fffaf1';
+  let getL = () => null, ga = () => 1;
+  const bind = (o = {}) => { if (o.L) getL = o.L; if (o.ga) ga = o.ga; };
+  const al = (c, a) => { c.globalAlpha = ga() * clamp(a == null ? 1 : a); };
+  const defOrder = (a, b) => {
+    const na = typeof a === 'number', nb = typeof b === 'number';
+    if (na && nb) return a - b; if (na !== nb) return na ? -1 : 1;
+    return String(a).localeCompare(String(b), 'hu');
+  };
+
+  /* ════════ modell ════════ */
+  function pivot(rows, o = {}) {
+    const n = rows.length, order = o.order || defOrder, gi = new Int32Array(n).fill(-1), cj = new Int32Array(n).fill(0);
+    const rv = [], cv = [], keep = [];
+    for (let i = 0; i < n; i++) {
+      const r = rows[i]; if (o.filter && !o.filter(r)) continue;
+      keep.push(i); rv[i] = o.row ? o.row(r) : '*'; cv[i] = o.col ? o.col(r) : null;
+    }
+    const uniq = (arr) => { const m = new Map(); keep.forEach((i) => { if (!m.has(arr[i])) m.set(arr[i], 1); }); return [...m.keys()].sort(order); };
+    const rk = uniq(rv), ck = o.col ? uniq(cv) : [null];
+    const ri = new Map(rk.map((k, i) => [k, i])), ci = new Map(ck.map((k, j) => [k, j]));
+    const N = rk.map(() => ck.map(() => 0)), S = rk.map(() => ck.map(() => 0));
+    keep.forEach((i) => {
+      const a = ri.get(rv[i]), b = ci.get(cv[i]); gi[i] = a; cj[i] = b; N[a][b]++;
+      if (o.val) { const v = o.val(rows[i]); if (typeof v === 'number' && isFinite(v)) S[a][b] += v; }
+    });
+    const agg = o.agg || 'darab';
+    const sumN = (i, j) => (i >= 0 && j >= 0 ? N[i][j] : i >= 0 ? N[i].reduce((s, x) => s + x, 0) : j >= 0 ? N.reduce((s, R) => s + R[j], 0) : keep.length);
+    const sumS = (i, j) => (i >= 0 && j >= 0 ? S[i][j] : i >= 0 ? S[i].reduce((s, x) => s + x, 0) : j >= 0 ? S.reduce((s, R) => s + R[j], 0) : S.reduce((s, R) => s + R.reduce((q, x) => q + x, 0), 0));
+    const P = { rk, ck, n: N, s: S, gi, cj, N: keep.length, agg, keep };
+    P.cell = (i, j) => {
+      if (agg === 'darab' || !o.val) return sumN(i, j);
+      if (agg === 'összeg') return sumS(i, j);
+      const k = sumN(i, j); return k ? sumS(i, j) / k : null;
+    };
+    P.count = sumN;
+    P.share = (i, j) => (keep.length ? sumN(i, j) / keep.length : 0);
+    /* a csoportok sorindexei növekvő sorrendben (a landed-hez) */
+    P.members = rk.map(() => []); keep.forEach((i) => P.members[gi[i]].push(i));
+    return P;
+  }
+
+  /* ════════ kupacok ════════ */
+  function heaps(P, g0) {
+    const g = Object.assign({ rowH: 26, gap: 12, depth: 6, rest: false }, g0), n = P.gi.length;
+    const pos = new Float32Array(2 * n).fill(NaN), nr = P.rk.length + (g.rest ? 1 : 0);
+    const lists = []; for (let i = 0; i < nr; i++) lists.push([]);
+    for (let i = 0; i < n; i++) { const a = P.gi[i]; if (a >= 0) lists[a].push(i); else if (g.rest) lists[nr - 1].push(i); }
+    lists.forEach((L0) => L0.sort((p, q) => P.cj[p] - P.cj[q] || p - q));
+    const big = Math.max(1, ...lists.map((L0) => L0.length)), colsN = Math.ceil(big / g.depth);
+    const pitch = Math.min(6, g.w / colsN), sh = Math.max(2, (g.rowH - 2) / g.depth - 1), sw = Math.max(1.6, pitch - 1);
+    const rowY = (i) => g.y + i * (g.rowH + g.gap) + g.rowH / 2, end = [];
+    lists.forEach((L0, a) => {
+      const y0 = rowY(a) - g.rowH / 2 + 1;
+      L0.forEach((i, k) => { pos[2 * i] = g.x + Math.floor(k / g.depth) * pitch; pos[2 * i + 1] = y0 + (k % g.depth) * (sh + 1); });
+      end[a] = g.x + Math.ceil(L0.length / g.depth) * pitch;
+    });
+    return { pos, rowY, end, pitch, sw, sh, restRow: g.rest ? nr - 1 : -1, restEnd: g.rest ? end[nr - 1] : 0, g };
+  }
+  function src(n, b) {
+    const pos = new Float32Array(2 * n);
+    for (let i = 0; i < n; i++) { const h = U.hash(i * 7919 + 13) >>> 0; pos[2 * i] = b.x + (h % 1000) / 1000 * b.w; pos[2 * i + 1] = b.y + ((h >>> 10) % 1000) / 1000 * b.h; }
+    return pos;
+  }
+  function strips(L, A, B, t, o = {}) {
+    const c = L.ctx, n = (B || A).length / 2, D = o.D == null ? 2.5 : o.D, fl = o.fl == null ? .7 : o.fl, arc = o.arc == null ? 60 : o.arc;
+    const sw = o.sw || 3, sh = o.sh || 3, a0 = o.a == null ? 1 : o.a;
+    if (a0 <= .005) return;
+    c.save(); c.setLineDash([]);
+    let last = null;
+    for (let i = 0; i < n; i++) {
+      const ti = D * i / n, u = clamp((t - ti) / fl), e = u * u * (3 - 2 * u);
+      let ax = A[2 * i], ay = A[2 * i + 1], bx = B[2 * i], by = B[2 * i + 1];
+      if (isNaN(ax)) { ax = bx; ay = by; } if (isNaN(bx)) { bx = ax; by = ay; }
+      if (isNaN(ax) || isNaN(bx)) continue;
+      if (o.hidden && u <= 0) continue;
+      const x = lerp(ax, bx, e), y = lerp(ay, by, e) - arc * Math.sin(Math.PI * e) * (Math.abs(bx - ax) + Math.abs(by - ay) > 4 ? 1 : 0);
+      let al0 = o.alpha ? o.alpha(i, u) : 1; if (o.hidden) al0 *= clamp(u * 6);
+      if (al0 <= .005) continue;
+      const col = o.col ? o.col(i, u) : INK;
+      if (col !== last) { c.fillStyle = col; last = col; }
+      c.globalAlpha = ga() * clamp(a0 * al0);
+      c.fillRect(x, y, sw, sh);
+    }
+    c.restore();
+  }
+  function landed(P, i, t, o = {}) {
+    const D = o.D == null ? 2.5 : o.D, fl = o.fl == null ? .7 : o.fl, n = o.n || P.gi.length;
+    const lim = (t - fl) * n / D, M = P.members[i]; if (!M) return 0;
+    let lo = 0, hi = M.length;       // az első index, amely még nem érkezett meg (M[k] > lim)
+    while (lo < hi) { const m = (lo + hi) >> 1; if (M[m] <= lim) lo = m + 1; else hi = m; }
+    return lo;
+  }
+
+  /* ════════ nézet ════════ */
+  function grip(c, x, y) { c.fillStyle = MUT; for (let r = 0; r < 3; r++) for (let q = 0; q < 2; q++) { c.beginPath(); c.arc(x + q * 6, y - 6 + r * 6, 1.8, 0, U.TAU); c.fill(); } }
+  function card(L, s, x, y, o = {}) {
+    const c = L.ctx, fs = o.s || 22, a = o.a == null ? 1 : o.a, m = L.measure(s, { f: F.B, s: fs, w: 700 });
+    const chipW = o.chip ? L.measure(o.chip.s, { f: F.B, s: 22, w: 700 }).w + 22 : 0;
+    const w = m.w + 34 + (o.chip ? chipW + 10 : 0), h = fs + 22, y0 = y - h / 2;
+    if (a <= .005) return { x, y: y0, w, h };
+    al(c, a * (o.ghost ? .45 : 1)); c.setLineDash(o.ghost ? [6, 5] : []);
+    c.beginPath(); c.roundRect(x, y0, w, h, 10); c.fillStyle = o.ghost ? 'rgba(255,250,241,.5)' : CARD; c.fill();
+    c.lineWidth = o.hot ? 3.5 : 2.5; c.strokeStyle = o.hot ? RED : INK; c.stroke(); c.setLineDash([]);
+    if (!o.ghost) { al(c, a); grip(c, x + 9, y); }
+    al(c, a * (o.ghost ? .55 : 1));
+    L.tx(s, x + 24, y + 1, { k: o.k, f: F.B, s: fs, w: 700, c: INK, b: 'middle' });
+    if (o.chip) { al(c, a); L.pill(o.chip.s, x + 24 + m.w + 10, y, { k: o.chip.k, s: 22, w: 700, f: F.B, c: '#ffffff', bg: o.chip.c || '#0a6f86', pad: 8, a: 'left' }); }
+    return { x, y: y0, w, h };
+  }
+  function shelf(L, s, x, y, w, h, o = {}) {
+    const c = L.ctx, a = o.a == null ? 1 : o.a;
+    const slot = { x: x + 12, y: y + 38, w: w - 24, h: h - 48 };
+    if (a <= .005) return { x, y, w, h, slot };
+    al(c, a); c.setLineDash([]); c.beginPath(); c.roundRect(x, y, w, h, 14); c.fillStyle = 'rgba(255,250,241,.7)'; c.fill();
+    c.lineWidth = o.hot ? 3.5 : 2; c.strokeStyle = o.hot ? RED : 'rgba(28,36,64,.35)'; c.stroke();
+    c.setLineDash([7, 6]); c.lineWidth = 2; c.strokeStyle = 'rgba(86,93,114,.55)'; c.beginPath(); c.roundRect(slot.x, slot.y, slot.w, slot.h, 10); c.stroke(); c.setLineDash([]);
+    L.tx(s, x + 14, y + 20, { k: o.k, f: F.B, s: 22, w: 800, c: o.hot ? RED : MUT, b: 'middle', ls: .5 });
+    return { x, y, w, h, slot };
+  }
+  function table(L, P, x, y, o = {}) {
+    const c = L.ctx, a = o.a == null ? 1 : o.a, rh = o.rh || 34, fs = o.s || 22;
+    const tot = o.totals !== false, multi = P.ck.length > 1 || P.ck[0] !== null;
+    const nc = (multi ? P.ck.length : 1) + (tot && multi ? 1 : 0), nr = P.rk.length + (tot ? 1 : 0);
+    const colJ = (q) => (multi ? (q < P.ck.length ? q : -1) : -1), rowI = (q) => (q < P.rk.length ? q : -1);
+    const txt = (i, j) => { const v = P.cell(i, j); return o.fmt ? o.fmt(v, i, j) : v == null ? '–' : U.fmt(v); };
+    const hd = (q) => { const j = colJ(q); return j < 0 ? (multi ? o.tot : o.valHead || o.tot) : o.cols[j]; };
+    const mw = (s, f, w) => (s ? L.measure(s, { f, s: fs, w }).w : 0);
+    /* oszlopszélesség: o.cw szám (mind egyforma) vagy 'auto' (a fejléc és a számok legszélesebbje + 24 px) */
+    let cw0 = o.cw0 || 140;
+    if (o.cw0 === 'auto') { cw0 = Math.max(mw(o.corner && o.corner.s, F.B, 700), mw(o.tot && o.tot.s, F.B, 800), ...o.rows.map((h) => mw(h && h.s, F.B, 600))) + 26; }
+    const CW = [];
+    for (let q = 0; q < nc; q++) {
+      if (o.cw !== 'auto') { CW.push(o.cw || 110); continue; }
+      let w = mw(hd(q) && hd(q).s, F.B, 700);
+      for (let r = 0; r < nr; r++) w = Math.max(w, mw(txt(rowI(r), colJ(q)), F.M, 800));
+      CW.push(Math.max(o.cwMin || 70, w + 24));
+    }
+    const W = cw0 + CW.reduce((s0, w) => s0 + w, 0), H = rh * (nr + 1);
+    if (o.right != null) x = o.right - W;
+    const out = { x, y, w: W, h: H, cols: [], rows: [] };
+    let xx = x + cw0; for (let q = 0; q < nc; q++) { out.cols.push({ x: xx, w: CW[q] }); xx += CW[q]; }
+    for (let r = 0; r < nr; r++) out.rows.push({ y: y + rh * (r + 1), h: rh });
+    if (a <= .005) return out;
+    al(c, a); c.setLineDash([]); c.beginPath(); c.roundRect(x, y, W, H, 10); c.fillStyle = CARD; c.fill();
+    c.fillStyle = 'rgba(28,36,64,.07)'; c.fillRect(x, y, W, rh); c.fillRect(x, y, cw0, H);
+    if (tot) { c.fillStyle = 'rgba(28,36,64,.05)'; c.fillRect(x, y + rh * nr, W, rh); if (multi) { const C0 = out.cols[nc - 1]; c.fillRect(C0.x, y, C0.w, H); } }
+    if (o.stale) { c.fillStyle = 'rgba(143,90,12,.2)'; o.stale.forEach(([i, j]) => { const r = i < 0 ? nr - 1 : i, C0 = out.cols[j < 0 ? (multi ? nc - 1 : 0) : j]; c.fillRect(C0.x, y + rh * (r + 1), C0.w, rh); }); }
+    c.strokeStyle = 'rgba(28,36,64,.18)'; c.lineWidth = 1.5; c.beginPath();
+    for (let r = 1; r <= nr; r++) { c.moveTo(x, y + rh * r); c.lineTo(x + W, y + rh * r); }
+    out.cols.forEach((C0) => { c.moveTo(C0.x + C0.w, y); c.lineTo(C0.x + C0.w, y + H); });
+    c.stroke();
+    c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x, y + rh); c.lineTo(x + W, y + rh); c.moveTo(x + cw0, y); c.lineTo(x + cw0, y + H); c.stroke();
+    c.strokeStyle = 'rgba(28,36,64,.4)'; c.lineWidth = 2; c.beginPath(); c.roundRect(x, y, W, H, 10); c.stroke();
+    const head = (h, cx, cy, w, al0) => { if (h) L.tx(h.s, cx, cy, { k: h.k, f: F.B, s: fs, w: 700, c: INK, a: al0 || 'center', b: 'middle', max: w - 12 }); };
+    head(o.corner, x + 10, y + rh / 2 + 1, cw0, 'left');
+    out.cols.forEach((C0, q) => head(hd(q), C0.x + C0.w / 2, y + rh / 2 + 1, C0.w));
+    for (let r = 0; r < nr; r++) {
+      const i = rowI(r), h0 = i < 0 ? o.tot : o.rows[i], cy = y + rh * (r + 1.5) + 1;
+      if (h0) { const b = L.tx(h0.s, x + 10, cy, { k: h0.k, f: F.B, s: fs, w: i < 0 ? 800 : 600, c: INK, b: 'middle', max: cw0 - 16 }); if (o.rowMark) o.rowMark(i, x + 10, cy, b); }
+      out.cols.forEach((C0, q) => {
+        const j = colJ(q), hot = o.hi && o.hi.i === i && o.hi.j === j;
+        L.tx(txt(i, j), C0.x + C0.w - 12, cy, { k: o.numK, f: F.M, s: fs, w: i < 0 || j < 0 ? 800 : 500, c: hot ? RED : INK, a: 'right', b: 'middle', max: C0.w - 16 });
+      });
+    }
+    return out;
+  }
+  return { bind, pivot, heaps, src, strips, landed, card, shelf, table };
+})();
+/* ── JELÖLT VÉGE ── */
+
+/* ════════════════ A lecke saját kódja ════════════════ */
+const U = Lesson.U, { clamp, lerp, smooth } = U;
+const F = Lesson.FONTS;
+const INK = '#1c2440', MUT = '#565d72', RED = '#c8401c', TEAL = '#0a6f86', GOOD = '#1d7a45', BAD = '#b3261e', OKR = '#8f5a0c', CARD = '#fffaf1';
+let L, c, GA = 1;
+const al = (a = 1) => { c.globalAlpha = GA * clamp(a); };
+const lab = (k) => L.lab(k);
+const fillIn = (k, v) => { let i = 0; return lab(k).replace(/#/g, () => (i < v.length ? String(v[i++]) : '#')); };
+const ln = (x1, y1, x2, y2, col, w = 2, dash) => { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.strokeStyle = col; c.lineWidth = w; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); };
+const D = DigSheet, PV = DigPivot;
+TtTipp.bind({ L: () => L, ga: () => GA });
+DigSheet.bind({ L: () => L, ga: () => GA });
+DigPivot.bind({ L: () => L, ga: () => GA });
+const { stamp, Tip, tipReset, veilIf, tipControls, tipHide, panelVeil, tipHead, tipFeedback } = TtTipp;
+const MCOL = MatChart.PAL;          // a műfajok (oszlopmező) színei: cinóber, kékeszöld, okker, szilva…
+
+function background() {
+  c.globalAlpha = 1;
+  const g = c.createRadialGradient(680, 480, 100, 680, 540, 1300); g.addColorStop(0, '#f7f1e6'); g.addColorStop(1, '#efe6d6');
+  c.fillStyle = g; c.fillRect(0, 0, 1920, 1080);
+  c.strokeStyle = 'rgba(28,36,64,.045)'; c.lineWidth = 1; c.beginPath();
+  for (let x = 0; x <= 1920; x += 40) { c.moveTo(x + .5, 0); c.lineTo(x + .5, 1080); }
+  for (let y = 0; y <= 1080; y += 40) { c.moveTo(0, y + .5); c.lineTo(1920, y + .5); }
+  c.stroke();
+}
+function arrow(x1, y1, x2, y2, col, w = 3) {
+  const an = Math.atan2(y2 - y1, x2 - x1); ln(x1, y1, x2 - Math.cos(an) * 10, y2 - Math.sin(an) * 10, col, w);
+  c.fillStyle = col; c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - 14 * Math.cos(an - .45), y2 - 14 * Math.sin(an - .45)); c.lineTo(x2 - 14 * Math.cos(an + .45), y2 - 14 * Math.sin(an + .45)); c.closePath(); c.fill();
+}
+function mark(x, y, a, ok, sz = 1) {          // pipa / X – rajzolt jel
+  al(a); c.lineWidth = 4.5; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = ok ? GOOD : BAD; c.beginPath();
+  if (ok) { c.moveTo(x - 10 * sz, y); c.lineTo(x - 3 * sz, y + 8 * sz); c.lineTo(x + 11 * sz, y - 9 * sz); } else { c.moveTo(x - 8 * sz, y - 8 * sz); c.lineTo(x + 8 * sz, y + 8 * sz); c.moveTo(x + 8 * sz, y - 8 * sz); c.lineTo(x - 8 * sz, y + 8 * sz); }
+  c.stroke(); c.lineCap = 'butt'; c.lineJoin = 'miter';
+}
+/* tévhit-pár: áthúzott kérdés → válasz */
+function myth(kq, ka, x, y, st, t0, a, o = {}) {
+  const s = o.s || 24;
+  al(a * clamp((st - t0) / .5)); const b = L.pill(lab(kq), x, y, { k: kq, a: 'left', s, f: F.D, i: 1, w: 500, bg: '#ffffff', bd: BAD, c: BAD, pad: 12 });
+  const q = clamp((st - t0 - 1.0) / .4);
+  if (q > 0) { al(a); ln(b.x + 10, b.y + b.h / 2, lerp(b.x + 10, b.x + b.w - 10, q), b.y + b.h / 2, BAD, 4); }
+  al(a * clamp((st - t0 - 1.4) / .5)); L.pill(lab(ka), b.x, y + (o.dy || 54), { k: ka, a: 'left', s: s - 2, w: 700, f: F.B, bg: GOOD, c: '#ffffff', pad: 10 });
+}
+/* a szöveg szóközeinek jelölése: cinóber háttér + alsó kapocs (a szóköz láthatatlan – így látszik) */
+function spaceMarks(s, x, y, fo, a) {
+  for (let j = 0; j < s.length; j++) {
+    if (s[j] !== ' ') continue;
+    const x0 = x + L.measure(s.slice(0, j), fo).w, w = Math.max(8, x + L.measure(s.slice(0, j + 1), fo).w - x0), h = fo.s;
+    al(a * .3); c.fillStyle = RED; c.fillRect(x0, y - h * .5, w, h);
+    al(a); c.strokeStyle = RED; c.lineWidth = 2.5; c.setLineDash([]); c.beginPath();
+    c.moveTo(x0 + 1, y + h * .22); c.lineTo(x0 + 1, y + h * .42); c.lineTo(x0 + w - 1, y + h * .42); c.lineTo(x0 + w - 1, y + h * .22); c.stroke();
+  }
+}
+
+/* ════════ a kitalált napló (seedelt generátor) ════════ */
+/* KITALÁLT súlyok (a generátor saját választása, nem mért adat): évfolyamonként a kölcsönzések aránya, a műfajok
+   aránya évfolyamonként, a kölcsönzési napok közepe műfajonként. */
+const WEV = [1.3, 1.15, 1.0, .8];
+const WMU = [[.40, .12, .10, .38], [.45, .14, .12, .29], [.50, .16, .16, .18], [.55, .15, .18, .12]];
+const NAPB = [16, 8, 11, 6];
+const listLab = (k) => lab(k).split(';').map((s) => s.trim()).filter(Boolean);
+function pick(r, w) { const s = w.reduce((p, q) => p + q, 0); let x = r() * s; for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) return i; } return w.length - 1; }
+let ROWS = [], ROWS8 = [], N = 0, EVS = [], LET = [], MU = [], DIRTY_T = [], DIRTY_I = [], CLASSES = [];
+function genData() {
+  EVS = listLab('évfolyamok').map(Number); LET = listLab('osztálybetűk'); MU = listLab('műfajok');
+  DIRTY_T = listLab('szóközös osztályok'); DIRTY_I = listLab('eltérő írásmódú osztály');
+  N = Math.round(L.num('kölcsönzések száma'));
+  const rnd = U.rngh(L.num('véletlenmag')), pT = L.num('szóközös sorok aránya') / 100, pI = L.num('eltérő írásmód aránya') / 100;
+  CLASSES = []; EVS.forEach((e) => LET.forEach((b) => CLASSES.push(e + '.' + b)));
+  ROWS = [];
+  for (let i = 0; i < N; i++) {
+    const ei = pick(rnd, EVS.map((_, k) => WEV[k % WEV.length])), ev = EVS[ei], b = LET[Math.floor(rnd() * LET.length)], cls = ev + '.' + b;
+    const mu = pick(rnd, MU.map((_, k) => (WMU[Math.min(ei, WMU.length - 1)][k] || .1)));
+    const fe = rnd() < .54 ? 1 : 2;
+    const nap = Math.max(1, Math.min(30, Math.round(NAPB[mu % NAPB.length] + (rnd() + rnd() + rnd() - 1.5) * 7)));
+    const d = rnd(); let os = cls;
+    if (DIRTY_T.includes(cls) && d < pT) os = cls + ' ';
+    else if (DIRTY_I.includes(cls) && d >= 1 - pI) os = ev + '. ' + b;
+    ROWS.push({ i, fe, ev, os, mu, nap });
+  }
+  const ext = Math.round(L.num('hosszabbítás'));
+  ROWS8 = ROWS.map((r) => (isMod(r) ? Object.assign({}, r, { nap: r.nap + ext }) : r));
+}
+const isMod = (r) => r.ev === EVS[0] && r.mu === 0;     // a 8. lépés hosszabbítása: a legalsó évfolyam regényei
+
+/* adattisztítás – a JS-oldal (az önellenőrzés a DigSheet-képletekkel veti össze) */
+const trimS = (s) => String(s).replace(/ +/g, ' ').replace(/^ | $/g, '');       // KIMETSZ: csak a 32-es szóköz
+const cleanOs = (s, lv) => (lv >= 2 ? trimS(s).split(' ').join('') : lv === 1 ? trimS(s) : s);
+D.fn('KIMETSZ', (A) => (typeof A[0].v === 'string' ? trimS(A[0].v) : A[0].v), { min: 1, max: 1 });
+D.fn('HELYETTE', (A) => { const s = A[0].v == null ? '' : String(A[0].v), o = String(A[1].v == null ? '' : A[1].v); return o === '' ? s : s.split(o).join(String(A[2].v == null ? '' : A[2].v)); }, { min: 3, max: 3 });
+
+/* ════════ mezők, kimutatás-beállítás ════════ */
+const FORDER = ['félév', 'évfolyam', 'osztály', 'műfaj', 'napok'];
+const FLD = {
+  'félév': { k: 'félév mező', get: (r) => r.fe, name: (v) => fillIn('félév érték', [v]), nk: 'félév érték' },
+  'évfolyam': { k: 'évfolyam mező', get: (r) => r.ev, name: (v) => fillIn('évfolyam érték', [v]), nk: 'évfolyam érték' },
+  'osztály': { k: 'osztály mező', get: (r, cl) => cleanOs(r.os, cl || 0), name: (v) => v, nk: 'osztálybetűk', sp: true },
+  'műfaj': { k: 'műfaj mező', get: (r) => r.mu, name: (v) => MU[v], nk: 'műfajok' },
+  'napok': { k: 'napok mező', num: true },
+};
+const AGGK = { 'darab': 'darab függvény', 'összeg': 'összeg függvény', 'átlag': 'átlag függvény' };
+const ORDER = (a, b) => {
+  if (typeof a === 'number' && typeof b === 'number') return a - b;
+  const x = cleanOs(String(a), 2), y = cleanOs(String(b), 2);
+  return x.localeCompare(y, 'hu', { numeric: true }) || String(a).length - String(b).length || String(a).localeCompare(String(b));
+};
+const FVALS = {};
+function fvals(f) { if (!FVALS[f]) FVALS[f] = [...new Set(ROWS.map((r) => FLD[f].get(r, 0)))].sort(ORDER); return FVALS[f]; }
+const cfg0 = (o) => Object.assign({ row: null, col: null, val: null, agg: 'darab', flt: null, fv: 0, cl: 0, mod: 0 }, o);
+const ckey = (q) => [q.row, q.col, q.val, q.val === 'napok' ? q.agg : 'darab', q.flt, q.flt ? q.fv : 0, q.cl, q.mod].join('|');
+const PCACHE = new Map(), HCACHE = new Map();
+function pv(q) {
+  const k = ckey(q); let P = PCACHE.get(k); if (P) return P;
+  const fr = q.row && FLD[q.row], fc = q.col && FLD[q.col], ff = q.flt && FLD[q.flt], fvv = ff && q.fv ? fvals(q.flt)[q.fv - 1] : null;
+  P = PV.pivot(q.mod ? ROWS8 : ROWS, {
+    row: fr ? (r) => fr.get(r, q.cl) : null, col: fc ? (r) => fc.get(r, q.cl) : null,
+    filter: ff && q.fv ? (r) => ff.get(r, q.cl) === fvv : null,
+    val: q.val === 'napok' ? (r) => r.nap : null, agg: q.val === 'napok' ? q.agg : 'darab', order: ORDER });
+  PCACHE.set(k, P); return P;
+}
+function heapsOf(q, g) {
+  const k = ckey(q) + '#' + [g.x, g.y, g.rowH, g.gap, g.w, g.rest ? 1 : 0].join(','); let H = HCACHE.get(k); if (H) return H;
+  H = PV.heaps(pv(q), g); HCACHE.set(k, H); return H;
+}
+const rowName = (q, v) => (q.row ? FLD[q.row].name(v) : lab('összesen felirat'));
+const rowK = (q) => (q.row ? FLD[q.row].nk : 'összesen felirat');
+const valHead = (q) => (q.val ? { s: fillIn('érték fejléc', [lab(AGGK[q.val === 'napok' ? q.agg : 'darab']), lab(FLD[q.val].k)]), k: 'érték fejléc' } : { s: lab('darab függvény'), k: 'darab függvény' });
+const fmtAgg = (q) => (v) => (v == null ? '–' : U.fmt(v, q.val === 'napok' && q.agg === 'átlag' ? 1 : 0));
+
+/* ════════ a napló ablaka (12 sor a 2000-ből, külön kis DigSheet – terv 0/6) ════════ */
+const WROWS = 12, WCW = [78, 106, 96, 126, 82];
+const WCACHE = new Map();
+function winSheet(s, mod) {
+  const k = s + '|' + mod; let S = WCACHE.get(k); if (S) return S;
+  const m = {}, R = (mod ? ROWS8 : ROWS).slice(s, s + WROWS);
+  FORDER.forEach((f, ci) => { m[D.colName(ci) + '1'] = { raw: lab(FLD[f].k), k: FLD[f].k }; });
+  R.forEach((r, j) => {
+    const rr = j + 2;
+    m['A' + rr] = { raw: r.fe, k: 'félév mező' }; m['B' + rr] = { raw: r.ev, k: 'évfolyamok' }; m['C' + rr] = { raw: r.os, k: 'osztálybetűk' };
+    m['D' + rr] = { raw: MU[r.mu], k: 'műfajok' }; m['E' + rr] = { raw: r.nap, k: 'napok mező' };
+  });
+  S = D.create({ cols: 5, rows: R.length + 1, cells: m }); WCACHE.set(k, S); return S;
+}
+function naplo(x, y, a, o = {}) {
+  const s = o.start || 0, S = winSheet(s, o.mod ? 1 : 0);
+  al(a); L.tx(lab('napló cím'), x, y - 24, { k: 'napló cím', s: 26, w: 700, f: F.B, c: INK, b: 'middle' });
+  stamp('kitalált', x + 290, y - 26, a);
+  const V = D.view(L, S, { x, y, cw: WCW, rh: 30, fs: 22, hdr: false, head: 1, a, hi: o.hi, dim: o.dim, flash: o.flash, flashRefs: o.flashRefs });
+  /* görgetősáv: a hüvelyk a 12 / N arányban */
+  const sx = V.x + V.w + 10, sy = V.y, sh = V.h, th = Math.max(10, sh * WROWS / N), ty = sy + (sh - th) * s / Math.max(1, N - WROWS);
+  al(a); c.fillStyle = 'rgba(28,36,64,.08)'; c.beginPath(); c.roundRect(sx, sy, 12, sh, 6); c.fill();
+  c.fillStyle = INK; c.beginPath(); c.roundRect(sx, ty, 12, th, 6); c.fill();
+  if (o.label !== false) { al(a); L.tx(fillIn('napló sorai felirat', [s + 1, s + WROWS, N]), x, V.y + V.h + 22, { k: 'napló sorai felirat', s: 22, w: 500, f: F.B, c: MUT, b: 'middle' }); }
+  return V;
+}
+const WIN = { x: 40, y: 110 };
+const SRCBOX = { x: 330, y: 150, w: 210, h: 320 };      // a csíkok innen (a napló ablakából) indulnak
+let SRC = null;
+
+/* ════════ polcok és mezőkártyák (húzható) ════════ */
+const SHELVES = ['sor', 'oszlop', 'érték', 'szűrő'];
+const SHK = { sor: 'row', oszlop: 'col', 'érték': 'val', 'szűrő': 'flt' };
+const SHPOS = { sor: [40, 650], oszlop: [350, 650], 'érték': [40, 775], 'szűrő': [350, 775] };
+const SHW = 290, SHH = 108, CARDY = 600;
+function shelfOf(q, f) { for (const sh of SHELVES) if (q[SHK[sh]] === f) return sh; return null; }
+function chipOf(q, sh) {
+  if (sh === 'érték') return { s: lab(AGGK[q.val === 'napok' ? q.agg : 'darab']), k: AGGK[q.val === 'napok' ? q.agg : 'darab'], c: TEAL };
+  if (sh === 'szűrő') return q.fv ? { s: FLD[q.flt].name(fvals(q.flt)[q.fv - 1]), k: FLD[q.flt].nk, c: OKR } : { s: lab('mind felirat'), k: 'mind felirat', c: OKR };
+  return null;
+}
+/* S: a jelenet állapota ({cfg, drag, anim, hits}); visszaad: a polcok dobozai */
+function shelvesUI(S, st, a, act, o = {}) {
+  const q = S.cfg, hits = [], boxes = {};
+  const msgOn = S.msg != null && st - S.msg < 2.5 && st >= S.msg;
+  if (!msgOn) { al(a); L.tx(lab('mezők felirat'), 40, CARDY - 40, { k: 'mezők felirat', s: 22, w: 600, f: F.B, c: MUT, b: 'middle' }); }
+  /* a kártyák helye a listában */
+  let x = 40; const listBox = {};
+  FORDER.forEach((f) => { const w = L.measure(lab(FLD[f].k), { f: F.B, s: 22, w: 700 }).w + 34; listBox[f] = { x, y: CARDY - 22, w, h: 44 }; x += w + 8; });
+  /* polcok */
+  const dragOver = S.drag && S.drag.moved ? shelfAt(S.drag.x, S.drag.y) : null;
+  SHELVES.forEach((sh) => { const [sx, sy] = SHPOS[sh]; boxes[sh] = PV.shelf(L, lab(sh + ' polc'), sx, sy, SHW, SHH, { k: sh + ' polc', a, hot: dragOver === sh }); });
+  /* kártyaanimáció (a lépés elején egy mező a listából a polcra repül) */
+  const an = S.anim, au = an ? smooth(clamp((st - an.t) / .7)) : 1;
+  FORDER.forEach((f) => {
+    const sh = shelfOf(q, f), lb = listBox[f], dragging = S.drag && S.drag.f === f && S.drag.moved;
+    const flying = an && an.f === f && au < 1;
+    PV.card(L, lab(FLD[f].k), lb.x, lb.y + 22, { k: FLD[f].k, a, ghost: !!sh || dragging });
+    if (!sh || dragging) { if (!sh) hits.push({ f, from: null, box: lb }); return; }
+    const sl = boxes[sh].slot, tx0 = sl.x + 10, ty0 = sl.y + sl.h / 2;
+    const cx = flying ? lerp(lb.x, tx0, au) : tx0, cy = flying ? lerp(lb.y + 22, ty0, au) - 60 * Math.sin(Math.PI * au) : ty0;
+    const b = PV.card(L, lab(FLD[f].k), cx, cy, { k: FLD[f].k, a, chip: flying ? null : chipOf(q, sh), hot: flying });
+    hits.push({ f, from: sh, box: b });
+  });
+  if (S.drag && S.drag.moved) PV.card(L, lab(FLD[S.drag.f].k), S.drag.x - 30, S.drag.y, { k: FLD[S.drag.f].k, a, hot: true });
+  if (S.msg != null && st - S.msg < 2.5 && st >= S.msg) { al(a * clamp((2.5 - (st - S.msg)) / .4)); L.pill(lab('elutasít felirat'), 40, CARDY - 40, { k: 'elutasít felirat', s: 22, w: 700, f: F.B, c: '#ffffff', bg: BAD, pad: 10, a: 'left' }); }
+  S.hits = hits;
+  if (act && o.interactive !== false && !S.qaDrag) dragLogic(S, st);
+  return boxes;
+}
+function shelfAt(x, y) {
+  for (const sh of SHELVES) { const [sx, sy] = SHPOS[sh]; if (x >= sx && x <= sx + SHW && y >= sy && y <= sy + SHH) return sh; }
+  return null;
+}
+function dragLogic(S, st) {
+  const p = L.pointer;
+  if (p.pressed) {
+    const h = S.hits.find((q) => p.px >= q.box.x && p.px <= q.box.x + q.box.w && p.py >= q.box.y && p.py <= q.box.y + q.box.h);
+    if (h) S.drag = { f: h.f, from: h.from, x0: p.px, y0: p.py, x: p.px, y: p.py, moved: false };
+  }
+  if (S.drag) {
+    if (p.down || p.pressed) { S.drag.x = p.x; S.drag.y = p.y; if (Math.hypot(p.x - S.drag.x0, p.y - S.drag.y0) > 8) S.drag.moved = true; }
+    if (p.released || !p.down) {
+      const d = S.drag; S.drag = null;
+      if (!d.moved) clickField(S, d.f, d.from, st);
+      else dropField(S, d.f, d.from, shelfAt(p.released ? p.x : d.x, p.released ? p.y : d.y), st);
+    }
+  }
+}
+function clickField(S, f, from, st) {
+  if (from === 'szűrő') { const q = Object.assign({}, S.cfg); q.fv = (q.fv + 1) % (fvals(f).length + 1); setCfg(S, q, st); return; }
+  if (from) return;
+  dropField(S, f, null, S.target, st);
+}
+function dropField(S, f, from, to, st) {
+  const q = Object.assign({}, S.cfg);
+  if (to === from) return;
+  if (to && to !== 'érték' && f === 'napok') { S.msg = st; return; }
+  const old = to ? q[SHK[to]] : null;
+  SHELVES.forEach((sh) => { if (q[SHK[sh]] === f) q[SHK[sh]] = null; });
+  if (to) {
+    q[SHK[to]] = f;
+    if (from && old && old !== f) { if (from === 'érték' || to === 'érték') { if (from !== 'érték' && old !== 'napok') q[SHK[from]] = old; } else q[SHK[from]] = old; }
+    if (to === 'szűrő') q.fv = 1;
+  }
+  if (!q.flt) q.fv = 0;
+  if (q.val !== 'napok') q.agg = 'darab';
+  setCfg(S, q, st);
+}
+function setCfg(S, q, st) { S.prev = S.cfg; S.cfg = q; S.t0 = st; S.D = 1.0; S.fl = .6; S.anim = null; }
+
+/* ════════ kupacok rajza ════════ */
+const GEO = { x: 850, y: 124, rowH: 26, gap: 12, w: 420, depth: 6 };
+const LABX = 690;
+const GEOBIG = { x: 850, y: 124, rowH: 34, gap: 16, w: 420, depth: 8 };
+function geoFor(S, base, big) {
+  const n = Math.max(pv(S.cfg).rk.length, S.prev === 'src' ? 0 : pv(S.prev).rk.length);
+  return n <= 6 ? Object.assign({}, big || GEOBIG, { rest: base.rest }) : base;
+}
+function heapsDraw(S, st, a, g, o = {}) {
+  const q = S.cfg, P = pv(q), H = heapsOf(q, g), t = st - S.t0, fromSrc = S.prev === 'src';
+  const A = fromSrc ? SRC : heapsOf(S.prev, g).pos;
+  const dirty = o.dirty, colOf = (i) => (dirty && ROWS[i].os !== cleanOs(ROWS[i].os, 2) ? RED : q.col ? MCOL[P.cj[i] % MCOL.length] : TEAL);
+  PV.strips(L, A, H.pos, t, { D: S.D, fl: S.fl, sw: H.sw, sh: H.sh, a, hidden: fromSrc, col: colOf, alpha: (i) => (P.gi[i] < 0 ? .28 : 1), arc: fromSrc ? 70 : 30 });
+  /* csoportfeliratok és számlálók */
+  const done = S.D + S.fl;
+  P.rk.forEach((v, i) => {
+    const M = P.members[i], tf = fromSrc ? S.D * M[0] / N + S.fl * .6 : .2, la = a * clamp((t - tf) / .35);
+    if (la <= .005) return;
+    const y = H.rowY(i), s = rowName(q, v), fo = { f: F.B, s: 22, w: 700 };
+    al(la); L.tx(s, LABX, y + 1, { k: rowK(q), f: F.B, s: 22, w: 700, c: INK, b: 'middle', max: g.x - LABX - 14 });
+    if (FLD[q.row] && FLD[q.row].sp && o.marks !== false) spaceMarks(s, LABX, y + 1, fo, la);
+    const n = fromSrc ? PV.landed(P, i, t, { D: S.D, fl: S.fl, n: N }) : M.length, ca = fromSrc ? la : a * clamp((t - done * .7) / .3);
+    const ex = fromSrc ? g.x + Math.ceil(n / g.depth) * H.pitch : H.end[i];
+    if (n > 0 && ca > .005 && o.valLabel) { const vl = o.valLabel(i); al(ca * vl.a); L.pill(vl.s, ex + 10, y, { k: vl.k, f: F.M, s: 22, w: 700, c: '#ffffff', bg: TEAL, pad: 7, a: 'left' }); }
+    else if (n > 0 && ca > .005) { al(ca); L.tx(fillIn('kupac szám felirat', [U.fmt(n)]), ex + 10, y + 1, { k: 'kupac szám felirat', f: F.M, s: 22, w: 700, c: INK, b: 'middle' }); }
+  });
+  if (H.restRow >= 0) {
+    const nRest = N - P.N, y = H.rowY(H.restRow), ra = a * clamp((t - .3) / .4);
+    if (nRest > 0 && ra > .005) {
+      al(ra); L.tx(lab('kimaradt felirat'), LABX, y + 1, { k: 'kimaradt felirat', f: F.B, s: 22, w: 600, c: MUT, b: 'middle', max: g.x - LABX - 14 });
+      L.tx(U.fmt(nRest), H.restEnd + 10, y + 1, { k: 'kimaradt felirat', f: F.M, s: 22, w: 700, c: MUT, b: 'middle' });
+    }
+  }
+  let bottom = H.rowY(P.rk.length - 1 + (H.restRow >= 0 ? 1 : 0)) + g.rowH / 2;
+  if (q.col && o.legend !== false) { MatChart.legend(L, P.ck.map((v, j) => ({ s: FLD[q.col].name(v), k: FLD[q.col].nk, c: MCOL[j % MCOL.length] })), LABX, bottom + 30, { dir: 'right', a: a * clamp((t - .3) / .4), s: 22 }); bottom += 50; }
+  return { P, H, bottom };
+}
+function heapTitle(a, y = 86) { al(a); L.tx(lab('kupacok cím'), LABX, y, { k: 'kupacok cím', s: 26, w: 700, f: F.B, c: INK, b: 'middle' }); }
+function resultTable(q, x, y, a, o = {}) {
+  const P = pv(q), fmt = o.pct ? (v, i, j) => U.fmt(P.share(i, j) * 100, 1) + ' %' : fmtAgg(q);
+  const opt = (aa) => Object.assign({ a: aa, rh: o.rh || 34, cw0: 'auto', cw: 'auto', right: o.right,
+    corner: q.row ? { s: lab(FLD[q.row].k), k: FLD[q.row].k } : null,
+    rows: P.rk.map((v) => ({ s: rowName(q, v), k: rowK(q) })), cols: P.ck.map((v) => (q.col ? { s: FLD[q.col].name(v), k: FLD[q.col].nk } : null)),
+    tot: { s: lab('összesen felirat'), k: 'összesen felirat' }, valHead: o.pct ? { s: lab('arány felirat'), k: 'arány felirat' } : valHead(q), fmt, numK: o.pct ? 'arány felirat' : AGGK[q.val === 'napok' ? q.agg : 'darab'],
+    rowMark: q.row && FLD[q.row].sp ? (i, xx, yy) => { if (i >= 0) spaceMarks(rowName(q, P.rk[i]), xx, yy, { f: F.B, s: 22, w: 600 }, a); } : null }, o.extra || {});
+  const T0 = PV.table(L, P, x, y, opt(0));
+  al(a); L.tx(lab('eredmény cím'), T0.x, y - 24, { k: 'eredmény cím', s: 24, w: 700, f: F.B, c: INK, b: 'middle' });
+  return PV.table(L, P, x, y, opt(a));
+}
+
+/* ════════ a jelenetállapotok (kimutatás-lépések: 2, 3, 4, 6, 7) ════════ */
+const DEF = {
+  2: { cfg: { row: 'évfolyam' }, prev: 'src', t0: 1.0, D: 2.6, fl: .7, anim: { f: 'évfolyam', t: .2 }, target: 'sor' },
+  3: { cfg: { row: 'évfolyam', val: 'napok', agg: 'összeg' }, prev: 'same', t0: 0, D: .1, fl: .1, anim: { f: 'napok', t: .2 }, target: 'érték' },
+  4: { cfg: { row: 'évfolyam', col: 'műfaj', val: 'napok', agg: 'darab' }, prev: { row: 'évfolyam', val: 'napok', agg: 'darab' }, t0: 1.0, D: 1.2, fl: .6, anim: { f: 'műfaj', t: .2 }, target: 'oszlop' },
+  6: { cfg: { row: 'évfolyam', col: 'műfaj', val: 'napok', agg: 'darab', flt: 'félév', fv: 1 }, prev: { row: 'évfolyam', col: 'műfaj', val: 'napok', agg: 'darab' }, t0: 1.0, D: 1.2, fl: .6, anim: { f: 'félév', t: .2 }, target: 'szűrő' },
+  7: { cfg: { row: 'évfolyam', col: 'műfaj', val: 'napok', agg: 'darab' }, prev: 'same', t0: 0, D: .1, fl: .1, anim: null, target: 'sor' },
+};
+const SS = {};
+function resetPS(n) {
+  const d = DEF[n], S = SS[n] || (SS[n] = {});
+  S.cfg = cfg0(d.cfg); S.prev = d.prev === 'src' ? 'src' : d.prev === 'same' ? S.cfg : cfg0(d.prev);
+  S.t0 = d.t0; S.D = d.D; S.fl = d.fl; S.anim = d.anim; S.target = d.target; S.drag = null; S.msg = null; S.hits = [];
+  S.pct = false; S.chart = 'csoportosított'; S.ct = -9; S.qaDrag = false;
+  return S;
+}
+
+/* ════════ 1. Tippelj! ════════ */
+let P1 = null;
+function scene1(st, a) {
+  tipHead(P1, st, a, 'tipp kérdés', { q2: 'tipp kérdés 2', qv: [U.fmt(N), EVS.length] });
+  if (P1.guess) tipFeedback(P1, st, a, 'auto');
+  naplo(40, 380, a);
+  /* a napló „fala”: egy pötty egy kölcsönzés */
+  const cols = 50, rowsN = Math.ceil(N / cols), X0 = 700, Y0 = 300, pw = 620 / cols, ph = Math.min(10, 330 / rowsN);
+  const shown = Math.floor(clamp((st - .4) / 2.2) * N);
+  al(a); c.fillStyle = TEAL;
+  for (let i = 0; i < shown; i++) c.fillRect(X0 + (i % cols) * pw, Y0 + Math.floor(i / cols) * ph, pw - 3, ph - 3);
+  al(a * clamp((st - 2.4) / .5)); L.tx(fillIn('fal felirat', [U.fmt(N)]), X0, Y0 + rowsN * ph + 24, { k: 'fal felirat', s: 24, w: 700, f: F.B, c: INK, b: 'middle' });
+  /* a tipp után: négy üres polc */
+  const pa = P1.guess ? a * clamp((st - P1.gt - 4.5) / .6) : 0;
+  if (pa > .005) {
+    al(pa); L.tx(lab('polcok felirat'), X0, 750, { k: 'polcok felirat', s: 26, w: 700, f: F.D, i: 1, c: RED, b: 'middle' });
+    SHELVES.forEach((sh, k) => PV.shelf(L, lab(sh + ' polc'), X0 + (k % 2) * 320, 785 + Math.floor(k / 2) * 120, 300, 104, { k: sh + ' polc', a: pa }));
+  }
+}
+
+/* ════════ 2. Csoportosítás ════════ */
+function scene2(st, a, act) {
+  const S = SS[2];
+  naplo(WIN.x, WIN.y, a);
+  shelvesUI(S, st, a, act);
+  heapTitle(a);
+  heapsDraw(S, st, a, geoFor(S, GEO));
+  al(a * clamp((st - 4) / .5)); L.pill(lab('csoport szabály felirat'), 40, 940, { k: 'csoport szabály felirat', s: 26, w: 700, f: F.D, i: 1, c: '#ffffff', bg: RED, pad: 14, a: 'left' });
+}
+
+/* ════════ 3. Összesítés ════════ */
+function scene3(st, a, act) {
+  const S = SS[3], q = S.cfg;
+  naplo(WIN.x, WIN.y, a);
+  shelvesUI(S, st, a, act);
+  heapTitle(a);
+  const P3 = pv(q), fa = fmtAgg(q), vk = AGGK[q.val === 'napok' ? q.agg : 'darab'];
+  const h = heapsDraw(S, st, a, geoFor(S, GEO), { valLabel: (i) => ({ s: fa(P3.cell(i, -1)), k: vk, a: 1 }) });
+  const ta = a * clamp((st - 1.0) / .5);
+  resultTable(q, 0, Math.max(h.bottom + 70, 420), ta, { right: 1330, rh: P3.rk.length > 8 ? 30 : 34 });
+  al(ta); L.pill(lab('egy sor felirat'), 40, 940, { k: 'egy sor felirat', s: 24, w: 700, f: F.D, i: 1, c: INK, bg: CARD, bd: INK, pad: 12, a: 'left' });
+  const mk = q.val === 'napok' ? q.agg + ' magyarázat' : 'darab magyarázat';
+  al(ta); L.pill(lab(mk), 40, 1000, { k: mk, s: 24, w: 700, f: F.B, c: '#ffffff', bg: TEAL, pad: 12, a: 'left' });
+}
+
+/* ════════ 4. Kereszttábla ════════ */
+function scene4(st, a, act) {
+  const S = SS[4], q = S.cfg;
+  naplo(WIN.x, WIN.y, a);
+  shelvesUI(S, st, a, act);
+  heapTitle(a);
+  const h = heapsDraw(S, st, a, geoFor(S, GEO));
+  const ta = a * clamp((st - S.t0 - 1.4) / .5);
+  resultTable(q, 0, Math.max(h.bottom + 60, 420), ta, { right: 1330, rh: pv(q).rk.length > 8 ? 30 : 34 });
+  myth('tévhit kérdés 4', 'tévhit válasz 4', 40, 935, st, 1.5, a);
+}
+
+/* ════════ 5. Tévhit: annyi kupac, ahány osztály? ════════ */
+let P5 = null;
+const S5 = { cl: 0, prevCl: 0, t1: -9 };
+const G5 = { x: 850, y: 352, rowH: 24, gap: 10, w: 420, depth: 6 };
+let W5 = 0, SEL5 = { trail: 2, inner: 3 };
+function reset5() { S5.cl = 0; S5.prevCl = 0; S5.t1 = -9; }
+function sheet5(cl) {
+  const m = { A1: { raw: lab('évfolyam mező'), k: 'évfolyam mező' }, B1: { raw: lab('osztály mező'), k: 'osztály mező' }, C1: { raw: lab('tisztítva mező'), k: 'tisztítva mező' } };
+  const f = cl === 1 ? lab('tisztítás 1 képlet') : cl === 2 ? lab('tisztítás 2 képlet') : null;
+  ROWS.slice(W5, W5 + WROWS).forEach((r, j) => {
+    m['A' + (j + 2)] = { raw: r.ev, k: 'évfolyamok' }; m['B' + (j + 2)] = { raw: r.os, k: 'osztálybetűk' };
+    if (f) m['C' + (j + 2)] = { raw: D.shift(f, j, 0), k: cl === 1 ? 'tisztítás 1 képlet' : 'tisztítás 2 képlet' };
+  });
+  return D.create({ cols: 3, rows: WROWS + 1, cells: m });
+}
+const SH5 = [];
+function scene5(st, a, act) {
+  tipHead(P5, st, a, 'tipp kérdés 5', { q2: 'tipp kérdés 5 b', qv: [CLASSES.length] });
+  if (P5.guess) tipFeedback(P5, st, a, 'auto');
+  /* bal: a napló ablaka a „piszkos” sorokkal, a tisztító oszlop képlettel */
+  const S = SH5[S5.cl], V = D.view(L, S, { x: 40, y: 340, cw: [110, 120, 130], rh: 30, fs: 22, hdr: false, head: 1, a, sel: S5.cl ? 'C' + (S5.cl === 1 ? SEL5.inner : SEL5.trail) : null, flash: st - S5.t1, flashRefs: S5.cl ? D.cells('C2:C' + (WROWS + 1)) : [] });
+  al(a); L.tx(lab('napló cím'), 40, 316, { k: 'napló cím', s: 24, w: 700, f: F.B, c: INK, b: 'middle' });
+  stamp('kitalált', 290, 314, a);
+  for (let j = 0; j < WROWS; j++) {
+    ['B', 'C'].forEach((col) => {
+      const ref = col + (j + 2), v = S.val(ref); if (typeof v !== 'string' || v.indexOf(' ') < 0) return;
+      const b = V.cell(ref); spaceMarks(v, b.x + 10, b.y + b.h / 2 + 1, { f: F.B, s: 22, w: 500 }, a);
+    });
+  }
+  if (S5.cl) D.bar(L, S, 'C' + (S5.cl === 1 ? SEL5.inner : SEL5.trail), { x: 40, y: V.y + V.h + 24, w: 600, s: 22, a });
+  const ly = V.y + V.h + (S5.cl ? 100 : 40);
+  /* jelmagyarázat: szóköz a végén / a közepén */
+  const leg = (k, s, y) => { al(a); const fo = { f: F.B, s: 22, w: 600 }; L.tx(s, 40, y, Object.assign({ k: 'osztálybetűk', c: INK, b: 'middle' }, fo)); spaceMarks(s, 40, y, fo, a); al(a); L.tx(lab(k), 40 + L.measure(s, fo).w + 24, y, { k, s: 22, w: 600, f: F.B, c: RED, b: 'middle' }); };
+  if (DIRTY_T.length) leg('szóköz vége felirat', DIRTY_T[0] + ' ', ly);
+  if (DIRTY_I.length) { const [e, b] = DIRTY_I[0].split('.'); leg('szóköz közepe felirat', e + '. ' + b, ly + 44); }
+  /* jobb: a kupacok – a tipp után repülnek */
+  al(a); L.pill(lab('sor polc') + ': ' + lab('osztály mező'), 690, 316, { k: 'osztály mező', s: 22, w: 700, f: F.B, c: INK, bg: CARD, bd: INK, pad: 8, a: 'left' });
+  if (!P5.guess) return;
+  const HS = { cfg: cfg0({ row: 'osztály', cl: S5.cl }), prev: S5.t1 < 0 ? 'src' : cfg0({ row: 'osztály', cl: S5.prevCl }), t0: S5.t1 < 0 ? P5.gt + .3 : S5.t1, D: S5.t1 < 0 ? 2.6 : 1.0, fl: S5.t1 < 0 ? .7 : .6 };
+  const h = heapsDraw(HS, st, a, G5, { dirty: true });
+  const P = h.P, ka = a * clamp((st - HS.t0 - HS.D - HS.fl) / .4);
+  if (ka > .005) {
+    al(ka); L.pill(fillIn('kupacszám felirat', [P.rk.length, CLASSES.length]), 690, h.bottom + 40, { k: 'kupacszám felirat', s: 26, w: 700, f: F.B, c: '#ffffff', bg: P.rk.length > CLASSES.length ? RED : GOOD, pad: 12, a: 'left' });
+    al(ka); L.pill(lab('karakterenként felirat'), 690, h.bottom + 96, { k: 'karakterenként felirat', s: 24, w: 700, f: F.D, i: 1, c: RED, bg: CARD, bd: RED, pad: 10, a: 'left' });
+  }
+}
+function setClean(cl, st) { if (cl === S5.cl) return; S5.prevCl = S5.cl; S5.cl = cl; S5.t1 = st; }
+
+/* ════════ 6. Szűrő és arány ════════ */
+function scene6(st, a, act) {
+  const S = SS[6], q = S.cfg, P = pv(q);
+  naplo(WIN.x, WIN.y, a, { label: false });
+  al(a); L.pill(fillIn('érintetlen felirat', [U.fmt(N)]), 40, WIN.y + 412, { k: 'érintetlen felirat', s: 22, w: 700, f: F.B, c: '#ffffff', bg: GOOD, pad: 8, a: 'left' });
+  shelvesUI(S, st, a, act);
+  heapTitle(a);
+  const h = heapsDraw(S, st, a, geoFor(S, Object.assign({}, GEO, { rest: true }), { x: 850, y: 124, rowH: 30, gap: 14, w: 420, depth: 7 }));
+  const ta = a * clamp((st - S.t0 - 1.2) / .5);
+  resultTable(q, 0, Math.max(h.bottom + 60, 420), ta, { right: 1330, pct: S.pct, rh: pv(q).rk.length > 8 ? 30 : 32 });
+  myth('tévhit kérdés 6', 'tévhit válasz 6', 40, 935, st, 1.5, a);
+  void P;
+}
+
+/* ════════ 7. Diagram ════════ */
+function scene7(st, a, act) {
+  const S = SS[7], q = S.cfg, P = pv(q);
+  naplo(WIN.x, WIN.y, a);
+  shelvesUI(S, st, a, act);
+  const stacked = S.chart === 'halmozott', u = smooth(clamp((st - S.ct) / .6)), wS = stacked ? u : 1 - u;
+  const nR = P.rk.length, nC = P.ck.length, vals = (j) => P.rk.map((_, i) => P.cell(i, q.col ? j : -1) || 0);
+  const tops = P.rk.map((_, i) => (q.col ? P.ck.reduce((s, _2, j) => s + (P.cell(i, j) || 0), 0) : P.cell(i, -1) || 0));
+  const mx = Math.max(1, ...(wS > .5 ? tops : P.rk.flatMap((_, i) => P.ck.map((_2, j) => P.cell(i, q.col ? j : -1) || 0))));
+  const step = MatChart.nice(mx, 5), max = Math.ceil(mx * 1.08 / step) * step;
+  const X = 770, Y = 170, W = 540, H = 400;
+  al(a); L.tx(fillIn('diagram cím', [lab(FLD[q.row || 'évfolyam'].k), q.col ? lab(FLD[q.col].k) : '–']), 700, 96, { k: 'diagram cím', s: 28, w: 700, f: F.D, c: INK, b: 'middle', max: 640 });
+  const ch = MatChart.create(L, { x: X, y: Y, w: W, h: H, n: nR, max, step, gap: .3 });
+  ch.axes({ a, cats: P.rk.map((v) => ({ s: rowName(q, v), k: rowK(q) })), cs: 22, yName: { s: lab(AGGK[q.val === 'napok' ? q.agg : 'darab']), k: AGGK[q.val === 'napok' ? q.agg : 'darab'] } });
+  /* csoportosított: soronként nC keskeny oszlop egymás mellett (eltolt diagramokkal) */
+  const ga = a * (1 - wS), sa = a * wS;
+  if (ga > .005) {
+    const bw = ch.band * .7 / nC;
+    P.ck.forEach((_, j) => { const off = -ch.band * .35 + bw * (j + .5); MatChart.create(L, { x: X + off, y: Y, w: W, h: H, n: nR, max, step, gap: .3 }).bars(vals(j), { a: ga, bw: bw - 3, col: MCOL[j % MCOL.length] }); });
+  }
+  /* halmozott: a halmozott összegek felülről lefelé rajzolva – a kisebb takarja a nagyobb alját */
+  if (sa > .005) {
+    for (let j = nC - 1; j >= 0; j--) {
+      const cum = P.rk.map((_, i) => { let s = 0; for (let k = 0; k <= j; k++) s += P.cell(i, q.col ? k : -1) || 0; return s; });
+      ch.bars(cum, { a: sa, col: MCOL[j % MCOL.length], values: j === nC - 1 ? (v) => U.fmt(v) : false, vs: 22 });
+    }
+    const imax = tops.indexOf(Math.max(...tops));
+    al(sa * clamp((st - S.ct - .6) / .4)); L.pill(lab('sorösszeg felirat'), ch.X(imax) + ch.bw / 2 + 12, ch.Y(tops[imax]) - 30, { k: 'sorösszeg felirat', s: 22, w: 700, f: F.B, c: INK, bg: CARD, bd: INK, pad: 8, a: 'left', clamp: 20 });
+  }
+  if (q.row && FLD[q.row].sp) P.rk.forEach((v, i) => { const s = rowName(q, v), fo = { f: F.B, s: 22, w: 600 }, w = L.measure(s, fo).w; spaceMarks(s, ch.X(i) - w / 2, ch.base + 12 + 13, fo, a); });
+  if (q.col) MatChart.legend(L, P.ck.map((v, j) => ({ s: FLD[q.col].name(v), k: FLD[q.col].nk, c: MCOL[j % MCOL.length] })), 700, 680, { dir: 'right', a, s: 22 });
+  const pa = (k) => a * clamp((st - .4 - k * .4) / .4);
+  [['kategória felirat', 920], ['magasság felirat', 970], ['szín felirat', 1020]].forEach(([k, y], i) => { al(pa(i)); L.pill(lab(k), 40, y, { k, s: 22, w: 700, f: F.B, c: INK, bg: CARD, bd: TEAL, pad: 8, a: 'left' }); });
+}
+
+/* ════════ 8. Képlet vagy kimutatás? ════════ */
+const S8 = { mod: false, ref: false, tm: -9, tr: -9 };
+function reset8() { S8.mod = false; S8.ref = false; S8.tm = -9; S8.tr = -9; }
+let SH8 = [null, null];
+function sheet8(mod) {
+  const m = {}, R = mod ? ROWS8 : ROWS, f = lab('SZUMHA képlet');
+  FORDER.forEach((fd, ci) => { m[D.colName(ci) + '1'] = lab(FLD[fd].k); });
+  R.forEach((r, j) => { const rr = j + 2; m['A' + rr] = r.fe; m['B' + rr] = r.ev; m['C' + rr] = r.os; m['D' + rr] = MU[r.mu]; m['E' + rr] = r.nap; });
+  m.G1 = { raw: lab('évfolyam mező'), k: 'évfolyam mező' }; m.H1 = { raw: fillIn('érték fejléc', [lab('összeg függvény'), lab('napok mező')]), k: 'érték fejléc' };
+  EVS.forEach((e, i) => { m['G' + (i + 2)] = { raw: e, k: 'évfolyamok' }; m['H' + (i + 2)] = { raw: D.shift(f, i, 0), k: 'SZUMHA képlet' }; });
+  return D.create({ cols: 8, rows: N + 1, cells: m });
+}
+const Q8 = (mod) => cfg0({ row: 'évfolyam', val: 'napok', agg: 'összeg', mod: mod ? 1 : 0 });
+function scene8(st, a, act) {
+  const mod = S8.mod, shown = mod && S8.ref;
+  const hiMod = {};
+  if (mod) ROWS8.slice(0, WROWS).forEach((r, j) => { if (isMod(r)) hiMod['E' + (j + 2)] = OKR; });
+  naplo(WIN.x, WIN.y, a, { mod, hi: hiMod, flash: st - S8.tm, flashRefs: Object.keys(hiMod) });
+  if (mod) { al(a * clamp((st - S8.tm) / .4)); L.pill(fillIn('módosítva felirat', [U.fmt(ROWS.filter(isMod).length), Math.round(L.num('hosszabbítás'))]), 40, 560, { k: 'módosítva felirat', s: 22, w: 700, f: F.B, c: '#ffffff', bg: OKR, pad: 8, a: 'left' }); }
+  /* bal: a képletes megoldás */
+  const S = SH8[mod ? 1 : 0];
+  al(a); L.tx(lab('képlet cím'), 40, 620, { k: 'képlet cím', s: 24, w: 700, f: F.B, c: INK, b: 'middle' });
+  const V = D.view(L, S, { x: 40, y: 645, cols: [6, 7], rows: [1, EVS.length + 1], cw: [120, 170], rh: 34, fs: 22, hdr: false, head: 1, a, sel: 'H2', flash: st - S8.tm, flashRefs: mod ? ['H2'] : [] });
+  D.bar(L, S, 'H2', { x: 40, y: V.y + V.h + 22, w: 620, s: 22, a });
+  if (mod) { al(a * clamp((st - S8.tm - .3) / .4)); L.pill(lab('azonnal felirat'), V.x + V.w + 16, V.y + 34 + 17, { k: 'azonnal felirat', s: 22, w: 700, f: F.B, c: '#ffffff', bg: GOOD, pad: 8, a: 'left' }); }
+  /* jobb: a kimutatás – frissítésig a régi számokat mutatja */
+  al(a); L.tx(lab('kimutatás cím'), 700, 96, { k: 'kimutatás cím', s: 24, w: 700, f: F.B, c: INK, b: 'middle' });
+  stamp('modell', 1000, 94, a);
+  const q = Q8(shown), Pn = pv(Q8(mod)), Ps = pv(q);
+  const stale = [];
+  if (mod && !shown) { Ps.rk.forEach((_, i) => { if (Ps.cell(i, -1) !== Pn.cell(i, -1)) stale.push([i, -1]); }); stale.push([-1, -1]); }
+  const T = PV.table(L, Ps, 700, 140, { a, rh: 40, cw0: 'auto', cw: 'auto', cwMin: 160, corner: { s: lab('évfolyam mező'), k: 'évfolyam mező' },
+    rows: Ps.rk.map((v) => ({ s: rowName(q, v), k: 'évfolyam érték' })), tot: { s: lab('összesen felirat'), k: 'összesen felirat' }, valHead: valHead(q), fmt: fmtAgg(q), numK: 'összeg függvény', stale });
+  if (mod) {
+    const ua = a * clamp((st - (shown ? S8.tr : S8.tm) - .2) / .4);
+    al(ua); L.pill(lab(shown ? 'frissítve felirat' : 'elavult felirat'), 700, T.y + T.h + 36, { k: shown ? 'frissítve felirat' : 'elavult felirat', s: 24, w: 700, f: F.B, c: '#ffffff', bg: shown ? GOOD : OKR, pad: 10, a: 'left' });
+    if (!shown) stale.forEach(([i]) => { if (i < 0) return; const r = T.rows[i]; al(ua); L.pill(lab('eltér felirat'), T.x + T.w + 14, r.y + r.h / 2, { k: 'eltér felirat', s: 22, w: 700, f: F.B, c: OKR, bg: CARD, bd: OKR, pad: 6, a: 'left' }); });
+  }
+}
+
+/* ════════ 9. Összefoglaló ════════ */
+function scene9(st, a) {
+  const e = (k) => a * smooth((st - .3 - k * .5) / .5);
+  al(a); L.tx(lab('összefoglaló cím'), 40, 70, { k: 'összefoglaló cím', s: 40, w: 600, f: F.D, c: INK, b: 'middle', max: 1280 });
+  const q = cfg0({ row: 'évfolyam', col: 'műfaj', val: 'napok', agg: 'darab' });
+  /* a négy polc a kártyákkal */
+  const pos = { sor: [40, 130], oszlop: [350, 130], 'érték': [40, 255], 'szűrő': [350, 255] }, onS = { sor: 'évfolyam', oszlop: 'műfaj', 'érték': 'napok', 'szűrő': 'félév' };
+  SHELVES.forEach((sh) => {
+    const [x, y] = pos[sh], b = PV.shelf(L, lab(sh + ' polc'), x, y, 290, 108, { k: sh + ' polc', a: e(0) });
+    const ch = sh === 'érték' ? { s: lab('darab függvény'), k: 'darab függvény', c: TEAL } : sh === 'szűrő' ? { s: lab('mind felirat'), k: 'mind felirat', c: OKR } : null;
+    PV.card(L, lab(FLD[onS[sh]].k), b.slot.x + 10, b.slot.y + b.slot.h / 2, { k: FLD[onS[sh]].k, a: e(0), chip: ch });
+  });
+  [['összegzés csoportosít', 400], ['összegzés összesít', 450], ['összegzés szűrő', 500]].forEach(([k, y], i) => { al(e(1 + i * .3)); L.pill(lab(k), 40, y, { k, s: 24, w: 700, f: F.B, c: INK, bg: CARD, bd: INK, pad: 10, a: 'left' }); });
+  /* kupacok (statikus) és a kereszttábla */
+  const g = { x: 830, y: 130, rowH: 24, gap: 10, w: 470, depth: 6 }, H = heapsOf(q, g), P = pv(q);
+  PV.strips(L, H.pos, H.pos, 99, { sw: H.sw, sh: H.sh, a: e(1), col: (i) => MCOL[P.cj[i] % MCOL.length] });
+  P.rk.forEach((v, i) => { al(e(1)); L.tx(rowName(q, v), 700, H.rowY(i) + 1, { k: rowK(q), f: F.B, s: 22, w: 700, c: INK, b: 'middle' }); });
+  resultTable(q, 0, 340, e(2), { right: 1330, rh: 30 });
+  /* adattisztítás */
+  const ty = 640;
+  al(e(3)); L.tx(lab('összegzés tisztítás'), 40, ty, { k: 'összegzés tisztítás', s: 28, w: 700, f: F.D, i: 1, c: RED, b: 'middle' });
+  const ex = [];
+  if (DIRTY_T.length) ex.push([DIRTY_T[0] + ' ', 'kimetsz gomb']);
+  if (DIRTY_I.length) { const [ev, b] = DIRTY_I[0].split('.'); ex.push([ev + '. ' + b, 'helyette gomb']); }
+  ex.forEach(([raw, gk], i) => {
+    const y = ty + 56 + i * 56, ea = e(3.3 + i * .4), fo = { f: F.M, s: 26, w: 600 };
+    al(ea); L.tx(raw, 60, y, Object.assign({ k: 'osztálybetűk', c: INK, b: 'middle' }, fo)); spaceMarks(raw, 60, y, fo, ea);
+    al(ea); arrow(170, y, 230, y, INK, 3);
+    al(ea); const gb = L.pill(lab(gk), 240, y, { k: gk, s: 22, w: 700, f: F.M, c: '#ffffff', bg: TEAL, pad: 8, a: 'left' });
+    al(ea); arrow(gb.x + gb.w + 14, y, gb.x + gb.w + 74, y, INK, 3);
+    al(ea); L.tx(cleanOs(raw, gk === 'helyette gomb' ? 2 : 1), gb.x + gb.w + 90, y, Object.assign({ k: 'osztálybetűk', c: GOOD, b: 'middle' }, fo));
+    mark(gb.x + gb.w + 170, y, ea, true);
+  });
+  al(e(5)); L.pill(lab('összegzés frissítés'), 40, 900, { k: 'összegzés frissítés', s: 26, w: 700, f: F.B, c: '#ffffff', bg: RED, pad: 14, a: 'left', max: 1260 });
+}
+
+/* ════════ a lecke ════════ */
+const SCENES = [scene1, scene2, scene3, scene4, scene5, scene6, scene7, scene8, scene9];
+const SETTLE = [6, 5.5, 2.5, 3.5, 6, 3.5, 2.5, 2, 4.5];
+const btn = (L2, k, fn) => L2.button(lab(k), fn, k);
+L = Lesson.create({
+  content: window.LESSON_CONTENT, home: false, resetCtx: true, pillB: true, enterFirst: true,
+  steps: [
+    { settle: SETTLE[0], controls() { tipControls(P1); }, enter() { tipReset(P1); veilIf(P1); } },
+    { settle: SETTLE[1], enter() { resetPS(2); } },
+    { settle: SETTLE[2], enter() { resetPS(3); },
+      controls(L2) { ['darab', 'összeg', 'átlag'].forEach((g) => btn(L2, AGGK[g], () => { const S = SS[3], q = Object.assign({}, S.cfg, { val: 'napok', agg: g }); setCfg(S, q, L2.st); })); } },
+    { settle: SETTLE[3], enter() { resetPS(4); },
+      controls(L2) { btn(L2, 'csere gomb', () => { const S = SS[4], q = Object.assign({}, S.cfg, { row: S.cfg.col, col: S.cfg.row }); setCfg(S, q, L2.st); }); } },
+    { settle: SETTLE[4], enter() { tipReset(P5); veilIf(P5); reset5(); },
+      controls(L2) { tipControls(P5, { gate: true }); btn(L2, 'nyers gomb', () => setClean(0, L2.st)); btn(L2, 'kimetsz gomb', () => setClean(1, L2.st)); btn(L2, 'helyette gomb', () => setClean(2, L2.st)); } },
+    { settle: SETTLE[5], enter() { resetPS(6); },
+      controls(L2) {
+        ['mind gomb', 'félév 1 gomb', 'félév 2 gomb'].forEach((k, i) => btn(L2, k, () => { const S = SS[6], q = Object.assign({}, S.cfg, { flt: 'félév', fv: i }); if (S.cfg.row === 'félév' || S.cfg.col === 'félév') return; setCfg(S, q, L2.st); }));
+        btn(L2, 'darab gomb', () => { SS[6].pct = false; }); btn(L2, 'arány gomb', () => { SS[6].pct = true; });
+      } },
+    { settle: SETTLE[6], enter() { resetPS(7); },
+      controls(L2) { btn(L2, 'csoportosított gomb', () => setChart('csoportosított', L2.st)); btn(L2, 'halmozott gomb', () => setChart('halmozott', L2.st)); } },
+    { settle: SETTLE[7], enter() { reset8(); },
+      controls(L2) { btn(L2, 'módosít gomb', () => { if (!S8.mod) { S8.mod = true; S8.ref = false; S8.tm = L2.st; } }); btn(L2, 'frissít gomb', () => { if (S8.mod && !S8.ref) { S8.ref = true; S8.tr = L2.st; } }); } },
+    { settle: SETTLE[8] },
+  ],
+  init(Lx) {
+    L = Lx; genData();
+    SRC = PV.src(N, SRCBOX);
+    /* az 5. lépés ablaka: az első 12 soros szakasz, amelyben mindkét fajta „piszkos” sor látszik */
+    const dt = (r) => r.os !== trimS(r.os), di = (r) => r.os !== cleanOs(r.os, 2) && !dt(r);
+    W5 = 0;
+    for (let s = 0; s + WROWS <= N; s++) { const R = ROWS.slice(s, s + WROWS); if (R.some(dt) && R.some(di)) { W5 = s; break; } }
+    const R5 = ROWS.slice(W5, W5 + WROWS), it = R5.findIndex(dt), ii = R5.findIndex(di);
+    SEL5 = { trail: (it < 0 ? 0 : it) + 2, inner: (ii < 0 ? 0 : ii) + 2 };
+    for (let cl = 0; cl < 3; cl++) SH5[cl] = sheet5(cl);
+    SH8 = [sheet8(false), sheet8(true)];
+    P1 = Tip(['négy tipp', 'sor tipp', 'nulla tipp'], 'nulla tipp', { vals: { 'négy tipp': [String(EVS.length)], 'sor tipp': [U.fmt(N)] } });
+    const raw = pv(cfg0({ row: 'osztály' })).rk.length;
+    P5 = Tip(['kevesebb tipp', 'annyi tipp', 'több tipp'], raw > CLASSES.length ? 'több tipp' : raw < CLASSES.length ? 'kevesebb tipp' : 'annyi tipp', { vals: { 'annyi tipp': [String(CLASSES.length)] } });
+    tipReset(P1); tipReset(P5); [2, 3, 4, 6, 7].forEach(resetPS); reset5(); reset8();
+    L.checks = checks;
+  },
+  draw(Lx) {
+    c = Lx.ctx; background();
+    for (let i = 0; i < SCENES.length; i++) {
+      const w = clamp(1 - Math.abs(Lx.sp - i) * 2); if (w <= .001) continue;
+      const act = i === Lx.step, st = act ? Lx.st : SETTLE[i];
+      GA = 1; SCENES[i](st, w, act); c.globalAlpha = 1; GA = 1;
+    }
+  },
+});
+function setChart(m, st) { const S = SS[7]; if (S.chart === m) return; S.chart = m; S.ct = st; }
+
+/* ════════ önellenőrzés (QA: minden képnél; a nagy lapok egyszer számolódnak) ════════ */
+let CHK = null;
+function checks() {
+  if (CHK) return CHK;
+  const out = [], push = (name, ok, got, want) => out.push({ name, ok: !!ok, got: String(got), want: String(want) });
+  push('a napló sorainak száma = a .md adata', ROWS.length === N && N > 0, ROWS.length, N);
+  const nT = ROWS.filter((r) => r.os !== trimS(r.os)).length, nI = ROWS.filter((r) => r.os !== cleanOs(r.os, 2) && r.os === trimS(r.os)).length;
+  push('van szóközös és eltérő írásmódú sor', nT > 0 && nI > 0, nT + ' / ' + nI, '> 0 / > 0');
+  push('a „piszkos” osztályok létező osztályok', DIRTY_T.concat(DIRTY_I).every((k) => CLASSES.includes(k)), DIRTY_T.concat(DIRTY_I).join(', '), CLASSES.join(', '));
+  /* a teljes napló DigSheet-lapként + segédoszlopok: F = évfolyam|műfaj, G = félév|évfolyam|műfaj */
+  const m = {}, M1 = N + 1;
+  ROWS.forEach((r, j) => { const rr = j + 2; m['A' + rr] = r.fe; m['B' + rr] = r.ev; m['C' + rr] = r.os; m['D' + rr] = MU[r.mu]; m['E' + rr] = r.nap; m['F' + rr] = '=B' + rr + '&"|"&D' + rr; m['G' + rr] = '=A' + rr + '&"|"&B' + rr + '&"|"&D' + rr; });
+  const X = D.create({ cols: 8, rows: N + 1, cells: m });
+  const ev = (f) => { X.set('H1', f); return X.val('H1'); };
+  /* 1. évfolyam szerint: darab, összeg, átlag */
+  ['darab', 'összeg', 'átlag'].forEach((g) => {
+    const q = cfg0({ row: 'évfolyam', val: 'napok', agg: g }), P = pv(q);
+    const ok = P.rk.every((v, i) => {
+      const want = g === 'darab' ? ev('=DARABTELI($B$2:$B$' + M1 + ';' + v + ')') : g === 'összeg' ? ev('=SZUMHA($B$2:$B$' + M1 + ';' + v + ';$E$2:$E$' + M1 + ')') : ev('=ÁTLAGHA($B$2:$B$' + M1 + ';' + v + ';$E$2:$E$' + M1 + ')');
+      return Math.abs(P.cell(i, -1) - want) < 1e-9;
+    });
+    push('kimutatás évfolyam szerint (' + g + ') = ' + (g === 'darab' ? 'DARABTELI' : g === 'összeg' ? 'SZUMHA' : 'ÁTLAGHA'), ok, P.rk.map((v, i) => U.fmt(P.cell(i, -1), 1)).join(' · '), 'egyezik');
+  });
+  /* 2. kereszttábla évfolyam × műfaj (darab) = DARABTELI a segédoszlopon */
+  const q4 = cfg0({ row: 'évfolyam', col: 'műfaj', val: 'napok', agg: 'darab' }), P4 = pv(q4);
+  push('kereszttábla évfolyam × műfaj = DARABTELI(F; "évf|műfaj")', P4.rk.every((v, i) => P4.ck.every((w, j) => P4.cell(i, j) === ev('=DARABTELI($F$2:$F$' + M1 + ';"' + v + '|' + MU[w] + '")'))), P4.cell(0, 0) + ', …', 'egyezik');
+  push('kereszttábla: sorösszegek és oszlopösszegek összege = N', P4.rk.reduce((s, _, i) => s + P4.cell(i, -1), 0) === N && P4.ck.reduce((s, _, j) => s + P4.cell(-1, j), 0) === N && P4.cell(-1, -1) === N, P4.cell(-1, -1), N);
+  /* 3. szűrő: félév */
+  const fv = fvals('félév'), Pf = fv.map((_, k) => pv(cfg0(Object.assign({}, q4, { flt: 'félév', fv: k + 1 }))));
+  push('szűrő: a félévek végösszege együtt = N', Pf.reduce((s, P) => s + P.cell(-1, -1), 0) === N, Pf.map((P) => P.cell(-1, -1)).join(' + '), N);
+  push('szűrő: cellák = DARABTELI(G; "félév|évf|műfaj")', Pf.every((P, k) => P.rk.every((v, i) => P.ck.every((w, j) => P.cell(i, j) === ev('=DARABTELI($G$2:$G$' + M1 + ';"' + fv[k] + '|' + v + '|' + MU[w] + '")')))), 'félévenként', 'egyezik');
+  push('arány: a végösszeg %-ai együtt 100 %', Pf.every((P) => Math.abs(P.rk.reduce((s, _, i) => s + P.ck.reduce((t, _2, j) => t + P.share(i, j), 0), 0) - 1) < 1e-9), '1', '1');
+  /* 4. osztály: kupacszámok, tisztítás */
+  const k0 = pv(cfg0({ row: 'osztály', cl: 0 })), k1 = pv(cfg0({ row: 'osztály', cl: 1 })), k2 = pv(cfg0({ row: 'osztály', cl: 2 }));
+  push('nyers osztály-kupacok = DARABTELI (szövegegyezés, szóközzel)', k0.rk.every((v, i) => k0.cell(i, -1) === ev('=DARABTELI($C$2:$C$' + M1 + ';"' + v + '")')), k0.rk.length + ' kupac', 'egyezik');
+  push('kupacszám: nyers > KIMETSZ után > HELYETTE után = osztályok', k0.rk.length > k1.rk.length && k1.rk.length > k2.rk.length && k2.rk.length === CLASSES.length, k0.rk.length + ' > ' + k1.rk.length + ' > ' + k2.rk.length, '… > ' + CLASSES.length);
+  const distinct = [...new Set(ROWS.map((r) => r.os))], mm = {};
+  distinct.forEach((s, j) => { mm['A' + (j + 1)] = s; mm['B' + (j + 1)] = D.shift(lab('tisztítás 1 képlet'), j - 1, -1); mm['C' + (j + 1)] = D.shift(lab('tisztítás 2 képlet'), j - 1, -1); });
+  const SC = D.create({ cols: 3, rows: distinct.length, cells: mm });
+  push('tisztítás: a lecke JS-e = KIMETSZ / HELYETTE képlet', distinct.every((s, j) => SC.val('B' + (j + 1)) === cleanOs(s, 1) && SC.val('C' + (j + 1)) === cleanOs(s, 2)), distinct.length + ' változat', 'egyezik');
+  push('5. tipp: a helyes válasz a modellből', P5.ok === 'több tipp', P5.ok, 'több tipp');
+  push('1. tipp: a helyes válasz „egy sem”', P1.ok === 'nulla tipp', P1.ok, 'nulla tipp');
+  /* 5. képlet vagy kimutatás */
+  const f8 = D.parse(lab('SZUMHA képlet'));
+  push('SZUMHA képlet: a tartomány a napló végéig ér', !f8.err && f8.refs.length === 3 && f8.refs[0].ref === 'B2:B' + M1 && f8.refs[2].ref === 'E2:E' + M1, f8.refs ? f8.refs.map((r) => r.ref).join(' ') : f8.err, 'B2:B' + M1 + ' … E2:E' + M1);
+  [0, 1].forEach((mod) => {
+    const P = pv(Q8(mod)), S = SH8[mod];
+    push('SZUMHA = kimutatás összege (' + (mod ? 'hosszabbítás után' : 'eredeti') + ')', EVS.every((e, i) => P.rk[i] === e && Math.abs(S.val('H' + (i + 2)) - P.cell(i, -1)) < 1e-9), EVS.map((e, i) => S.val('H' + (i + 2))).join(' · '), 'egyezik');
+  });
+  const P80 = pv(Q8(0)), P81 = pv(Q8(1));
+  push('a hosszabbítás csak a legalsó évfolyamot változtatja', P80.rk.every((_, i) => (i === 0) === (P80.cell(i, -1) !== P81.cell(i, -1))), U.fmt(P80.cell(0, -1)) + ' → ' + U.fmt(P81.cell(0, -1)), 'csak az 1. sor');
+  /* 6. diagram: a halmozott oszlop teteje = sorösszeg */
+  push('halmozott oszlop teteje = sorösszeg', P4.rk.every((_, i) => P4.ck.reduce((s, _2, j) => s + P4.cell(i, j), 0) === P4.cell(i, -1)), P4.cell(0, -1), 'egyezik');
+  D.checks(L, { sheets: [X, SC].concat(SH5, SH8) }).forEach((r) => out.push(r));
+  CHK = out; return out;
+}
+
+/* QA-állapotok (1-alapú lépésszám) – mindegyik a teljes állapotot maga állítja be */
+const guessQA = (gP, k, back = 30) => (L2) => { const P = gP(); tipReset(P); P.guess = k; P.gt = L2.st - back; tipHide(P); panelVeil(false); };
+const cfgQA = (n, q, back = 5) => (L2) => { const S = resetPS(n); S.prev = S.cfg; S.cfg = cfg0(q); S.t0 = L2.st - back; S.D = 1.0; S.fl = .6; S.anim = null; return S; };
+window.__qaStates = {
+  1: [{ name: 'tipp-jó', set: guessQA(() => P1, 'nulla tipp') }, { name: 'tipp-rossz', set: guessQA(() => P1, 'sor tipp') }],
+  2: [{ name: 'repül', set: (L2) => { const S = resetPS(2); S.t0 = L2.st - 2.0; S.anim = null; } },
+    { name: 'műfaj', set: cfgQA(2, { row: 'műfaj' }) }, { name: 'osztály', set: cfgQA(2, { row: 'osztály' }) },
+    { name: 'húzás', set: (L2) => { const S = resetPS(2); S.anim = null; S.drag = { f: 'műfaj', from: null, x0: 300, y0: 600, x: 210, y: 700, moved: true }; S.qaDrag = true; void L2; } },
+    { name: 'elutasít', set: (L2) => { const S = resetPS(2); S.anim = null; S.msg = L2.st - .5; } }],
+  3: [{ name: 'darab', set: cfgQA(3, { row: 'évfolyam', val: 'napok', agg: 'darab' }) }, { name: 'átlag', set: cfgQA(3, { row: 'évfolyam', val: 'napok', agg: 'átlag' }) },
+    { name: 'osztály-darab', set: cfgQA(3, { row: 'osztály', val: 'osztály', agg: 'darab' }) }],
+  4: [{ name: 'csere', set: cfgQA(4, { row: 'műfaj', col: 'évfolyam', val: 'napok', agg: 'darab' }) }, { name: 'félév-oszlop', set: cfgQA(4, { row: 'évfolyam', col: 'félév', val: 'napok', agg: 'darab' }) },
+    { name: 'átrendeződik', set: (L2) => { const S = resetPS(4); S.t0 = L2.st - 1.1; S.anim = null; } }],
+  5: [{ name: 'tipp-jó', set: (L2) => { reset5(); guessQA(() => P5, 'több tipp')(L2); } }, { name: 'tipp-rossz', set: (L2) => { reset5(); guessQA(() => P5, 'annyi tipp')(L2); } },
+    { name: 'kimetsz', set: (L2) => { reset5(); guessQA(() => P5, 'több tipp')(L2); S5.prevCl = 0; S5.cl = 1; S5.t1 = L2.st - 5; } },
+    { name: 'helyette', set: (L2) => { reset5(); guessQA(() => P5, 'több tipp')(L2); S5.prevCl = 1; S5.cl = 2; S5.t1 = L2.st - 5; } },
+    { name: 'összevonás-közben', set: (L2) => { reset5(); guessQA(() => P5, 'több tipp')(L2); S5.prevCl = 0; S5.cl = 2; S5.t1 = L2.st - .7; } }],
+  6: [{ name: 'mind', set: cfgQA(6, { row: 'évfolyam', col: 'műfaj', val: 'napok', agg: 'darab', flt: 'félév', fv: 0 }) },
+    { name: 'félév-2-arány', set: (L2) => { cfgQA(6, { row: 'évfolyam', col: 'műfaj', val: 'napok', agg: 'darab', flt: 'félév', fv: 2 })(L2).pct = true; } },
+    { name: 'arány-mind', set: (L2) => { cfgQA(6, { row: 'évfolyam', col: 'műfaj', val: 'napok', agg: 'darab', flt: 'félév', fv: 0 })(L2).pct = true; } }],
+  7: [{ name: 'halmozott', set: (L2) => { const S = resetPS(7); S.chart = 'halmozott'; S.ct = L2.st - 5; } },
+    { name: 'csere-halmozott', set: (L2) => { const S = cfgQA(7, { row: 'műfaj', col: 'évfolyam', val: 'napok', agg: 'darab' })(L2); S.chart = 'halmozott'; S.ct = L2.st - 5; } },
+    { name: 'osztály-sor', set: cfgQA(7, { row: 'osztály', col: 'műfaj', val: 'napok', agg: 'darab' }) }],
+  8: [{ name: 'módosítva', set: (L2) => { reset8(); S8.mod = true; S8.tm = L2.st - 5; } }, { name: 'frissítve', set: (L2) => { reset8(); S8.mod = true; S8.ref = true; S8.tm = L2.st - 6; S8.tr = L2.st - 4; } }],
+};
+
+})();
+</script>
+</body>
+</html>
