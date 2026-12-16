@@ -102,6 +102,15 @@ Letöltés után a repó [`index.html`](index.html)-je dupla kattintással is me
   Simpson-paradoxon, független események (izzósor), lottó és várható érték. Az első sorozat, amelynek minden
   leckéje **egyszerre**, párhuzamosan készült (43 perc falióra): új közös modul helyett 13 `JELÖLT` blokk vár
   egységesítésre. Kötelező lektor nincs
+- **Magyar nyelv és irodalom 11–12.**, 17 lecke – [`leckek/magyar-11-12/`](leckek/magyar-11-12/),
+  [`pilot/magyar-11-12/`](pilot/magyar-11-12/) – nyelv (érvelés és Kossuth beszéde, beszédaktus és társalgás,
+  színnevek és nyelvi relativitás, szótörténet, nyelvváltozatok és kétnyelvűség) és irodalom (Nóra, Ivan Iljics
+  halála, Verlaine és a szimbolizmus, Ágnes asszony, Az ember tragédiája, Ady kettős ritmusa, Jónás könyve, a
+  Halotti beszéd újramondásai, Móricz: Tragédia, Kafka: Az átváltozás, A Dunánál, a bori notesz). Egyetlen
+  párhuzamos hullámban készült (48 perc falióra), új közös modul helyett 19 `JELÖLT` blokkal. Csak közkincs
+  szöveget idéz, többnyire szkennelt első kiadásból; védett fordítás helyett eredeti + saját nyersfordítás (Kafka,
+  Szabó Lőrinc), védett szerzőtől csak tényt (Márai). Kötelező lektort kér a szótörténet (04), a nyelvváltozatok
+  (05) és a bori notesz (17) lecke
 
 Ezzel a nyitóoldal 5–6. évfolyamos oszlopának mind az öt tárgya (matematika, magyar, történelem,
 természettudomány, digitális kultúra) kapott egy-egy sorozatot.
