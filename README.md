@@ -129,6 +129,14 @@ Letöltés után a repó [`index.html`](index.html)-je dupla kattintással is me
   készült (47 perc falióra), új közös modul helyett 22 `JELÖLT` blokkal. Minden szám elsődleges forrásból (IPCC,
   ügynökségi adat, cikk, jogszabály), a bizonytalan számok tartományként a rajzon is; csak szabadon újraközölhető
   adatsort használ
+- **Digitális kultúra 11.**, 17 lecke – [`leckek/digitalis-kultura-11/`](leckek/digitalis-kultura-11/),
+  [`pilot/digitalis-kultura-11/`](pilot/digitalis-kultura-11/) – az aknakereső kétdimenziós listája, a rendezés
+  hatékonysága, a tili-toli állapottere, az eseményvezérelt program, a permutációs próba, az anonim adat és a GDPR,
+  a Fitts-törvény és az érintési célméret, a sorkizárás és a tördelés, a közös szerkesztés, a CSV-import csapdái,
+  a kimutatás, Anscombe négy adatsora, a táblák felbontása, az összekapcsolás, az összesítő lekérdezés, a
+  hivatkozási épség és a szinkron ↔ mentés. Egyetlen párhuzamos hullámban készült (39 perc falióra), új közös
+  modul helyett 19 `JELÖLT` blokkal. A forrásai elsődleges dokumentációk, szabványok, jogszabályok és cikkek;
+  minden tábla kitalált adat, a valódi programok viselkedése „modell” bélyeget kap
 
 Ezzel a nyitóoldal 5–6. évfolyamos oszlopának mind az öt tárgya (matematika, magyar, történelem,
 természettudomány, digitális kultúra) kapott egy-egy sorozatot.
