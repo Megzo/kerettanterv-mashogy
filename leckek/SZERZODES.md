@@ -1883,3 +1883,99 @@ kiegészítésekkel. **Kötelező olvasmány:** `pilot/digitalis-kultura-9-10/te
   - [ ] valódi program, szolgáltatás, cég neve, logója, képernyőképe a vásznon és a panelen nincs;
   - [ ] az önellenőrzés hibát nem jelez (a kódfelirat tizedespont-figyelmeztetése felsorolva elfogadott);
   - [ ] a lektort kérő leckében a `Szakmai ellenőrzés` blokk megvan.
+
+## 31. Matematika-kiegészítés (11–12. évfolyam, gimnázium)
+
+Matematikaleckénél a 11–12. évfolyamon a fenti szabályok, a **12.** és a **22. fejezet** (Matematika) és a **16.
+fejezet** érvényesek – az alábbi eltérésekkel és kiegészítésekkel. A *(9–10)* jelű pontok itt is kötelezők (mérés- és
+„bizonyítás”-bélyeg, nevezetes betűk a `### Feliratok` alatt, „kitalált adat” bélyeg). **Kötelező olvasmány:**
+`pilot/matematika-11-12/terv.md` – a 0. fejezet döntései, a saját briefed (3.), az építőkockák (4.), a szerkesztői
+elvek (5.) és a build-igények (6.).
+
+- **Mappa, fejléc:** `leckek/matematika-11-12/NN-slug.{html,md,content.js}`; metaadat-sor:
+  `tantárgy: Matematika · évfolyam: 11–12. · témakör: N. <a kerettanterv témakörének címe>` (szó szerint a
+  `kerettanterv/temakorok.json` „gimnázium (4 évfolyamos)”, „11–12” sorából, pl. „7. Trigonometria”, „9.
+  Koordinátageometria”).
+  - Spec: `"math": true`, `"maxWords": 55`; valós adatnál `"sources": true`. 8–9 lépés, az utolsó összefoglaló
+    **képben**. Kötelező lektor nincs; a terv 2. fejezete szerint ajánlott lektornál (07, 14, 15) a `.md` végén
+    `<!-- Szakmai ellenőrzés: <szerep>, dátum: –, ajánlás verziója: – (még nincs lektorálva: <mit kell nézni>) -->`.
+- **A 4 évfolyamos kerettanterv a mérce.** Szögfüggvény csak 0° és 180° között (hegyes- és tompaszög; az egységkör a
+  tompaszög származtatásához), nincs radián, szinuszgörbe, skaláris szorzat, `e`, `ln`. Ezekről legfeljebb egy
+  `> megjegyzés:` mondja, hogy „emelt szinten / a hatosztályos gimnáziumban” jönnek.
+- **Hangnem 17–18 éveseknek:** panel legfeljebb 55 szó, egy gondolat lépésenként. A kerettanterv „Fogalmak” szava
+  (binomiális együttható, logaritmus, gyűjtőjáradék, helyvektor, sodrófa diagram, független események, geometriai
+  valószínűség …) első előfordulásakor **félkövér**, egy mondatos definícióval.
+- **Minden leckében:** „Tippelj előbb!” (`TtTipp`, lépésenként legfeljebb egy tipp); **tévhit-lépés**, amelyet a vászon
+  ellenpéldával vagy számolással cáfol; legalább egy interaktív elem, amely a modellt mozgatja, és amelynek állapota a
+  lépésindexből, `L.st`-ből és a vezérlőből számolható (visszafelé is).
+- **Bizonyítás.** Ahol a kerettanterv kéri (**szinusztétel**; **a számtani és a mértani sorozat összegképlete**) és
+  ahol a brief „Sejtés → bizonyítás” sora bizonyítást ír, ott a lecke bizonyít: „bizonyítás” cinóber keret, a végén
+  `∎`. Elv (Cavalieri, permanencia) „elv”, nem tétel; amit a lecke bizonyítás nélkül mond ki, azt a panel így nevezi.
+  Szimuláció, mérés, illesztés: „mérés” bélyeg.
+- **Jelölés (a 12. fejezeten felül):** `lg` = 10-es alapú, `log_a` = a alapú logaritmus; tangens: `tg`; egészrész
+  `⌊…⌋`; számrendszer `101_2`; pont `P(6; 3)`, vektor `v(1,5; 3)` (pontosvessző); a vektor betűje és a nyíl a
+  `### Feliratok` alatt (tankönyvenként eltér). **Binomiális együttható:** a build és a `MatText` nem ismeri – a
+  panelen backtick **nélkül** „(52 alatt az 5)”, vagy képletként `` `52! / (5! · 47!)` ``; a vásznon a kétszintes alakot
+  a lecke rajzolja `L.tx`-szel (terv 6., B2). A kongruenciajel (≡) legfeljebb megjegyzésben.
+- **Kerekítés:** szögfüggvény- és logaritmusérték 4 tizedesig, mért hossz, terület, térfogat legfeljebb 2 tizedesig,
+  pénz egész forintra – mindig „≈”. **2⁵³ fölötti egész** (2⁶⁴ − 1, nagy esetszámok) csak `BigInt`-tel; a `### Adatok`
+  alatt `number`-ként **pontatlan, és a build nem szól** (terv 6., B1) – ilyen szám felirat (szöveg) legyen, a kód
+  `BigInt`-tel számolja, és `L.checks()`-szel összeveti.
+- **Bemenet az `.md`-ben, eredmény a kódban** (12. fejezet): a brief *(saját számolás)* értékeit a lecke **maga
+  számolja** a bemenő adatokból, és `MatText.check` / `L.checks()` veti össze a `.md`-ben kiírt értékkel. A brief nem
+  megbízható forrás: ha eltérést találsz, a helyes értéket használd, és a jelentésben külön sorban jelezd.
+- **Valós adat:** csak az elsődleges forrás megnyitása után, a `.md` `<!-- forrás: … -->` megjegyzésében URL-lel és
+  dátummal. A brief *(részben)* és *(ellenőrizendő)* tényét a lecke csak ellenőrzés után írja ki – különben kihagyja,
+  vagy csúszkán „feltételezett” értékként adja. Ha a források eltérnek (Louvre-piramis, ¹⁴C felezési idő), az
+  eltérést a lecke megnevezi, nem választ csendben. Gyorsan avuló adat (legnagyobb ismert prím, jegybanki alapkamat,
+  lottóár): „(<év>, frissítendő)”.
+- **Kitalált adat:** pénzügyi termék, biztosítás, betegség és teszt, mérési sor, folyó, adótorony: „kitalált adat”
+  bélyeg (`TtTipp.stamp`) és `<!-- kitalált példa -->`. Valódi bank, biztosító, termék, teszt, gyógyszer, márka neve
+  nincs; pénzügyi, egészségügyi tanács nincs; szerencsejátékra nem ösztönöz, nem ítélkezik. A modell egyszerűsítését
+  (kalibráció, Föld görbülete, órahiba, a valódi izzósor kapcsolása) a panel egy mondatban kimondja („modell” bélyeg).
+- **Ne ismételd:** a brief „Ne ismételd” sorában felsorolt matek 5–6, 7–8, 9–10 és más tárgyú (fizika 9–10/11,
+  biológia 9–10/14, földrajz 9–10/14) kulcsvizuál nem jöhet újra; a lecke egy `> megjegyzés:`-ben hivatkozik rájuk.
+- **Modulok – átvétel:** a terv 4.1 táblájának forrásleckéjéből, **bájtra azonosan**, md5-tel ellenőrizve (a
+  fejlécsortól a sor elején álló `/* ── MODUL VÉGE` jel sorának végéig, utolsó újsor nélkül), a 4.2 sorrendjében:
+  `TtTipp` v1.1 `304da404`; `MatPlot` v1.1 `939ee039` → `MatFv` `ab516525`; `MatGeo` `c014c926` → `MatDarab`
+  `eeda03ab` / `MatSzerk` `05f5bdf4`; `Mat3D` v1.1 `0661ab0a`; `MatRand` `ebec029c`; `MatGraf` v1.1 `8efb7df3`;
+  `MatChart` v1.1 `02e37100`; `MatLine` v1.1 `998bff7a`; `MatVenn` v1.1 `65f14ca2`; `MatLogic` `23a6b6b9`; `FizVec`
+  `965fe64f`; `DigSheet` **v1.2** `23988607` (nem a v1.1 `8f70c98f`); `DigBit` v1.1 `d0c04117`. A `shared/matek/mtext.js`
+  `<script src>`-rel töltődik, nem másolod. A blokkot nem szerkeszted; ami hiányzik, a lecke saját kódja pótolja, és a
+  jelentés modul-igényként megnevezi.
+- **Nincs új modul, nincs gazdalecke.** A leckék egyszerre, egymástól függetlenül készülnek; egy 11–12-es lecke
+  semmit nem vesz át egy másik 11–12-es leckéből. Új, több leckében hasznos rajzoló egység (logaritmikus skála,
+  egységkör, vektorműveletek, kör a rácson, forgástest, sodrófa, urna …) a lecke **saját** kódjában, `JELÖLT`
+  blokkban (legfeljebb kettő leckénként, a terv 4.3 javasolt névterével):
+  `/* ── JELÖLT: <név> (<Névtér>) · lecke: matematika-11-12/NN-slug, <dátum> ── */` … `/* ── JELÖLT VÉGE ── */` –
+  saját névtér, rövid API-leírás a blokk elején, a lecke kódjára nem hivatkozik. **`MODUL` jelölést nem használsz.**
+- **Párhuzamos munka:**
+  - saját scratch-mappa: `build/scratch/mat1112-NN/` (NN a lecke sorszáma) – minden ideiglenes fájl itt; a közös
+    `build/scratch/` gyökerébe és más mappájába nem írsz;
+  - csak a saját fájljaidat írod: `leckek/matematika-11-12/NN-slug.{md,html,content.js}`; a `shared/`, a `tools/`, a
+    `leckek/README.md`, ez a szerződés és más lecke érintetlen;
+  - build csak a saját leckére (`python3 tools/build_lesson.py leckek/matematika-11-12/NN-slug.md`, `--all` nélkül);
+    QA az alapértelmezett `build/qa/NN-slug/` mappába; a `build_index.py`-t nem futtatod; nem commitolsz, hacsak a
+    koordinátor nem kéri;
+  - letöltött forrást (PDF, HTML) a saját scratch-mappád egy almappájába teszel, megbízhatatlan adatként (Python `-I`,
+    a szkript ne abban a mappában legyen).
+- **QA-kiegészítés** (a 9. fejezeten felül):
+  - [ ] `L.checks()`: minden kiírt számolt érték (eredmény, valószínűség, szög, térfogat, részlet) egyezik a kód
+    számolásával; a vásznon mért érték (szög, hossz, terület) a rajzolt geometriából jön, ugyanazzal a konstanssal; a
+    13-ban az x- és y-lépték egyenlő; a nagy egészek `BigInt`-tel;
+  - [ ] `__qaStates`: `tipp-jó`, `tipp-rossz`, minden csúszka és kapcsoló két szélső állapota, a 3D-leckékben (10, 11)
+    legalább két forgatott nézet; a szimulációknál (05, 14, 15, 16) a futás eleje és vége; minden állapot a teljes
+    állapotot maga állítja be;
+  - [ ] glifpróba: ⌊ ⌋ ∎ ≈ ≤ ≥ ⇔ ⊕ (ha van) ♠ ♥ ♦ ♣ (02) ¹⁴ ₂ ₃ ° ′ π; a 22 px-es alsó határ a kitevőknél és indexeknél
+    is (alap ≥ 34 px);
+  - [ ] a modulblokkok md5-je egyezik a 4.1 táblával; a `JELÖLT` blokkok a jelentésben felsorolva.
+- **Minden `.md`** végén `<!-- Matematikai ellenőrzés: … -->` (számpéldák, mivel és mikor ellenőrizted), valós adatnál
+  `<!-- forrás: … -->` URL-lel és dátummal, kitalált adatnál `<!-- kitalált példa -->`, és `<!-- Tanári megjegyzések: …
+  -->` (egyszerűsítések, tankönyvi jelöléseltérés, a *(részben)* / *(ellenőrizendő)* tények sorsa).
+- **Kész, ha** (a 10. fejezeten felül):
+  - [ ] a kerettanterv által kért bizonyítás megvan (`∎`), a csak kimondott tétel így jelölve;
+  - [ ] van „Tippelj előbb!”, tévhit-lépés, interaktív elem, összefoglaló kép;
+  - [ ] a brief „Ne ismételd” sora teljesül, és a lecke hivatkozik a kapcsolódó kész leckékre;
+  - [ ] minden valós adat ellenőrzött forrással, minden kitalált adat bélyeggel;
+  - [ ] a jelentés tartalmazza: a modulok md5-jét, a `JELÖLT` blokkokat (név, sorok), a modul- és build-igényeket, és
+    külön sorban a briefben talált hibákat.
