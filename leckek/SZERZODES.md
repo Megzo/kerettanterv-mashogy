@@ -1784,3 +1784,102 @@ jogi táblázat (5. – **teljes egészében**) és a build-igények (6.).
   - [ ] irodalomleckében két olvasat `> értelmezés:` dobozban;
   - [ ] az érzékeny tartalom a terv 5. fejezete szerint;
   - [ ] az önellenőrzés nem jelez hibát; a lektort kérő leckében a `Szakmai ellenőrzés` blokk megvan.
+
+## 30. Digitális kultúra-kiegészítés (9–10. évfolyam)
+
+Digitális kultúra-leckénél a 9–10. évfolyamon a fenti szabályok, a **19.** (Digitális kultúra 5–6.), a **28.**
+(Digitális kultúra 7–8., a „Karbantartás 2” md5-jeivel) és a **16. fejezet** érvényesek – az alábbi eltérésekkel és
+kiegészítésekkel. **Kötelező olvasmány:** `pilot/digitalis-kultura-9-10/terv.md` – a saját briefed (3. fejezet), az
+építőkockák (4.), a szerkesztői elvek (5.) és a build-igények (6.).
+
+- **Mappa, fejléc:** `leckek/digitalis-kultura-9-10/NN-slug.{html,md,content.js}`; metaadat-sor:
+  `tantárgy: Digitális kultúra · évfolyam: 9–10. · témakör: N. <a kerettanterv témakörének címe>` (a cím szó
+  szerint a `kerettanterv/temakorok.json` 4 évfolyamos gimnáziumi, „9–10” sorából, pl. „1. Algoritmizálás, formális
+  programozási nyelv használata”, „9. Táblázatkezelés”).
+  - Spec: `"maxWords": 55`; valódi adatnál `"sources": true`.
+  - `"review": [...]` a **07** (online biztonság) és a **12** (akadálymentesség) leckében kötelező. Ajánlott lektor
+    (spec nélkül, a `Szakmai ellenőrzés` blokkban jelezve): 02 (informatikus), 04 (informatikatanár), 06
+    (adatbiztonság, jogász).
+- **Hangnem 15–16 éveseknek:** panel legfeljebb 55 szó, egy gondolat lépésenként, 8–9 lépés, az utolsó összefoglaló
+  **képben**. A kerettanterv „Fogalmak” szava első előfordulásakor **félkövér**, egy mondattal. Szak- és szabványnév
+  (HTML, CSS, URL, DNS, HTTP, SHA-256, WCAG) a panelen állhat, első előforduláskor magyarázva.
+- **Minden leckében:** „Tippelj előbb!” (`TtTipp`, lépésenként egy tipp); **tévhit-lépés**, amelyet a vászon
+  lefuttatva cáfol (értelmező, táblázatmodell, egyesítés, kaszkád, szűrés, raszterizálás – a modell valóban számol);
+  legalább egy interaktív elem, amelynek állapota a lépésindexből, `L.st`-ből és a vezérlőből számolható (visszafelé
+  is); az `enter()` visszaállítja a modellt.
+- **Programozás (01–05).** Python 3 részhalmaz a `DigCode` modullal; a program **valóban fut**, minden kiírt kimenet,
+  változóérték és hibaüzenet az értelmezőből jön.
+  - Kulcsszó angolul (a nyelv része), azonosító **ékezet nélküli magyar szó** (`pont`, `osszeg`); a nyelv neve
+    („Python”) leckénként egyszer állhat a panelen, logó, színvilág és fejlesztői környezet utánzása nélkül.
+  - A kód soronként `.md`-felirat (`- p1 01: def jegy(pont):`), a behúzás a sor eleji `»` jelekkel (1 » = 1 szint,
+    4 szóköz); `{`, `}` → `\{`, `\}`. Kódsor legfeljebb 40 karakter (a spec `"labels"`-ében kulcsonként), egy képen
+    legfeljebb 12 sor. `#`-megjegyzés a vásznon nincs.
+  - Tizedespont a kódban, tizedesvessző a panelen; a panelen a kódrészlet `` `"…"` `` alakban, a lecke `<style>`-ja
+    monós betűre állítja (`.lp-text .mx { font-family: 'JetBrains Mono', monospace }` – terv 6., B2). A kódfelirat
+    tizedespont-figyelmeztetése elfogadott: a jelentés felsorolja (terv 6., B3).
+  - Hibaüzenet: az eredeti hibanév (`TypeError`) kódban rögzített jel, a magyar magyarázat `.md`-kulcs (`TypeError
+    hiba`). Szándékos hiba ott, ahol a brief adja; a diák lefuttatja, és a nyomvonalon visszakövetheti.
+  - Ami a `DigCode`-ból hiányzik, azt a lecke **nem** a modulban pótolja: saját kód + „DigCode-igény” sor a
+    jelentésben. A 05 osztálykódja `DigCode.static` (nem fut, a szimuláció a lecke JS-e ugyanazzal a szabállyal).
+- **Táblázatkezelő (08, 15, 16, 17).** A 28. fejezet szabályai (semleges rács, magyar függvénynév, pontosvessző,
+  hivatkozásszínek, `` `"=…"` `` a panelen, `<ref> képlet` felirat + `L.checks()`). Új függvények a `DigSheet` v1.2-ből:
+  `FKERES`, `HAHIBA`, `SZUMHA`, `ÁTLAGHA`, `DÁTUM`. A hibaérték neve (`#HIÁNYZIK` és minden új) gyártáskor a
+  magyar súgóban ellenőrizendő. A közelítő keresés felezése **modell**: a lecke nem állítja, hogy egy valódi program
+  ugyanazt a hibás eredményt adja. Valódi program furcsaságát (1900-as szökőév, 15 jegyes kijelzés) nem tanítja.
+- **Online biztonság (06, 07, 08, 14).** A 19. és a 28. fejezet szabályai (hangnem, kitalált világ, nincs
+  „hacker”-alak). A „Szólj egy felnőttnek, akiben megbízol.” mondat a 06-ban és a 07-ben kötelező. Kártevőről,
+  csalásról szám csak friss, megnevezett forrással, „(<év>, frissítendő)” jelöléssel. Alkalmazásbolt, operációs
+  rendszer, böngésző, telefongyártó, hivatal, e-napló neve nincs – kitalált nevek. A **Kék Vonal** (116-111) csak
+  akkor, ha a lecke bántalmazásról vagy zsarolásról szól: gyártáskor a kek-vonal.hu-n ellenőrizd (a terv adata
+  *részben* ellenőrzött), és dátummal írd a `.md`-be.
+- **Jog (06, 12, 14).** Jogi tanács nincs. Az eIDAS-rendelet, a hazai e-ügyintézési és akadálymentességi szabályok,
+  az e-személyi aláírási funkciója csak a tanári megjegyzésben, a hatályos szöveggel (njt.hu, eur-lex.europa.eu)
+  gyártáskor ellenőrizve.
+- **Akadálymentesség (12).** A képernyőolvasó beszéde szöveges szalag (hang nincs). Szóhasználat a lektorral; a
+  kontrasztarány a WCAG relatív fénysűrűség-képletével számolva, a határérték forrással.
+- **Szerzői jog.** Minden kép, „fénykép”, minta-weblap, minta-dokumentum, minta-CSS saját; betűtípus csak a
+  `shared/fonts/` készletéből; valódi weblap, dokumentum, program képernyőképe nincs.
+- **Glifek.** Kódban: `» { } [ ] ( ) : = == != <= >= ** // % # ' "` – a JetBrains Mono ligatúrái törölve, a jelek
+  szó szerint látszanak (`pilot/karbantartas-2/A.md`); a `»` csak a `.md`-ben áll, a vásznon nem (a `DigCode.src`
+  lefejti). Táblázatban: `$ ; # ! ?`; web: `< > / { } ;`.
+- **Modulok – átvétel** a terv 4.1 táblájának **forrásleckéjéből**, bájtra azonosan, md5-tel ellenőrizve, a
+  függőségi sorrendben: `TtTipp` v1.1 `304da404`; `DigUI` v1.1 `af7da50d`; `DigDoc` v1.1 `2d8e4b65`; `DigPixel` v1.1
+  `20aa0244`; `DigBit` v1.1 `d0c04117`; `MatGraf` v1.1 `8efb7df3`; `MatChart` v1.1 `02e37100`; `BioPlot` v1.2
+  `0f70af8d`; `TortCards` v1.1 `029721b3` (nem a `c2a85a56`); `Mat3D` v1.1 `0661ab0a` (a 11-ben). **Nem veszel át:**
+  `DigBlock`, `DigRobot`, `Tort…` (a TortCards kivételével), `Fold…`, `Mag…`, `Kem…`, a többi `Bio…` és `Mat…`.
+- **Új és bővített modul** csak a kijelölt gazdában, a terv 4.2 API-jával:
+  - **`DigCode` v1.0** (új; gazda `01-ertekadas`): Python-részhalmaz értelmező (BigInt egész, IEEE 754 valós, Python
+    szerinti `/`, `//`, `%`, `round`, float-kiírás), nyomvonal (`run`, `at`, `call`), kódnézet sorkiemeléssel,
+    változótábla, kiértékelési szalag, kimenet, memóriadiagram, hibadoboz, `static`;
+  - **`DigSheet` v1.2** (gazda `16-keresofuggveny`; kiindulás a v1.1 `8f70c98f`): `FKERES` (pontos; közelítő
+    felezéssel, `S.trace`), `HAHIBA`, `SZUMHA`, `ÁTLAGHA`, `DÁTUM`, `'hiányzik'` hibakód, dátum- és pénznemformátum,
+    `show: 'nyers'`, nézet `hdr: false`, `head`, `types`.
+
+  A gazda **önpróbát** ad (DigCode: a 02–05 mintaprogramjai valódi Pythonnal összevetve; DigSheet: a 08, 15, 17
+  hívásai és egy dk 7–8-lecke azonos QA-képe). A felhasználó lecke csak a gazda **commitja után** veheti át a modult
+  (terv 4.4), a gazda jelentésében megadott md5-tel. Harmadik új modult vagy bővítést ne vezess be; javaslatot a
+  jelentésbe írj. A blokkhatár: `/* ── MODUL: <név> (<Névtér>) · forrás: digitalis-kultura-9-10/NN-slug, <dátum> ·
+  v<…> ── */` … `/* ── MODUL VÉGE: <név> ── */`.
+- **QA-kiegészítés** (a 9., a 19. és a 28. fejezeten felül):
+  - [ ] `L.checks()`: a programleckékben minden kódfelirat értelmezhető (`DigCode.src` hiba nélkül), a kiírt kimenet és
+    változóérték egyezik a futással, és a `.md` adatai (ponthatár, paraméter) egyeznek a kódfeliratokkal; a
+    táblázatleckékben a 28. fejezet szerint; a 05-ben a szabályfeliratok egyeznek a szimuláció paramétereivel; a
+    06-ban a SHA-256 egy rögzített tesztszövegen a várt lenyomatot adja;
+  - [ ] `__qaStates`: `tipp-jó`, `tipp-rossz`, programleckében `fut-közben`, `fut-vége`, `hibás-program`, és ahol
+    van: `korlát`; minden csúszka és kapcsoló szélső állapota; visszaléptetés. Minden állapot a teljes állapotot
+    maga állítja be (sorrendfüggetlen);
+  - [ ] glifpróba: a fenti kód-, táblázat- és webjelek; ¶ (09), sakktábla-minta (10);
+  - [ ] a modulblokkok md5-je egyezik a terv 4.1 táblájával, illetve a gazda jelentésével.
+- **Minden `.md`** végén `<!-- Tanári megjegyzések és források: … -->` (kitalált példák, modell-egyszerűsítések, a
+  *(részben)* és *(ellenőrizendő)* tények sorsa, miben tér el a `DigCode` a valódi Pythontól, a rács az órán
+  használt programtól); a lektort kérő leckében `<!-- Szakmai ellenőrzés: <szerep>, dátum: –, ajánlás verziója: –
+  (még nincs lektorálva: <mit kell nézni>) -->` – név és elérhetőség nélkül. A tervben talált hibát a jelentésben
+  külön sorban jelezd.
+- **Kész, ha** (a 10. és a 28. fejezeten felül):
+  - [ ] a brief „Ne ismételd” sora teljesül (a dk 5–6, dk 7–8 és a matek-sorozatok kulcsvizuálja nem ismétlődik, a
+    lecke hivatkozik rájuk); a 11. évfolyam anyagát nem tanítja (legfeljebb „a 11. évfolyamon részletesen”);
+  - [ ] van „Tippelj előbb!”, tévhit-lépés, interaktív elem, összefoglaló kép;
+  - [ ] minden kiírt program- és modellkimenet a kódból jön, kézzel beírt eredmény nincs;
+  - [ ] valódi program, szolgáltatás, cég neve, logója, képernyőképe a vásznon és a panelen nincs;
+  - [ ] az önellenőrzés hibát nem jelez (a kódfelirat tizedespont-figyelmeztetése felsorolva elfogadott);
+  - [ ] a lektort kérő leckében a `Szakmai ellenőrzés` blokk megvan.
