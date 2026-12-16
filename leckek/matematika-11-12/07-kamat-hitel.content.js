@@ -1,0 +1,521 @@
+/* GENERÁLT FÁJL — ne szerkeszd kézzel. Forrás: 07-kamat-hitel.md
+   Újragenerálás: python3 tools/build_lesson.py leckek/matematika-11-12/07-kamat-hitel.md */
+window.LESSON_CONTENT = {
+ "source": "07-kamat-hitel.md",
+ "title": "Mennyit fizetsz vissza egy tízmilliós hitelért? – kamatos kamat, gyűjtőjáradék, törlesztés",
+ "titleLine": 1,
+ "meta": {
+  "subject": "Matematika",
+  "grade": "11–12.",
+  "topic": "6. Sorozatok"
+ },
+ "steps": [
+  {
+   "title": "Mennyit fizetsz vissza?",
+   "html": "<p data-src=\"47\">Felveszel 10 000 000 Ft hitelt 20 évre, évi 6 % kamattal. Minden hónapban ugyanannyit fizetsz vissza: ez a <b>törlesztőrészlet</b>. Tippelj: összesen mennyi lesz?</p><p data-src=\"49\">A válasz: <span class=\"key\">összesen ≈ 17 194 345 Ft</span>, ebből kamat ≈ 7 194 345 Ft. Nem <span class=\"mx\">10 · 1,06 = 10,6</span> millió: a kamatot minden hónapban a még meglévő tartozás után számolják.</p>",
+   "line": 46,
+   "words": 39
+  },
+  {
+   "title": "Egyszerű és kamatos kamat",
+   "html": "<p data-src=\"68\">Betetsz 1 000 000 Ft <b>tőké</b>t (a kamatozó pénzt). A <b>kamatláb</b> megmondja, egy év alatt a tőke hány százaléka a <b>kamat</b>: itt 5 %.</p><p data-src=\"70\"><b>Egyszerű kamat</b>nál minden évben ugyanannyi jár: számtani sorozat. <b>Kamatos kamat</b>nál a kamat is kamatozik: évente q-szoros lesz (<span class=\"mx\"><i>q</i> = 1 + <i>p</i>/100</span>) – mértani sorozat. 10 év után: 1 500 000 Ft ↔ <span class=\"key\">≈ 1 628 895 Ft</span>.</p>",
+   "line": 67,
+   "words": 44
+  },
+  {
+   "title": "Mikor duplázódik a pénz?",
+   "html": "<p data-src=\"95\">Hány év alatt lesz 5 % kamatos kamattal a pénz kétszerese? Az ismeretlen a kitevőben van: <span class=\"mx\">1,05<sup><i>n</i></sup> = 2</span>. Vedd mindkét oldal 10-es alapú <b>logaritmus</b>át, és használd: <span class=\"mx\">lg(<i>a</i><sup><i>n</i></sup>) = <i>n</i> · lg <i>a</i></span>. Így <span class=\"key\"><span class=\"mx\"><i>n</i> = lg 2 : lg 1,05 ≈</span> 14,21 év</span>. Évente írják jóvá, ezért a 15. év végén lesz először kétszeres.</p><p class=\"note\" data-src=\"97\">Fejben: „72-es szabály”, <span class=\"mx\">72 : 5 = 14,4</span> év – jó közelítés kis kamatlábra.</p>",
+   "line": 94,
+   "words": 48
+  },
+  {
+   "title": "Gyűjtőjáradék: rendszeres befizetés",
+   "html": "<p data-src=\"117\"><b>Gyűjtőjáradék</b>: rendszeresen ugyanannyit fizetsz be, és minden befizetés kamatozik. Év elején 120 000 Ft, 10 év át, 5 %. Az első befizetés 10 évig kamatozik, az utolsó egyig: <span class=\"mx\"><i>a</i> · <i>q</i><sup><i>n</i></sup>, …, <i>a</i> · <i>q</i></span> – mértani sorozat. Összegképletével: <span class=\"key\">S ≈ 1 584 814 Ft</span>, pedig csak 1 200 000 Ft volt a befizetés.</p>",
+   "line": 116,
+   "words": 35
+  },
+  {
+   "title": "A hitel: fordított gyűjtőjáradék",
+   "html": "<p data-src=\"141\">A bank pénze havonta kamatozik – a <b>havi kamatláb</b> itt évi 6 % : 12 = 0,5 % (a bankok számítása ettől eltérhet). A részleteid is kamatoznak, mint egy gyűjtőjáradék. <span class=\"key\">A futamidő végén a kettő egyenlő</span>, közben a különbségük a tartozás. Ebből a részlet:</p><p class=\"big-fx\" data-src=\"143\"><span class=\"mx\"><i>A</i> = <i>P</i> · <i>r</i> · <i>q</i><sup><i>n</i></sup> / (<i>q</i><sup><i>n</i></sup> − 1)</span></p><p data-src=\"145\"><span class=\"mx\"><i>n</i> = 240</span> hónap, <span class=\"mx\"><i>q</i> = 1,005</span> → <span class=\"mx\"><i>A</i> ≈</span> 71 643 Ft.</p>",
+   "line": 140,
+   "words": 47
+  },
+  {
+   "title": "Hová megy a részlet?",
+   "html": "<p data-src=\"167\">A <b>törlesztési táblázat</b> soraiban: kamat = tartozás · havi kamatláb, tőkerész = részlet − kamat. Az 1. hónapban a részletből 50 000 Ft kamat, és csak 21 643 Ft csökkenti a tartozást. Tévhit, hogy minden részlet ugyanannyit törleszt: <span class=\"key\">félidőben még 6 453 142 Ft a tartozás</span>. Húzd a hónapot!</p>",
+   "line": 166,
+   "words": 38
+  },
+  {
+   "title": "Kockázat: ha nő a kamat",
+   "html": "<p data-src=\"192\"><b>Változó kamat</b>nál a kamatláb a futamidő alatt módosulhat – itt a „kockázat” csak ez, a kamatkockázat. 4 %-on a részlet 60 598 Ft, 8 %-on 83 644 Ft. Vigyázz: 1 <b>százalékpont</b> emelés (6 → 7 %) nem 1 %-kal, hanem <span class=\"key\">≈ 8,2 %-kal növeli a részletet</span>.</p><p class=\"note\" data-src=\"194\">Viszonyításként: a jegybanki alapkamat 2026. augusztus 26. óta 5,50 %.</p>",
+   "line": 191,
+   "words": 42
+  },
+  {
+   "title": "Tévhit: a hosszabb futamidő olcsóbb?",
+   "html": "<p data-src=\"224\">„Hosszabb futamidő = olcsóbb, hiszen kisebb a részlet.” <span class=\"key\">Kisebb a részlet, de többet fizetsz vissza</span>, mert a tartozás tovább kamatozik. 10 év alatt a részlet 111 021 Ft, összesen 13 322 460 Ft; 20 év alatt összesen 17 194 345 Ft. A <b>THM</b> (teljes hiteldíj mutató) a kamat mellett a díjakat is tartalmazza.</p>",
+   "line": 223,
+   "words": 42
+  },
+  {
+   "title": "Összefoglalás: négy sorozat",
+   "html": "<ul><li data-src=\"242\">egyszerű kamat: számtani sorozat;</li><li data-src=\"243\">kamatos kamat: mértani sorozat;</li><li data-src=\"244\">gyűjtőjáradék: mértani sorozat <b>összege</b>;</li><li data-src=\"245\">törlesztés: a hitel kamatozó értéke = a részletek kamatozó összege.</li></ul><p data-src=\"247\"><span class=\"key\">Mindegyik mögött ugyanaz a <span class=\"mx\"><i>q</i><sup><i>n</i></sup></span> áll.</span> Kisebb kamatláb és rövidebb futamidő: kevesebb kamat.</p><p class=\"note\" data-src=\"249\">Lásd még: matek 7–8/05, földrajz 9–10/14, matek 11–12/06.</p>",
+   "line": 241,
+   "words": 45
+  }
+ ],
+ "labels": {
+  "tippelj felirat": "Tippelj!",
+  "kísérlet felirat": "számolás",
+  "magyarázat felirat": "magyarázat",
+  "a te tipped felirat": "a te tipped",
+  "jó tipp felirat": "Jó tipp!",
+  "rossz tipp felirat": "Sokan gondolják így – nézzük meg!",
+  "kitalált bélyeg": "kitalált adat",
+  "modell bélyeg": "modell",
+  "levezetés felirat": "levezetés",
+  "tőkerész felirat": "tőkerész",
+  "kamatrész felirat": "kamatrész",
+  "millió Ft tengely": "millió Ft",
+  "év tengely": "év",
+  "hónap tengely": "hónap",
+  "év sablon": "# év",
+  "Ft sablon": "# Ft",
+  "kamatláb csúszka": "évi kamatláb",
+  "százalék sablon": "# %",
+  "tipp kérdés": "# hitel, # futamidőre, évi # kamattal.",
+  "tipp kérdés 2": "Összesen mennyit fizetsz vissza?",
+  "tipp a": "10,6 millió Ft",
+  "tipp b": "kb. 12 millió Ft",
+  "tipp c": "kb. 17 millió Ft",
+  "tipp d": "kb. 22 millió Ft",
+  "felvett felirat": "felvett hitel",
+  "visszafizetett felirat": "visszafizetsz: # havi részlet",
+  "ebből kamat sablon": "ebből kamat: ≈ #",
+  "cím 2": "Egyszerű vagy kamatos kamat?",
+  "egyszerű cím": "egyszerű kamat",
+  "kamatos cím": "kamatos kamat",
+  "számtani felirat": "számtani sorozat",
+  "mértani felirat": "mértani sorozat",
+  "számtani alak": "a_n = a_0 + n · d",
+  "mértani alak": "b_n = b_0 · q^n",
+  "évente plusz sablon": "évente + #",
+  "évente szor sablon": "évente × #",
+  "n év után sablon": "# év után: #",
+  "különbség sablon": "különbség: #",
+  "évek csúszka": "évek száma (n)",
+  "cím 3": "Mikor lesz kétszer annyi?",
+  "szorzó tengely": "hányszoros",
+  "kétszeres felirat": "kétszeres",
+  "egyenlet 1": "#^n = 2",
+  "egyenlet 2": "lg(#^n) = lg 2",
+  "egyenlet 3": "n · lg # = lg 2",
+  "egyenlet 4": "n = [[lg 2/lg #]] ≈ [[#/#]]",
+  "egyenlet 5": "n ≈ #",
+  "első év sablon": "#. év végén már több",
+  "kamatláb 3 csúszka": "kamatláb (p)",
+  "cím 4": "Gyűjtőjáradék",
+  "ezer Ft tengely": "ezer Ft",
+  "befizetés éve tengely": "a befizetés éve",
+  "befizetve sablon": "befizetve: #",
+  "számlán sablon": "a számlán: ≈ #",
+  "kamat sablon": "ebből kamat: ≈ #",
+  "sor 4a": "S = a · q^n + a · q^(n − 1) + … + a · q",
+  "sor 4b": "S = a · q · [[q^n − 1/q − 1]]",
+  "sor 4 szöveg": "mértani sorozat: első tag a · q, hányados q, n tag",
+  "befizetés felirat": "befizetés",
+  "kamata felirat": "kamata",
+  "évek 4 csúszka": "befizetések száma (n)",
+  "cím 5": "A hitel: fordított gyűjtőjáradék",
+  "bank görbe": "a bank pénze, ha kamatozna",
+  "részlet görbe": "a részleteid, kamatozva",
+  "tartozás felirat": "tartozás",
+  "egyenlők felirat": "egyenlők: a hitel kifizetve",
+  "még tartozol sablon": "a végén még tartozol: #",
+  "kifizetve sablon": "már a(z) #. hónapban kifizetve",
+  "részlet 5 csúszka": "havi részlet (A)",
+  "sor 5a": "P · q^n = A · [[q^n − 1/q − 1]]",
+  "sor 5b": "q − 1 = r  ⇒  A = [[P · r · q^n/q^n − 1]]",
+  "behelyettesítés sablon": "P = #,  r = #,  n = #  →  A ≈ #",
+  "cím 6": "Hová megy a részlet?",
+  "fej hónap": "hónap",
+  "fej előtte": "tartozás előtte",
+  "fej kamat": "kamat",
+  "fej tőkerész": "tőkerész",
+  "fej utána": "tartozás utána",
+  "param évi": "évi kamatláb",
+  "param havi": "havi kamatláb",
+  "param hitel": "hitelösszeg",
+  "param hónapok": "hónapok",
+  "param részlet": "havi részlet",
+  "havi bontás felirat": "minden oszlop egy havi részlet",
+  "félidő felirat": "félidő: # még hátra",
+  "hónap csúszka": "hónap",
+  "cím 7": "Mi lesz, ha nő a kamat?",
+  "hegy cím": "a tartozás hegye",
+  "alap görbe": "6 %-on",
+  "részlet sablon": "havi részlet: #",
+  "összesen sablon": "összesen: #",
+  "kamat 7 sablon": "ebből kamat: #",
+  "változás sablon": "# százalékpont → részlet #",
+  "összevetés cím": "ugyanez a hitel más kamatlábbal",
+  "sor sablon": "# / hó · összesen #",
+  "hitelösszeg csúszka": "hitelösszeg",
+  "millió sablon": "# millió Ft",
+  "tévhit 8": "Hosszabb futamidő = olcsóbb hitel?",
+  "válasz 8": "Kisebb a részlet, de több az összeg.",
+  "futamidő tengely": "futamidő (év)",
+  "ezer Ft havonta tengely": "havi részlet (ezer Ft)",
+  "millió összesen tengely": "összesen (millió Ft)",
+  "futamidő csúszka": "futamidő",
+  "adott futamidő sablon": "# alatt: havi #, összesen #, ebből kamat #",
+  "cím 9": "Négy sorozat – egy ábrán",
+  "össz 1 cím": "egyszerű kamat",
+  "össz 2 cím": "kamatos kamat",
+  "össz 3 cím": "gyűjtőjáradék",
+  "össz 4 cím": "törlesztés",
+  "össz 1 sor": "számtani sorozat",
+  "össz 2 sor": "mértani sorozat",
+  "össz 3 sor": "mértani sorozat összege",
+  "össz 4 sor": "a tartozás fogy",
+  "össz 1 alak": "a_n = a_0 + n · d",
+  "össz 2 alak": "b_n = b_0 · q^n",
+  "össz 3 alak": "S = a · q · [[q^n − 1/q − 1]]",
+  "össz 4 alak": "A = [[P · r · q^n/q^n − 1]]"
+ },
+ "data": {
+  "hitelösszeg": {
+   "v": 10000000.0,
+   "u": "Ft",
+   "d": 0
+  },
+  "futamidő": {
+   "v": 20.0,
+   "u": "év",
+   "d": 0
+  },
+  "hitel kamatlába": {
+   "v": 6.0,
+   "u": "%",
+   "d": 0
+  },
+  "visszafizetett összeg": {
+   "v": 17194345.0,
+   "u": "Ft",
+   "d": 0
+  },
+  "teljes kamat": {
+   "v": 7194345.0,
+   "u": "Ft",
+   "d": 0
+  },
+  "betét": {
+   "v": 1000000.0,
+   "u": "Ft",
+   "d": 0
+  },
+  "betéti kamatláb": {
+   "v": 5.0,
+   "u": "%",
+   "d": 0
+  },
+  "betéti idő": {
+   "v": 10.0,
+   "u": "év",
+   "d": 0
+  },
+  "egyszerű kamattal": {
+   "v": 1500000.0,
+   "u": "Ft",
+   "d": 0
+  },
+  "kamatos kamattal": {
+   "v": 1628895.0,
+   "u": "Ft",
+   "d": 0
+  },
+  "duplázódási idő": {
+   "v": 14.21,
+   "u": "év",
+   "d": 2
+  },
+  "első kétszeres év": {
+   "v": 15.0,
+   "u": "",
+   "d": 0
+  },
+  "éves befizetés": {
+   "v": 120000.0,
+   "u": "Ft",
+   "d": 0
+  },
+  "befizetési évek": {
+   "v": 10.0,
+   "u": "év",
+   "d": 0
+  },
+  "gyűjtőjáradék": {
+   "v": 1584814.0,
+   "u": "Ft",
+   "d": 0
+  },
+  "befizetett összeg": {
+   "v": 1200000.0,
+   "u": "Ft",
+   "d": 0
+  },
+  "havi kamatláb": {
+   "v": 0.5,
+   "u": "%",
+   "d": 1
+  },
+  "hónapok száma": {
+   "v": 240.0,
+   "u": "",
+   "d": 0
+  },
+  "havi részlet": {
+   "v": 71643.0,
+   "u": "Ft",
+   "d": 0
+  },
+  "első kamat": {
+   "v": 50000.0,
+   "u": "Ft",
+   "d": 0
+  },
+  "első tőkerész": {
+   "v": 21643.0,
+   "u": "Ft",
+   "d": 0
+  },
+  "félidős tartozás": {
+   "v": 6453142.0,
+   "u": "Ft",
+   "d": 0
+  },
+  "alacsony kamatláb": {
+   "v": 4.0,
+   "u": "%",
+   "d": 0
+  },
+  "magas kamatláb": {
+   "v": 8.0,
+   "u": "%",
+   "d": 0
+  },
+  "részlet alacsony kamaton": {
+   "v": 60598.0,
+   "u": "Ft",
+   "d": 0
+  },
+  "részlet magas kamaton": {
+   "v": 83644.0,
+   "u": "Ft",
+   "d": 0
+  },
+  "összesen alacsony kamaton": {
+   "v": 14543528.0,
+   "u": "Ft",
+   "d": 0
+  },
+  "összesen magas kamaton": {
+   "v": 20074562.0,
+   "u": "Ft",
+   "d": 0
+  },
+  "részletnövekedés": {
+   "v": 8.2,
+   "u": "%",
+   "d": 1
+  },
+  "jegybanki alapkamat": {
+   "v": 5.5,
+   "u": "%",
+   "d": 2,
+   "yr": 2026,
+   "upd": true,
+   "s": "5,50 %"
+  },
+  "alapkamat kezdete": {
+   "t": "date",
+   "v": 2026,
+   "ymd": [
+    2026,
+    8,
+    26
+   ],
+   "a": 2026.6507,
+   "s": "2026. augusztus 26."
+  },
+  "rövid futamidő": {
+   "v": 10.0,
+   "u": "év",
+   "d": 0
+  },
+  "részlet rövid futamidőre": {
+   "v": 111021.0,
+   "u": "Ft",
+   "d": 0
+  },
+  "összesen rövid futamidőre": {
+   "v": 13322460.0,
+   "u": "Ft",
+   "d": 0
+  }
+ },
+ "src": {
+  "hitelösszeg": 42,
+  "futamidő": 43,
+  "hitel kamatlába": 44,
+  "visszafizetett összeg": 64,
+  "teljes kamat": 65,
+  "betét": 88,
+  "betéti kamatláb": 89,
+  "betéti idő": 90,
+  "egyszerű kamattal": 91,
+  "kamatos kamattal": 92,
+  "duplázódási idő": 113,
+  "első kétszeres év": 114,
+  "éves befizetés": 135,
+  "befizetési évek": 136,
+  "gyűjtőjáradék": 137,
+  "befizetett összeg": 138,
+  "havi kamatláb": 162,
+  "hónapok száma": 163,
+  "havi részlet": 164,
+  "első kamat": 187,
+  "első tőkerész": 188,
+  "félidős tartozás": 189,
+  "alacsony kamatláb": 211,
+  "magas kamatláb": 212,
+  "részlet alacsony kamaton": 213,
+  "részlet magas kamaton": 214,
+  "összesen alacsony kamaton": 215,
+  "összesen magas kamaton": 216,
+  "részletnövekedés": 217,
+  "jegybanki alapkamat": 218,
+  "alapkamat kezdete": 220,
+  "rövid futamidő": 237,
+  "részlet rövid futamidőre": 238,
+  "összesen rövid futamidőre": 239,
+  "tippelj felirat": 21,
+  "kísérlet felirat": 22,
+  "magyarázat felirat": 23,
+  "a te tipped felirat": 24,
+  "jó tipp felirat": 25,
+  "rossz tipp felirat": 26,
+  "kitalált bélyeg": 27,
+  "modell bélyeg": 28,
+  "levezetés felirat": 29,
+  "tőkerész felirat": 30,
+  "kamatrész felirat": 31,
+  "millió Ft tengely": 32,
+  "év tengely": 33,
+  "hónap tengely": 34,
+  "év sablon": 35,
+  "Ft sablon": 36,
+  "kamatláb csúszka": 37,
+  "százalék sablon": 38,
+  "tipp kérdés": 52,
+  "tipp kérdés 2": 53,
+  "tipp a": 54,
+  "tipp b": 55,
+  "tipp c": 56,
+  "tipp d": 57,
+  "felvett felirat": 58,
+  "visszafizetett felirat": 59,
+  "ebből kamat sablon": 60,
+  "cím 2": 73,
+  "egyszerű cím": 74,
+  "kamatos cím": 75,
+  "számtani felirat": 76,
+  "mértani felirat": 77,
+  "számtani alak": 78,
+  "mértani alak": 79,
+  "évente plusz sablon": 80,
+  "évente szor sablon": 81,
+  "n év után sablon": 82,
+  "különbség sablon": 83,
+  "évek csúszka": 84,
+  "cím 3": 100,
+  "szorzó tengely": 101,
+  "kétszeres felirat": 102,
+  "egyenlet 1": 103,
+  "egyenlet 2": 104,
+  "egyenlet 3": 105,
+  "egyenlet 4": 106,
+  "egyenlet 5": 107,
+  "első év sablon": 108,
+  "kamatláb 3 csúszka": 109,
+  "cím 4": 120,
+  "ezer Ft tengely": 121,
+  "befizetés éve tengely": 122,
+  "befizetve sablon": 123,
+  "számlán sablon": 124,
+  "kamat sablon": 125,
+  "sor 4a": 126,
+  "sor 4b": 127,
+  "sor 4 szöveg": 128,
+  "befizetés felirat": 129,
+  "kamata felirat": 130,
+  "évek 4 csúszka": 131,
+  "cím 5": 148,
+  "bank görbe": 149,
+  "részlet görbe": 150,
+  "tartozás felirat": 151,
+  "egyenlők felirat": 152,
+  "még tartozol sablon": 153,
+  "kifizetve sablon": 154,
+  "részlet 5 csúszka": 155,
+  "sor 5a": 156,
+  "sor 5b": 157,
+  "behelyettesítés sablon": 158,
+  "cím 6": 170,
+  "fej hónap": 171,
+  "fej előtte": 172,
+  "fej kamat": 173,
+  "fej tőkerész": 174,
+  "fej utána": 175,
+  "param évi": 176,
+  "param havi": 177,
+  "param hitel": 178,
+  "param hónapok": 179,
+  "param részlet": 180,
+  "havi bontás felirat": 181,
+  "félidő felirat": 182,
+  "hónap csúszka": 183,
+  "cím 7": 197,
+  "hegy cím": 198,
+  "alap görbe": 199,
+  "részlet sablon": 200,
+  "összesen sablon": 201,
+  "kamat 7 sablon": 202,
+  "változás sablon": 203,
+  "összevetés cím": 204,
+  "sor sablon": 205,
+  "hitelösszeg csúszka": 206,
+  "millió sablon": 207,
+  "tévhit 8": 227,
+  "válasz 8": 228,
+  "futamidő tengely": 229,
+  "ezer Ft havonta tengely": 230,
+  "millió összesen tengely": 231,
+  "futamidő csúszka": 232,
+  "adott futamidő sablon": 233,
+  "cím 9": 252,
+  "össz 1 cím": 253,
+  "össz 2 cím": 254,
+  "össz 3 cím": 255,
+  "össz 4 cím": 256,
+  "össz 1 sor": 257,
+  "össz 2 sor": 258,
+  "össz 3 sor": 259,
+  "össz 4 sor": 260,
+  "össz 1 alak": 261,
+  "össz 2 alak": 262,
+  "össz 3 alak": 263,
+  "össz 4 alak": 264
+ }
+};
