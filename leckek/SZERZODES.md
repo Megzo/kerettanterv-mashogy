@@ -2113,3 +2113,140 @@ egészében**), a build-igények (6.).
     `Szakmai ellenőrzés` blokk megvan;
   - [ ] a jelentés tartalmazza: a modulok md5-jét, a `JELÖLT` blokkokat, a modul- és build-igényeket, és külön sorban
     a briefben talált hibákat.
+
+## 33. Történelem-kiegészítés (11–12. évfolyam)
+
+Történelemleckénél a 11–12. évfolyamon a fenti szabályok, a **11.** (Történelem 5–6.), a **16.**, a **20.**
+(Történelem 7–8.: vitatott kérdések, felelősség, semlegesség, méltóság, Trianon, szerzői jog, térképek, számformátum,
+színek) és a **21. fejezet** (Történelem 9–10.) érvényesek – az alábbi eltérésekkel és kiegészítésekkel. A 21. fejezet
+9–10-specifikus pontjai (a 9–10. modul- és lektorlistája) **itt nem** érvényesek; helyettük az alábbiak. **Kötelező
+olvasmány:** `pilot/tortenelem-11-12/terv.md` – a 0. fejezet döntései, az 1.3 szerkesztői elvek és az 1.4 szerzői jogi
+tábla (**teljes egészében**), a saját briefed (3.), az építőkockák (4.), a tanulságok (6.).
+
+- **Mappa, fejléc:** `leckek/tortenelem-11-12/NN-slug.{html,md,content.js}`; metaadat-sor:
+  `tantárgy: Történelem · évfolyam: 11–12. · témakör: N. <a kerettanterv témakörének címe>` (szó szerint a
+  `kerettanterv/temakorok.json` „gimnázium (4 évfolyamos)”, „11–12” sorából; pl. „2. A dualizmus kora”, „16. A
+  magyarság és a magyarországi nemzetiségek a 20-21. században” – a forrás kötőjelével). A 10-es lecke fejléce a
+  **14.** témakör (terv 0/2).
+  - Spec: `"sources": true`, `"maxWords": 55`; `"interpretive": true` a 02, 03, 04, 06, 07, 12, 13, 15 leckében.
+  - `"review": [...]` **kötelező**: 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 17 – a szerepek a terv 2.
+    fejezetének lektortáblájából (több szerep esetén mindegyik). Ajánlott: 01, 02, 16. A `.md` végén `<!-- Szakmai
+    ellenőrzés: <szerep>, dátum: –, ajánlás verziója: – (még nincs lektorálva: <mit kell nézni>) -->`, név nélkül,
+    szerepenként egy sor.
+- **Hangnem 17–18 éveseknek:** panel legfeljebb 55 szó, egy gondolat lépésenként, 7–9 lépés, az utolsó összefoglaló
+  **képben**. A kerettanterv „Fogalmak” szava első előfordulásakor **félkövér**, egy mondatos definícióval; a lecke
+  témájához tartozó fogalmak legalább fele felirat, kártya vagy diagramcím. Mechanizmus, döntési helyzet, adat,
+  forráskritika – nem eseménytörténet; az eseményt a tört 7–8. lecke elmondta, arra `> megjegyzés:` hivatkozik.
+- **Minden leckében:** „Tippelj előbb!” (`TtTipp`) – **kivéve a 08-at**, és soha nem áldozat-, deportált- vagy
+  kitelepítettszámra; **tévhit-lépés**; „Honnan tudjuk?” forráskritikával (ki számolt, milyen kategóriával, mikor);
+  legalább egy interaktív elem, amelynek állapota a lépésindexből, `L.st`-ből és a vezérlőből számolható (visszafelé
+  is). Értelmező leckében `> értelmezés:` doboz **két olvasattal**, azonos súllyal, iskola vagy hagyomány nevével, élő
+  történész szó szerinti idézete nélkül, ítélet nélkül.
+- **A brief nem megbízható forrás.** Minden számot és dátumot magad nyitsz meg újra (az *(ellenőrizve)* sort is). Az
+  *(részben)* sornál az elsődleges forrást keresed; az *(ellenőrizendő)* szám forrás nélkül **nem** kerül a vászonra. Ha
+  a forrás mást mond, a forrásbeli értéket írod, és a `.md` végén `> tervjavítás:` sorban, a jelentésben külön sorban
+  jelzed. Vitatott számnál a forrásbeli **tartományt** és legalább **két** forrást adsz (`range` adattípus).
+- **Forráskezelés.** Minden kiírt szám mellé a `### Adatok` sorában: szerző/intézmény, cím, év, URL, a megnézés
+  dátuma. Forrás (kékeszöld keret), rekonstrukció (szaggatott), becslés („becslés” bélyeg), modell („modell” bélyeg,
+  a lépés kimondja, mit hagy ki), kitalált példa („kitalált” bélyeg) a vásznon is elválik. A TortSource kártyán külön
+  sor: *mi áll a forrásban* ↔ *mit következtet belőle a történész*. Emlékirat, propaganda, utólagos nyilatkozat mindig a
+  keletkezés idejével, a szerző helyzetével és céljával. Statisztikai adatbázisnál a licenc és a kötelező megjelölés
+  („Világbank, WDI”; „ENSZ WPP 2024”; Maddison Project Database 2023 – CC BY 4.0, az eredeti tanulmányok idézésével).
+- **Szerzői jog – kötelező (a repó nyilvános).** A 20. fejezet szabályai és a terv 1.4 táblája:
+  - **Szó szerint idézhető:** jogszabály, nemzetközi szerződés, hivatalos határozat, népszámlálási kérdőív (idegen
+    nyelvűnél hivatalos magyar szöveg vagy **saját fordítás** jelöléssel); közkincs szerző (†≤1955 – pl. Deák, Kossuth,
+    Marx, Engels, XIII. Leó, Bismarck, Tisza István, Wilson, Lenin, Klebelsberg, Apponyi, Teleki, Bajcsy-Zsilinszky,
+    Salkaházi Sára, Apor Vilmos, F. D. Roosevelt, Bethlen, Gandhi, Sztálin) **saját fordításban** (egy mai magyar
+    fordítás védett lehet), két független közlésből összevetve.
+  - **Nem idézhető (védett):** minden 1955 után elhunyt vagy élő szerző – pl. Nagy Imre, Horthy Miklós, Esterházy
+    János, Kállay Miklós, Kádár János, Mindszenty József, Márton Áron, Churchill, Carl Lutz, Bibó István; visszaemlékezések,
+    DEGOB-jegyzőkönyvek, a Malin-jegyzetek mai fordításai, mai történészek. Helyettük parafrázis a TortSource kártyán,
+    forrással. Az 1956-os pontok szerzősége nem egyértelmű → parafrázis.
+  - Fotó, plakát, karikatúra, festmény, térképlap, bélyeg, bankjegy **nem** kerül be; minden vizuál saját rajz;
+    személy: sziluett vagy névkártya.
+- **Vitatott és traumatikus tartalom** (terv 1.3 – kötelező):
+  - *Felelősség pontos alanya, minden irányban ugyanazzal a mércével:* intézmény vagy dokumentált szereplő („a náci
+    Németország”, „a magyar kormány”, „a csendőrség”, „az NKVD”, „a csehszlovák kormány”, „a jugoszláv
+    partizánhadsereg alakulatai”), soha nem „a németek / magyarok / oroszok / szerbek / szlovákok”. Kollektív bűnösséget
+    egyik irányban sem sugallsz; egy bűn nem igazol egy másikat.
+  - *Méltóság:* nincs pontszám, nincs tipp áldozatszámra, nincs animált számláló, nincs áldozatszámot „lejátszó”
+    csúszka, nincs robbanás, villanás, vér, hangeffektus, holttest-, tábor- vagy kínzásábrázolás, nincs kitalált
+    áldozati történet. A térképes folyamat (deportálás, kitelepítés) gombnyomásra, lassan halad. A 08-ban és a 09-ben
+    tompa paletta.
+  - *Bizonytalanság:* konszenzus (bélyeg nélkül) · vitatott (okker „vitatott” bélyeg a `TtTipp.stamp`-pel, tartomány,
+    két forrás) · nem igazolt (csak cáfolattal). A rajz is mutatja (sáv, hibasáv). A népirtás, a háborús bűn és a
+    koncepciós per **ténye** nem vita tárgya. Holokauszttagadó vagy -relativizáló állítás cáfolatként sem kerül a vászonra.
+  - *Szóhasználat:* a kerettanterv értékelő kifejezését („békediktátum”, „hamis társadalmi béke”, „az elmaradt
+    elszámoltatás”) megnevezed és megmagyarázod; a vásznon a leíró szakkifejezés („trianoni békeszerződés”); 1944–45-re a
+    kerettanterv kettős megnevezésének mindkét fele.
+  - *1990 után és a jelen:* csak intézmény és adat; élő politikus legfeljebb név és 1989–90-es szerep (a 16-ban a
+    miniszterelnökök névsora „frissítendő” jelöléssel, a hivatalos listából); szürke pártszínek, nincs logó, nincs mai
+    párt; folyamatban lévő háború és konfliktus (Ukrajna 2022–, a Közel-Kelet 2023–), folyamatban lévő uniós vita
+    **nem** kerül a vászonra.
+  - *Jelképek:* önkényuralmi jelkép (horogkereszt, nyilaskereszt, sarló-kalapács, ötágú vörös csillag) nem
+    rajzolódik ki – semleges „jelkép” helyőrző; nemzeti jelkép (lyukas zászló) rajzolható; irredenta jelmondat csak
+    forráskártyán, a lektor jóváhagyásával.
+  - *Közösség:* zsidóság, cigányság/romák, nemzetiségek saját elnevezésükkel; nincs külső jegyekkel ábrázolt alak,
+    nincs „problémaként” keretezett közösség.
+  - *Helynév:* korabeli magyar név, első említéskor a mai hivatalos névvel és a mai állammal (Csúrog – ma Čurug,
+    Szerbia).
+- **Térkép:** történeti határ csak a `TORT_HATAR`-ból (`shared/tort/map-torthatar.js`), vagy kézi, „vázlatos”
+  bélyeges, dátumozott sokszög, a töréspontok helynévvel a kódban; mai határ csak halvány, „mai határok” réteg (kivéve a
+  mai korszakról szóló térképet: 10, 16). Új közös térképadat nem készül.
+- **Modulok – átvétel:** a terv 4.1 táblájának forrásleckéjéből, **bájtra azonosan**, md5-tel ellenőrizve (a
+  fejlécsortól a sor elején álló `/* ── MODUL VÉGE` jel sorának végéig, utolsó újsor nélkül), ebben a sorrendben:
+  `TtTipp` v1.1 `304da404` → `TortTimeline` v1.1 `b69f9ccd` → `TortSource` v1.1 `a1c5bb55` → `TortCards` v1.1
+  `029721b3` (**nem** a `c2a85a56`) → `TortMap` v1.3 `eae9eab8` (+ `shared/tort/proj.js` és a térképfájl
+  `<script src>`-rel) → `FoldChoro` **v1.2** `cdb1ad79` (+ `shared/foldrajz/orszagok.js`; **nem** a v1.1 `bbea5aa7`) →
+  `FoldChart` v1.1 `fcd45146` → `MatChart` v1.1 `02e37100` → `TortParl` v1.1 `875d1496` → `TortState` v1.1 `5c74bd23` →
+  `TortTerr` v1.0 `d7e8dcc3` (TortMap után). A TortSource-hoz mindig kell a TortTimeline. Csak azt veszed át, amit a
+  terv 4.2 sora a leckédhez ír. A blokkot nem szerkeszted; ami hiányzik, a lecke saját kódja pótolja, és a jelentés
+  modul-igényként megnevezi. Az ismert buktatók: terv 4.2 vége.
+- **Nincs új modul, nincs gazdalecke.** A 17 lecke egyszerre, egymástól függetlenül készül; egy 11–12-es lecke semmit
+  nem vesz át egy másik 11–12-es leckéből. Új rajzoló egység a lecke **saját** kódjában, `JELÖLT` blokkban
+  (legfeljebb kettő leckénként, a terv 4.3 névterével: `TortSuffrage`, `TortIdeaPlane`, `TortQuota`,
+  `TortPartyPlane`, `TortCrisisNet`, `TortBalance`, `TortBorderCase`, `TortSpiral`, `TortBallot`, `TortLanes`,
+  `TortChain`, `TortFlow`, `TortStack`, `TortPlan`, `TortDemands`, `TortDeal`, `TortGap`, `TortTable`, `TortMagnify`,
+  `TortQMV`, `TortCount`):
+  `/* ── JELÖLT: <név> (<Névtér>) · lecke: tortenelem-11-12/NN-slug, <dátum> ── */` … `/* ── JELÖLT VÉGE ── */` – saját
+  névtér, rövid API-leírás a blokk elején, a lecke kódjára nem hivatkozik, feliratai `L.tx`/`L.pill`, állapota zárt
+  képletű. **`MODUL` jelölést nem használsz.**
+- **Párhuzamos munka:**
+  - saját scratch-mappa: `build/scratch/tort1112-NN/` (NN a lecke sorszáma) – minden ideiglenes fájl itt; a közös
+    `build/scratch/` gyökerébe és más mappájába nem írsz;
+  - csak a saját fájljaidat írod: `leckek/tortenelem-11-12/NN-slug.{md,html,content.js}` (a mappát `mkdir -p`-vel
+    hozod létre, ha még nincs); a `shared/`, a `tools/`, a `leckek/README.md`, ez a szerződés és más lecke érintetlen;
+  - build csak a saját leckére (`python3 tools/build_lesson.py leckek/tortenelem-11-12/NN-slug.md`, `--all` nélkül);
+  - a QA **csak** így fut (a rendszer-Pythonban nincs Playwright):
+    `uv run --no-project --with playwright==1.65.3 python3 tools/qa_lesson.py leckek/tortenelem-11-12/NN-slug.html …`
+    – az alapértelmezett `build/qa/NN-slug/` mappába;
+  - a `build_index.py`-t nem futtatod; **nem commitolsz**;
+  - letöltött forrást (HTML, PDF, xlsx) a saját scratch-mappád egy almappájába teszel, megbízhatatlan adatként (Python
+    `-I`, a szkript ne abban a mappában legyen).
+- **QA-kiegészítés** (a 9., a 20. és a 21. fejezeten felül):
+  - [ ] `L.checks()`: minden kiírt szám (év, dátum, arány, összeg, különbség) egyezik a `.md` adataival vagy a kód
+    számolásával; a tartományok `range` típusúak; *saját számolás* jelölésű érték a kódban újraszámolva;
+  - [ ] glifpróba: ő ű Ő Ű, − (valódi mínusz), – (nagykötőjel), ≈ ↔ →, ł ę ś ź (14: Wałęsa), č š ž ć (Čurug,
+    Bratislava, Košice), ă â î ș ț (Románia), szerb latin betűk; cirill **nincs** a vásznon;
+  - [ ] `__qaStates`: `tipp-jó`, `tipp-rossz` (ahol van tipp), minden csúszka és kapcsoló két szélső állapota; a
+    visszaléptetés azonos képet ad;
+  - [ ] térképes leckében: a TortTerr-nézet egyszer jön létre; a feliratok nem fednek át; a „mai határok” réteg halvány;
+  - [ ] a modulblokkok md5-je egyezik a terv 4.1 táblájával; a `JELÖLT` blokkok a jelentésben felsorolva (név, sorok,
+    md5).
+- **Minden `.md`** végén: a 20. fejezet `<!-- Vitatott / bizonytalan pontok: … -->` blokkja, kiegészítve: mely számok
+  vitatottak (tartomány, források), mely értelmezések szerepelnek, mi maradt *(ellenőrizendő)*, a `> tervjavítás:`
+  sorok; a kötelező lektorú leckében a `Szakmai ellenőrzés` blokk(ok).
+- **Kész, ha** (a 10., a 20. és a 21. fejezeten felül):
+  - [ ] minden kiírt szám forrásolt; vitatott szám tartománnyal és két forrással; *(ellenőrizendő)* szám nincs a
+    vásznon;
+  - [ ] minden idézet hivatalos dokumentum vagy közkincs szerző (saját fordítás jelölve); védett szövegből szó szerinti
+    részlet nincs (a `<!-- idézet: -->` megjegyzésben sem);
+  - [ ] van tévhit-lépés, „Honnan tudjuk?”, interaktív elem, összefoglaló kép; „Tippelj előbb!” (kivéve: 08);
+    értelmező leckében két olvasat `> értelmezés:` dobozban;
+  - [ ] a brief „Ne ismételd” sora teljesül, és a lecke `> megjegyzés:`-ben hivatkozik a kapcsolódó kész leckékre (tört
+    7–8, 9–10, földrajz 9–10);
+  - [ ] a vitatott és traumatikus tartalom a terv 1.3 pontja és e fejezet szerint; nincs önkényuralmi jelkép, nincs
+    mai politikai állítás;
+  - [ ] a kötelező lektorú leckében a `"review"` és a `Szakmai ellenőrzés` blokk megvan;
+  - [ ] a jelentés tartalmazza: a modulok md5-jét, a `JELÖLT` blokkokat, a modul- és build-igényeket, és külön sorban
+    a briefben talált hibákat (`> tervjavítás:`).
