@@ -120,6 +120,15 @@ Letöltés után a repó [`index.html`](index.html)-je dupla kattintással is me
   21 `JELÖLT` blokkal. Minden áldozat- és menekültszám tartomány, a rajzon is; az értelmező kérdések két olvasattal.
   Szó szerint csak jogszabályt, hivatalos dokumentumot és közkincs szöveget idéz. Minden leckéje kötelező
   szakmai lektort kér
+- **Természettudomány 11.**, 17 lecke – [`leckek/termeszettudomany-11/`](leckek/termeszettudomany-11/),
+  [`pilot/termeszettudomany-11/`](pilot/termeszettudomany-11/) – a kontrollcsoport és a placebo, az mRNS-vakcina
+  útja, az Aral-tó vízmérlege, energia utaskilométerenként, az érc és a városi bányászat, a klímamodell (káosz és
+  energiamérleg), a jégkorszakok pályaritmusa, a rekordhőség és az eltolt eloszlás, az Élő Bolygó Index, a
+  Százszorszép-világ, romlás és élelmiszer-pazarlás, a dózis–hatás görbe, örökölhetőség és hajlam, a kisbolygó-
+  eltérítés (DART), a GPS és a relativitáselmélet, a mikroműanyag és a gépi tanulás. Egyetlen párhuzamos hullámban
+  készült (47 perc falióra), új közös modul helyett 22 `JELÖLT` blokkal. Minden szám elsődleges forrásból (IPCC,
+  ügynökségi adat, cikk, jogszabály), a bizonytalan számok tartományként a rajzon is; csak szabadon újraközölhető
+  adatsort használ
 
 Ezzel a nyitóoldal 5–6. évfolyamos oszlopának mind az öt tárgya (matematika, magyar, történelem,
 természettudomány, digitális kultúra) kapott egy-egy sorozatot.
