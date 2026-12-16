@@ -2397,3 +2397,177 @@ vedd át” sora itt **nem érvényes**: a `TtTipp` v1.1 minden leckében kötel
   - [ ] a kötelező lektorú leckében a `"review"` és a `Szakmai ellenőrzés` blokk megvan;
   - [ ] a jelentés tartalmazza: a modulok md5-jét, a `JELÖLT` blokkokat, a modul- és build-igényeket, és külön sorban
     a briefben talált hibákat (`> tervjavítás:`).
+
+## 35. Digitális kultúra-kiegészítés (11. évfolyam)
+
+Digitális kultúra-leckénél a 11. évfolyamon a fenti szabályok és a következő fejezetek érvényesek:
+- **16.**;
+- **19.** (Digitális kultúra 5–6.), **28.** (Digitális kultúra 7–8., a „Karbantartás 2” md5-szabályával), **30.**
+  (Digitális kultúra 9–10.: programozás `DigCode`-dal, táblázatkezelő, online biztonság, jog, szerzői jog, glifek).
+
+Az alábbi eltérésekkel és kiegészítésekkel. A 30. fejezet 9–10-specifikus pontjai (a 9–10. lektorlistája, a „Szólj
+egy felnőttnek…” mondat kötelező helye, a gazdaleckék, az „új és bővített modul” pont, a „11. évfolyam anyagát nem
+tanítja” sor) **itt nem** érvényesek; helyettük az alábbiak.
+
+**Kötelező olvasmány:** `pilot/digitalis-kultura-11/terv.md`, ezek a részei:
+- a 0. fejezet döntései, az 1.3 szerkesztői elvek és az 1.4 adatlicenc-tábla (**teljes egészében**);
+- a saját briefed (3.), az építőkockák (4. – a „Modulképességek” és az „Ismert buktatók” is), a tanulságok (6.).
+
+- **Mappa, fejléc:** `leckek/digitalis-kultura-11/NN-slug.{html,md,content.js}`. A metaadat-sor (a `.md` 2. sora):
+  `tantárgy: Digitális kultúra · évfolyam: 11. · témakör: N. <a témakör címe>`.
+  - A témakör száma a terv 2. fejezet táblájának „Témakör” oszlopa; a cím szó szerint a `kerettanterv/temakorok.json`
+    „gimnázium (4 évfolyamos)”, „11” sávú sorából: 1. Algoritmizálás, formális programozási nyelv használata · 2.
+    Információs társadalom, e-Világ · 3. Mobiltechnológiai ismeretek · 4. Szövegszerkesztés · 5. Online kommunikáció ·
+    6. Táblázatkezelés · 7. Adatbázis-kezelés · 8. A digitális eszközök használata.
+  - Spec: `"maxWords": 55`; valódi (nem kitalált) adatnál – 06, 07, 10, 12, 17 – `"sources": true`.
+  - `"review"` (terv 0/8): **kötelező** a 06 (`["adatvédelmi szakember vagy jogász"]`) és a 17 (`["online biztonsági /
+    adatbiztonsági szakember"]`) leckében; **ajánlott** a 02, 04, 05, 07, 08, 09, 13 leckében, a terv 2. fejezetének
+    lektortáblája szerinti szereppel és „ (ajánlott)” utótaggal (pl. `["statisztikus (ajánlott)"]`). Mindkét esetben a
+    `.md` végén `<!-- Szakmai ellenőrzés: <szerep>, dátum: –, ajánlás verziója: – (még nincs lektorálva: <mit kell
+    nézni>) -->`, név és elérhetőség nélkül, szerepenként egy sor.
+- **Hangnem 17 éveseknek:**
+  - panel legfeljebb 55 szó, egy gondolat lépésenként, 8–9 lépés, az utolsó összefoglaló **képben**;
+  - a kerettanterv „Fogalmak” szava első előfordulásakor **félkövér**, egy mondatos definícióval; a szakirodalmi
+    szinonima (elsődleges kulcs, idegen kulcs, hivatkozási épség) első előforduláskor zárójelben;
+  - szak- és szabványnév (CSV, SQL, UTF-8, WCAG, GDPR) a panelen állhat, első előforduláskor magyarázva;
+  - gépre nincs emberi ige (a program végrehajt, összehasonlít, típust felismer – nem „ért”, nem „tud”);
+  - ami egy kész dk 5–6, 7–8, 9–10 vagy matek-leckében megvan, arra `> megjegyzés:` hivatkozik (a brief „Ne ismételd”
+    sora).
+- **Minden leckében:**
+  - „Tippelj előbb!” (`TtTipp`, lépésenként legfeljebb egy tipp);
+  - **tévhit-lépés**, amelyet a vászon **lefuttatva** cáfol (értelmező, rendező, kirakó, importáló, lekérdezőmotor,
+    tördelő, szinkronmodell – a modell valóban számol); a 11. évfolyam tipikus hibája a **csendes** hiba (hibaüzenet
+    nélküli rossz eredmény) – ahol a brief ilyet ad, a lecke ezt mutatja;
+  - legalább egy interaktív elem, amelynek állapota a lépésindexből, `L.st`-ből és a vezérlőből számolható (visszafelé
+    is); az `enter()` visszaállítja a modellt.
+- **A brief nem megbízható forrás.**
+  - Minden számot, nevet, dátumot, függvénynevet és modulképességet magad ellenőrzöl, az *(ellenőrizve)* sort is.
+  - A *(részben)* sornál az elsődleges forrást nyitod meg; ha nem elérhető, a `.md` megjegyzésében jelzed, honnan van.
+  - Az *(ellenőrizendő)* szám és állítás forrás nélkül **nem** kerül a vászonra és a panelre.
+  - A *(saját számolás)* érték **ellenőrző érték**: a lecke kódja újraszámolja, és `L.checks()`-szel összeveti; a
+    `.md`-be nem másolod be eredményként.
+  - Ahol a brief azt írja, „a modellből számolandó”, ott a briefben nincs szám – a lecke futása adja.
+  - Ha a forrás vagy a modul mást mond, a forrást/modult követed, és a `.md` végén `> tervjavítás:` sorban, a
+    jelentésben külön sorban jelzed.
+  - Vitatott számnál (06: azonosíthatósági arányok) a forrásbeli **tartományt** és legalább **két** forrást adsz,
+    „vitatott” bélyeggel.
+- **Forráskezelés.**
+  - Minden kiírt valódi szám mellé a `### Adatok` sorában: szerző/intézmény, cím, év, URL, a megnézés dátuma.
+  - Mért adat, becslés („becslés”), modell („modell”, a lépés kimondja, mit hagy el), kitalált példa („kitalált” bélyeg
+    + `<!-- kitalált példa -->`) a vásznon is elválik.
+  - Tudományos cikknél a cikk adatai; ha csak az absztraktot vagy másodlagos forrást láttál, a `.md` megjegyzésében
+    jelzed.
+  - Jogszabály (GDPR) csak a hatályos magyar hivatalos szövegből (eur-lex.europa.eu, CELEX 32016R0679), szó szerinti
+    idézet a cikkszámmal; szabvány (WCAG) és angol nyelvű forrás **saját fordításban**, a fordítás jelölésével; élő
+    szerzőtől szó szerinti idézet nincs, csak parafrázis.
+- **Adatlicenc – kötelező (a repó nyilvános).** A terv 1.4 táblája szerint:
+  - valódi adatsor csak szabadon közölhető forrásból (Anscombe-négyes: számadat, a cikk megnevezésével), a licenc vagy
+    a feltétel egy `<!-- licenc: … -->` megjegyzésben;
+  - minden más tábla (diákok, olvasók, könyvek, menetrend, mérések, kérdőív) **kitalált**, seedelt, a lecke kódja
+    generálja; valódi személy, iskola, település, közlekedési társaság, könyvtár neve nincs (közkincs szerző műve
+    könyvcímként mehet, a halálozási év ellenőrzésével);
+  - fotó, képernyőkép, logó, más grafikonja **nem** kerül be; minden vizuál saját rajz.
+- **Termék és nyelv** (terv 0/3, 0/4, 1.3):
+  - programnév, szolgáltatásnév, márka, logó, kezelőfelület-utánzat a vásznon és a panelen nincs; általános fogalom
+    („táblázatkezelő”, „adatbázis-kezelő”, „felhőtárhely”); valódi programra csak a tanári megjegyzés hivatkozhat,
+    forrásként, semlegesen;
+  - **programozás (01–05):** a 30. fejezet „Programozás” pontja változatlanul (`DigCode`, `»` behúzás, `\{ \}`,
+    legfeljebb 40 karakteres sor, legfeljebb 12 sor egy képen, tizedespont a kódban, eredeti hibanév kódban rögzítve);
+    véletlen csak a Python-kódban álló saját generátorral (maggal), a JS-oldali nagy futás ugyanazzal a generátorral, és
+    `L.checks()`: az első futások egyeznek a `DigCode` kimenetével; osztály, eseménykötés, attribútum `DigCode.static`;
+    grafikus könyvtár, fejlesztőkörnyezet neve nincs;
+  - **táblázatkezelő (06, 10–16):** a 28. és a 30. fejezet szabályai; a katalóguson kívüli függvényt (`KIMETSZ`,
+    `KORREL`, `METSZ`, `MEREDEKSÉG`, szórás) a lecke a `DigSheet.fn` nyilvános bővítési pontján veszi fel (ez nem
+    modulmódosítás), a magyar nevét gyártáskor a magyar súgóban ellenőrzöd; a panel egyszer kimondja: „A te programodban
+    a nevek és a jelek kicsit eltérhetnek.”;
+  - **SQL (13–16):** a lekérdezés elsődleges alakja a lekérdezés-kártya; kapcsolóval egy sor SQL (kulcsszó angolul,
+    nagybetűvel; tábla- és mezőnév ékezet nélküli magyar szó), `.md`-feliratként (`- sql 3: SELECT …`); a lecke saját
+    motorja értelmezi a használt részhalmazt, és `L.checks()`: a kártya és az SQL-felirat eredménye azonos; az
+    érettségi követelményre csak ellenőrzött forrással hivatkozol.
+- **Érzékeny tartalom** (terv 1.3 – kötelező), a 19., 28. és 30. fejezeten felül:
+  - *Személyes adat (06):* csak kitalált populáción; az adatkezelő szemszögéből (mit kell kiadás előtt tenni); valódi
+    adatbázis, valódi összekapcsolás, visszaazonosítási útmutató **nincs**; jogi tanács, jogkövetkezmény, bírság nincs;
+  - *Kártevő, adatvesztés (17):* csak hatásában (a titkosított fájl szinkronizálódik); terjedési mód, technikai
+    részlet, váltságdíj fizetésének módja nincs; hangnem: tájékoztat, nem ijesztget; nincs „hacker”-alak, sötét
+    kapucni, figyelő szem; szám csak friss, megnevezett forrással, „(<év>, frissítendő)”;
+  - *Segítségkérés (17):* „Kérj segítséget egy felnőttől vagy az iskola informatikusától.” – a 19. fejezet mondatának
+    17 évesekhez igazított változata; Kék Vonal nincs (egyik lecke sem szól bántalmazásról, zsarolásról);
+  - *Statisztika (05, 12):* „bizonyítja”, „igazolja”, „szignifikáns” szó a vásznon és a panelen nincs; a p-érték csak
+    a tanári megjegyzésben; a ritka eredmény sem mond okot – kimondva;
+  - *Mérés a diákon (07):* a mért idő nem tárolódik, nincs rangsor, verseny, egészségügyi állítás;
+  - *MI:* nem témája a sorozatnak; ha egy lecke említi, a 28. fejezet MI-szabályai (két oldal, nincs hype, nincs
+    vészjóslás).
+- **Modulok – átvétel:** a terv 4.1 táblájának forrásleckéjéből, **bájtra azonosan**, md5-tel ellenőrizve (a
+  fejlécsortól a sor elején álló `/* ── MODUL VÉGE` jel sorának végéig, `\n`-nel összefűzve, utolsó újsor nélkül), ebben
+  a sorrendben: `TtTipp` v1.1 `304da404` → `DigCode` v1.0 `aac729d2` → `DigSheet` **v1.2** `23988607` → `DigUI` v1.1
+  `af7da50d` → `DigDoc` v1.1 `2d8e4b65` → `MatGraf` v1.1 `8efb7df3` → `MatChart` v1.1 `02e37100` → `BioPlot` v1.2
+  `0f70af8d` → `TortCards` v1.1 `029721b3`.
+  - **Nem** használható: a `DigSheet` v1.1 (`8f70c98f`, a dk 7–8-ban) és a régi `TortCards` (`c2a85a56`).
+  - Csak azt veszed át, amit a terv 4.2 sora a leckédhez ír. A blokkot nem szerkeszted; ami hiányzik, a lecke saját
+    kódja pótolja, és a jelentés modul-igényként megnevezi. A modulképességeket és az ismert buktatókat a terv 4.2
+    sorolja fel – a modulfejlécben magad is ellenőrzöd.
+- **Nincs új modul, nincs gazdalecke, nincs modulbővítés.**
+  - A 17 lecke egyszerre, egymástól függetlenül készül; egy DK-11 lecke semmit nem vesz át egy másik DK-11 leckéből.
+  - Új rajzoló egység a lecke **saját** kódjában, `JELÖLT` blokkban, legfeljebb kettő leckénként, a terv 4.3
+    névterével: `DigGrid` (01), `DigSortRace` (02), `DigPuzzle` (03), `DigForm` és `DigEvents` (04), `DigPerm` (05),
+    `DigCrowd` (06), `DigTarget` (07), `DigJustify` (08), `DigCollab` és `DigDiff` (09), `DigCsv` (10), `DigPivot`
+    (11), `DigFit` (12), `DigSchema` (13), `DigJoin` (14), `DigQuery` (15), `DigIntegrity` (16), `DigSync` (17). Más
+    nevet nem vezetsz be; a meglévő `Dig…` nevek (és a `DigPage`) foglaltak.
+  - A blokk határai: `/* ── JELÖLT: <név> (<Névtér>) · lecke: digitalis-kultura-11/NN-slug, <dátum> ── */` …
+    `/* ── JELÖLT VÉGE ── */`.
+  - A blokk tartalma: saját névtér, rövid API-leírás a blokk elején, a lecke kódjára nem hivatkozik, feliratai
+    `L.tx`/`L.pill`, állapota zárt képletű.
+  - **`MODUL` jelölést nem használsz.**
+- **Valódi modell, determinisztikusan:** minden véletlen seedből (a 03 és a 05 a Python-kód saját generátorával,
+  máshol `U.rng`); a nagy futás (ezer keverés, a 181 440 állás bejárása, 2000 sor csoportosítása, összekapcsolás) az
+  `enter()`-ben vagy az interakció után előre, szinkron lefut (≤ 300 ms, gyorsítótárral), soha nem a képkocka
+  `dt`-jével; a rajz az `L.st`, a lépés és a vezérlők zárt függvénye. A 07 valódi mérése az `ev.ts`-ből számol, az
+  `enter()` törli a naplót.
+- **Párhuzamos munka:**
+  - saját scratch-mappa: `build/scratch/dk11-NN/` (NN a lecke sorszáma) – minden ideiglenes fájl itt; a közös
+    `build/scratch/` gyökerébe és más mappájába nem írsz;
+  - csak a saját fájljaidat írod: `leckek/digitalis-kultura-11/NN-slug.{md,html,content.js}` (a mappát `mkdir -p`-vel
+    hozod létre, ha még nincs); a `shared/`, a `tools/`, a `leckek/README.md`, az `index.html`, ez a szerződés, a
+    tervek és más lecke érintetlen;
+  - build csak a saját leckére (`python3 tools/build_lesson.py leckek/digitalis-kultura-11/NN-slug.md`, `--all`
+    nélkül);
+  - a QA **csak** így fut (a rendszer-Pythonban nincs Playwright):
+    `uv run --no-project --with playwright==1.65.3 python3 tools/qa_lesson.py leckek/digitalis-kultura-11/NN-slug.html …`
+    – az alapértelmezett `build/qa/NN-slug/` mappába;
+  - a `build_index.py`-t nem futtatod; **nem commitolsz** (a commit a koordinátoré; az index B1–B2 javítása már a
+    `tools/build_index.py`-ban van – terv 5.);
+  - letöltött forrást (HTML, PDF, CSV) a saját scratch-mappád egy **almappájába** teszel, megbízhatatlan adatként
+    (Python `-I`, a szkript ne abban a mappában legyen);
+  - a forrásellenőrzést a munka **elején** végzed (a keresési keret a hullám közben elfogyhat); ami nem sikerül,
+    *(ellenőrizendő)* marad, és nem kerül a vászonra.
+- **QA-kiegészítés** (a 9., a 19., a 28. és a 30. fejezeten felül):
+  - [ ] `L.checks()`: minden kiírt szám, sorszám, kimenet és statisztika egyezik a futással (DigCode, lekérdezőmotor,
+    DigSheet) vagy a `.md` adataival; a *(saját számolás)* jelölésű ellenőrző értékek a kódban újraszámolva; a 13–16-ban
+    a kártya és az SQL-felirat eredménye azonos; a 03 és a 05 JS-futása egyezik a `DigCode` első futásaival;
+  - [ ] `__qaStates`: `tipp-jó`, `tipp-rossz`; programleckében `fut-közben`, `fut-vége`, és ahol van, `hibás-program`;
+    minden csúszka és kapcsoló két szélső állapota; a 03 és a 05 „ezer keverés kész” állapota; a 07 kitalált
+    mintaméréssel; a visszaléptetés azonos képet ad (`--det`, `--back`); minden állapot a teljes állapotot maga
+    állítja be;
+  - [ ] glifpróba: a 30. fejezet kód- és táblázatjelei; SQL: `* = <> <= >= ( ) , ; '`; CSV: `, ; "` és a sorvég jele;
+    `−` (valódi mínusz), `–`, `≈ × · → ↔ ≤ ≥`, alsó és felső index (log₂, 10⁶, 2³¹), ő ű Ő Ű;
+  - [ ] a kód- és SQL-feliratok sem kisebbek 22 px-nél; ami nem fér ki, kevesebb sorral jelenik meg;
+  - [ ] a modulblokkok md5-je egyezik a terv 4.1 táblájával; a `JELÖLT` blokkok a jelentésben felsorolva (név, sorok,
+    md5).
+- **Minden `.md`** végén:
+  - a 30. fejezet `<!-- Tanári megjegyzések és források: … -->` blokkja, kiegészítve: mely számok vitatottak
+    (tartomány, források), mely állítások csak absztraktból vagy másodlagos forrásból valók, mi maradt
+    *(ellenőrizendő)*, miben egyszerűsít a modell (és miben tér el egy valódi programtól), a `> tervjavítás:` sorok;
+  - az adatsorok licence (`<!-- licenc: … -->`), ha van valódi adatsor;
+  - a `"review"`-t kérő leckében a `Szakmai ellenőrzés` blokk(ok).
+- **Kész, ha** (a 10., a 28. és a 30. fejezeten felül):
+  - [ ] minden kiírt valódi szám forrásolt; vitatott szám tartománnyal és két forrással; *(ellenőrizendő)* szám és
+    állítás nincs a vásznon és a panelen;
+  - [ ] minden idegen nyelvű idézet saját fordítás, jelölve; jogszabály szó szerint a hatályos magyar szövegből;
+  - [ ] van tévhit-lépés (lefuttatva), interaktív elem, „Tippelj előbb!”, összefoglaló kép;
+  - [ ] a brief „Ne ismételd” sora teljesül, és a lecke `> megjegyzés:`-ben hivatkozik a kapcsolódó kész leckékre;
+  - [ ] nincs márka, program-, szolgáltatás- és cégnév a vásznon és a panelen; nincs személyes adat; minden tábla
+    kitalált vagy licencelt;
+  - [ ] az érzékeny tartalom a terv 1.3 pontja és e fejezet szerint; a `"review"` és a `Szakmai ellenőrzés` blokk a 0/8
+    szerint megvan;
+  - [ ] a jelentés tartalmazza: a modulok md5-jét, a `JELÖLT` blokkokat, a modul- és build-igényeket (pl. B1
+    kódfelirat-mód a CSV- és SQL-feliratokra), és külön sorban a briefben talált hibákat (`> tervjavítás:`).
