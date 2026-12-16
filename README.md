@@ -111,6 +111,15 @@ Letöltés után a repó [`index.html`](index.html)-je dupla kattintással is me
   szöveget idéz, többnyire szkennelt első kiadásból; védett fordítás helyett eredeti + saját nyersfordítás (Kafka,
   Szabó Lőrinc), védett szerzőtől csak tényt (Márai). Kötelező lektort kér a szótörténet (04), a nyelvváltozatok
   (05) és a bori notesz (17) lecke
+- **Történelem 11–12.**, 17 lecke – [`leckek/tortenelem-11-12/`](leckek/tortenelem-11-12/),
+  [`pilot/tortenelem-11-12/`](pilot/tortenelem-11-12/) – a szociális kérdés és a választójog, a kiegyezés
+  döntési gépe, a júliusi válság, a trianoni határ szakaszonként, a világválság, a korlátozott parlamentarizmus,
+  Magyarország mozgástere 1938–45, a holokauszt (felelősségi lánc és mentőháló), kitelepítések, dekolonizáció,
+  tervgazdaság, 1956 párhuzamos sávokban, a kádári alku, a Kelet–Nyugat olló, a tárgyalásos rendszerváltás, az EU
+  döntéshozatala és a népszámlálás. Egyetlen párhuzamos hullámban készült (55 perc falióra), új közös modul helyett
+  21 `JELÖLT` blokkal. Minden áldozat- és menekültszám tartomány, a rajzon is; az értelmező kérdések két olvasattal.
+  Szó szerint csak jogszabályt, hivatalos dokumentumot és közkincs szöveget idéz. Minden leckéje kötelező
+  szakmai lektort kér
 
 Ezzel a nyitóoldal 5–6. évfolyamos oszlopának mind az öt tárgya (matematika, magyar, történelem,
 természettudomány, digitális kultúra) kapott egy-egy sorozatot.
