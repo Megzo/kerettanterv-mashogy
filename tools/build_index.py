@@ -137,8 +137,15 @@ def build():
     data = topics()
     key_of = {n: k for n, k in SUBJECTS}
     for les in lessons():
-        cell = data.get(f"{key_of.get(les['tantargy'])}/{les['evfolyam']}")
-        tk = cell and next((t for t in cell["temakorok"] if t["n"] == les["temakor"] and not t["modul"]), None)
+        # B1: az évfolyam (pl. „11”) a GRADES sávkészlete szerint kerül az oszlopába („11–12”); ilyenkor a témakört
+        # csak az adott sáv sorai közül választjuk
+        ev = les["evfolyam"]
+        col = next((g for g, _, bands in GRADES if ev in bands), ev)
+        cell = data.get(f"{key_of.get(les['tantargy'])}/{col}")
+        # B2: modul nélküli sor, vagy olyan modul, amelynek neve a tantárgy maga (pl. az integrált „Természettudomány”)
+        tk = cell and next((t for t in cell["temakorok"] if t["n"] == les["temakor"]
+                            and (not t["modul"] or t["modul"] == les["tantargy"])
+                            and (ev == col or t["sav"] == ev)), None)
         if not tk:
             msg = (f"{les['slug']}: nincs {les['temakor']}. témakör" if cell else
                    f"{les['slug']}: nincs ilyen tantárgy/évfolyam: {les['tantargy']} {les['evfolyam']}")

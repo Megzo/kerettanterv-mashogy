@@ -2250,3 +2250,150 @@ tábla (**teljes egészében**), a saját briefed (3.), az építőkockák (4.),
   - [ ] a kötelező lektorú leckében a `"review"` és a `Szakmai ellenőrzés` blokk megvan;
   - [ ] a jelentés tartalmazza: a modulok md5-jét, a `JELÖLT` blokkokat, a modul- és build-igényeket, és külön sorban
     a briefben talált hibákat (`> tervjavítás:`).
+
+## 34. Természettudomány-kiegészítés (11. évfolyam)
+
+Természettudomány-leckénél a 11. évfolyamon a fenti szabályok és a következő fejezetek érvényesek:
+- **16.**;
+- **13.** (Kémia 7–8.: biztonság, jelölés), **14.** (Biológia 7–8.: egészség, evolúció), **15.** (Földrajz 9–10.:
+  négyféle adat, forrássor, IPCC AR6 konszenzus, licenc), **17.** (Természettudomány 5–6.);
+- **23.** (Fizika 9–10.: SI, MatText, MatPlot, valódi modell, biztonság), **24.** (Kémia 9–10.: biztonság,
+  `"chem"`), **25.** (Biológia 9–10.: érzékeny tartalom, „Szakmai ellenőrzés” blokk, bélyegek, determinisztikus
+  modell).
+
+Az alábbi eltérésekkel és kiegészítésekkel. A 23–25. fejezet 9–10-specifikus pontjai (a 9–10. modul- és
+lektorlistája, a gazdaleckék) **itt nem** érvényesek; helyettük az alábbiak. A 24. és 25. fejezet „a `TtTipp`-et ne
+vedd át” sora itt **nem érvényes**: a `TtTipp` v1.1 minden leckében kötelező.
+
+**Kötelező olvasmány:** `pilot/termeszettudomany-11/terv.md`, ezek a részei:
+- a 0. fejezet döntései, az 1.3 szerkesztői elvek és az 1.4 adatlicenc-tábla (**teljes egészében**);
+- a saját briefed (3.), az építőkockák (4.), a tanulságok (6.).
+
+- **Mappa, fejléc:** `leckek/termeszettudomany-11/NN-slug.{html,md,content.js}`. A metaadat-sor:
+  `tantárgy: Természettudomány · évfolyam: 11. · témakör: N. <az integrált program témakörének címe> · programok: <…>`.
+  - A témakör az **integrált** („Természettudomány” modulú) program témaköre, szó szerint a
+    `kerettanterv/temakorok.json` „gimnázium (4 évfolyamos)”, „11” sorából – pl. „4. Változó éghajlat”, „6. Környezet
+    és egészség”.
+  - A `programok:` a terv 2. fejezetének „Programok” oszlopa betű szerint (pl. `programok: Biológia 11., Fizika 1.,
+    Földrajz 5., Kémia 5.`); ha az oszlop üres, a kulcs elmarad. A build nem ellenőrzi, az index (még) nem olvassa.
+  - Spec: `"sources": true`, `"maxWords": 55`. `"chem": true` a 05, 06, 07, 16 leckében; `"math": true` a 14, 15, 17
+    leckében (a kettő együtt build-hiba).
+  - `"review": [...]` **kötelező**: 01, 02, 06, 07, 08, 11, 12, 13 – a szerepek a terv 2. fejezetének
+    lektortáblájából (több szerep esetén mindegyik). Ajánlott: a többi lecke.
+  - A `.md` végén `<!-- Szakmai ellenőrzés: <szerep>, dátum: –, ajánlás verziója: – (még nincs lektorálva: <mit kell
+    nézni>) -->`, név nélkül, szerepenként egy sor.
+- **Hangnem 17 éveseknek:**
+  - panel legfeljebb 55 szó, egy gondolat lépésenként, 7–9 lépés, az utolsó összefoglaló **képben**;
+  - a kerettanterv „Fogalmak” szava első előfordulásakor **félkövér**, egy mondatos definícióval;
+  - mechanizmus, modell, adat, forráskritika – nem lexikális felsorolás;
+  - ami egy kész 7–8. vagy 9–10. leckében megvan, arra `> megjegyzés:` hivatkozik (a brief „Ne ismételd” sora).
+- **Minden leckében:**
+  - „Tippelj előbb!” (`TtTipp`) – soha nem emberi halálos adagra, egészségügyi kockázatra vagy áldozatszámra;
+  - **tévhit-lépés**;
+  - „Honnan tudjuk?” (ki mérte, milyen módszerrel, mikor, mekkora bizonytalansággal);
+  - legalább egy interaktív elem, amelynek állapota a lépésindexből, `L.st`-ből és a vezérlőből számolható
+    (visszafelé is).
+- **A brief nem megbízható forrás.**
+  - Minden számot és dátumot magad nyitsz meg újra, az *(ellenőrizve)* sort is.
+  - A *(részben)* sornál az elsődleges forrást keresed.
+  - Az *(ellenőrizendő)* szám forrás nélkül **nem** kerül a vászonra. Modellparaméter „modell” bélyeggel mehet ki,
+    ha a lépés kimondja, hogy modell.
+  - Ha a forrás mást mond, a forrásbeli értéket írod, és a `.md` végén `> tervjavítás:` sorban, a jelentésben külön
+    sorban jelzed.
+  - Vitatott számnál a forrásbeli **tartományt** és legalább **két** forrást adsz (`range` adattípus).
+- **Forráskezelés.**
+  - Minden kiírt szám mellé a `### Adatok` sorában: szerző/intézmény, cím, év, URL, a megnézés dátuma.
+  - Mért adat, becslés („becslés”), modell („modell”, a lépés kimondja, mit hagy ki), előrejelzés („előrejelzés”,
+    forgatókönyvvel), hasonlat („hasonlat”) és kitalált példa („kitalált adat” + `<!-- kitalált példa -->`) a vásznon
+    is elválik.
+  - Tudományos cikknél a cikk adatai; ha csak az absztraktot láttad, a `.md` megjegyzésben jelzed.
+  - Ipari szövetség vagy civil szervezet forrásánál (pl. Plastics Europe, WWF) a forrás típusát a kártyán megnevezed.
+  - Idegen nyelvű idézet (Nobel-indoklás, WHO-szabály, Cochrane-következtetés) **saját fordításban**, a fordítás
+    jelölésével; élő szerzőtől (kutatók, Nobel-díjasok) szó szerinti idézet nincs, csak parafrázis.
+- **Adatlicenc – kötelező (a repó nyilvános).** A terv 1.4 táblája szerint:
+  - idősor a lecke kódjában csak szabadon újraközölhető forrásból (HadCRUT5 – OGL v3; IGCC, ERA5 – CC BY 4.0;
+    NOAA/NASA – hivatkozással), a licenc egy `<!-- licenc: … -->` megjegyzésben;
+  - **Berkeley Earth-adat nem** (CC BY-NC 4.0);
+  - fotó, műholdkép, logó, más grafikonja **nem** kerül be; minden vizuál saját rajz a forrás számaiból.
+- **Érzékeny tartalom** (terv 1.3 – kötelező), a 15., 24. és 25. fejezeten felül:
+  - *Klíma:* az IPCC AR6 konszenzusa, a bizonytalanság a forrás tartományával (sáv); nincs „katasztrófa”-szóhasználat,
+    nincs politikai szereplő, nincs „bűnös”, nincs egyéni erkölcsi ítélet. A tévhit-lépés állítást cáfol, nem embert.
+  - *Energia:* hatásfok és fizika; márka, típus, „ezt vedd” nincs; a villanyautó kibocsátása az áramkeveréktől függ –
+    kimondva.
+  - *Oltás, gyógyítás:* a közegészségügyi konszenzus; nincs márka, gyártó, oltási vagy terápiás tanács.
+  - *Élelmiszer, méreg:* nincs egyéni étrendi tanács, nincs emberi halálos adag, előállítás, beszerzés; a példaanyag
+    kitalált vagy hétköznapi, állatkísérleti adattal, forrással; segélyvonal csak ellenőrzött, lektorált sorral.
+  - *Örökölhetőség:* nincs rassz, etnikai csoport, intelligencia, viselkedési jelleg; a „rassz” szó nem kerül a
+    vászonra; testkép-szabály (25. fejezet).
+  - *Áltudomány:* a módszert mutatod, nem hitet vagy embert minősítesz; nincs gúny.
+  - *GMO, génszerkesztés, MI:* tény és értékkérdés külön sorban, érvek mindkét oldalon; nincs cég- vagy terméknév,
+    nincs riogatás és nincs ígéret.
+- **Modulok – átvétel:** a terv 4.1 táblájának forrásleckéjéből, **bájtra azonosan**, md5-tel ellenőrizve (a
+  fejlécsortól a sor elején álló `/* ── MODUL VÉGE` jel sorának végéig, utolsó újsor nélkül), ebben a sorrendben:
+  `TtTipp` v1.1 `304da404` → `TortTimeline` v1.1 `b69f9ccd` → `MatRand` `ebec029c` → `MatPlot` v1.1 `939ee039` →
+  `MatChart` v1.1 `02e37100` → `FizVec` `965fe64f` → `BioPlot` v1.2 `0f70af8d` → `BioPop` v1.1 `72bb25ff` → `BioZoom`
+  `61e7a2dc` → `BioProt` v1.1 `e2a8124f` → `BioCell` v1.1 `97c8eb7d` → `TtIkon` `29a4354a` → `FoldBudget` v1.1
+  `78d67527` → `FoldChart` v1.1 `fcd45146` → `TortMap` v1.3 `eae9eab8` → `TortGlobe` v1.1 `35472d60` (+
+  `shared/tort/proj.js`, `shared/tort/map-vilag.js`) → `KemGHS` `ced88f41` → `KEM_ELEMEK` `a32dc2bc` → `KemPSE`
+  `aced8b11` → `KemTx` v1.3 `3c5231db` → `KemAtom` v1.1 `b23bc910` → `KemMol` **v1.2** `1b46d47c`.
+  - A MatPlot, a FizVec és a KemTx mellé `shared/matek/mtext.js` kell (`<script src>`).
+  - **KemMol-csapda:** a v1.2 fejléce „v1.1 (2026-11-24) · v1.2 …” – egy csak az első verziószámot olvasó szkript
+    v1.1-nek látja. A valódi v1.1 (`685c3f6b`) **nem** használható; az md5 dönt.
+  - Csak azt veszed át, amit a terv 4.2 sora a leckédhez ír. A blokkot nem szerkeszted; ami hiányzik, a lecke saját
+    kódja pótolja, és a jelentés modul-igényként megnevezi. Az ismert buktatók: terv 4.2 vége.
+  - Grafikon leckénként egy (BioPlot, FoldChart, MatPlot vagy MatChart – a 4.2 tábla szerint), kettő csak a 06-ban
+    és a 14-ben.
+- **Nincs új modul, nincs gazdalecke.**
+  - A 17 lecke egyszerre, egymástól függetlenül készül; egy TT-11 lecke semmit nem vesz át egy másik TT-11 leckéből.
+  - Új rajzoló egység a lecke **saját** kódjában, `JELÖLT` blokkban, legfeljebb kettő leckénként, a terv 4.3
+    névterével: `TtTrial`, `TtDilute`, `TtMrna`, `TtBasin`, `TtSankey`, `TtOre`, `TtLorenz`, `TtEbm`, `TtOrbit`,
+    `TtBell`, `TtLpi`, `TtMass`, `TtDaisy`, `TtGrowth`, `TtFoodChain`, `TtDose`, `TtLiability`, `TtTwins`, `TtDeflect`,
+    `TtClock`, `TtFrag`, `TtNeuron`.
+  - A blokk határai: `/* ── JELÖLT: <név> (<Névtér>) · lecke: termeszettudomany-11/NN-slug, <dátum> ── */` …
+    `/* ── JELÖLT VÉGE ── */`.
+  - A blokk tartalma: saját névtér, rövid API-leírás a blokk elején, a lecke kódjára nem hivatkozik, feliratai
+    `L.tx`/`L.pill`, állapota zárt képletű.
+  - **`MODUL` jelölést nem használsz.**
+- **Valódi modell, determinisztikusan** (25. fejezet): minden véletlen seedből (`U.rng`, `BioPop.rngh`, `MatRand`); a
+  szimuláció (Lorenz-együttes, energiamérleg, Daisyworld, baktériumnövekedés, tanítás) az `enter()`-ben vagy az
+  interakció után előre lefut (≤ 200 ms), rögzített lépéssel – soha nem a képkocka `dt`-jével. A rajz az `L.st` és a
+  csúszkák zárt függvénye.
+- **Párhuzamos munka:**
+  - saját scratch-mappa: `build/scratch/tt11-NN/` (NN a lecke sorszáma) – minden ideiglenes fájl itt; a közös
+    `build/scratch/` gyökerébe és más mappájába nem írsz;
+  - csak a saját fájljaidat írod: `leckek/termeszettudomany-11/NN-slug.{md,html,content.js}` (a mappát `mkdir -p`-vel
+    hozod létre, ha még nincs); a `shared/`, a `tools/`, a `leckek/README.md`, ez a szerződés és más lecke érintetlen;
+  - build csak a saját leckére (`python3 tools/build_lesson.py leckek/termeszettudomany-11/NN-slug.md`, `--all`
+    nélkül);
+  - a QA **csak** így fut (a rendszer-Pythonban nincs Playwright):
+    `uv run --no-project --with playwright==1.65.3 python3 tools/qa_lesson.py leckek/termeszettudomany-11/NN-slug.html …`
+    – az alapértelmezett `build/qa/NN-slug/` mappába;
+  - a `build_index.py`-t nem futtatod; **nem commitolsz** (a commit a koordinátoré, és csak az index B1–B2
+    javítása után lehetséges – terv 0/5, 5.);
+  - letöltött forrást (HTML, PDF, CSV, xlsx) a saját scratch-mappád egy **almappájába** teszel, megbízhatatlan
+    adatként (Python `-I`, a szkript ne abban a mappában legyen).
+- **QA-kiegészítés** (a 9., a 23. és a 25. fejezeten felül):
+  - [ ] `L.checks()`: minden kiírt szám (év, arány, szorzó, különbség, modelleredmény) egyezik a `.md` adataival vagy a
+    kód számolásával; a tartományok `range` típusúak; *saját számolás* jelölésű érték a kódban újraszámolva;
+  - [ ] glifpróba: ő ű Ő Ű, − (valódi mínusz), – (nagykötőjel), ≈ × · → ↔ ±, alsó és felső index (CO₂, 10⁻²⁴, m²),
+    görög betűk (σ, ρ, β, λ, Δ, µ), ć (Milanković);
+  - [ ] `__qaStates`: `tipp-jó`, `tipp-rossz`, minden csúszka és kapcsoló két szélső állapota; a modell-leckékben
+    (06, 08, 10, 11, 13, 17) a szélső paraméterek képe; a visszaléptetés azonos képet ad (`--det`, `--back`);
+  - [ ] a modulblokkok md5-je egyezik a terv 4.1 táblájával; a `JELÖLT` blokkok a jelentésben felsorolva (név, sorok,
+    md5).
+- **Minden `.md`** végén:
+  - a 25. fejezet `<!-- Vitatott / bizonytalan pontok: … -->` blokkja, kiegészítve: mely számok vitatottak
+    (tartomány, források), mely állítások csak absztraktból vagy másodlagos forrásból valók, mi maradt
+    *(ellenőrizendő)*, a `> tervjavítás:` sorok;
+  - az adatsorok licence (`<!-- licenc: … -->`);
+  - a kötelező lektorú leckében a `Szakmai ellenőrzés` blokk(ok).
+- **Kész, ha** (a 10., a 23. és a 25. fejezeten felül):
+  - [ ] minden kiírt szám forrásolt; vitatott szám tartománnyal és két forrással; *(ellenőrizendő)* szám nincs a
+    vásznon;
+  - [ ] minden idegen nyelvű idézet saját fordítás, jelölve; élő szerzőtől szó szerinti idézet nincs;
+  - [ ] van tévhit-lépés, „Honnan tudjuk?”, interaktív elem, „Tippelj előbb!”, összefoglaló kép;
+  - [ ] a brief „Ne ismételd” sora teljesül, és a lecke `> megjegyzés:`-ben hivatkozik a kapcsolódó kész leckékre;
+  - [ ] az érzékeny tartalom a terv 1.3 pontja és e fejezet szerint; nincs márka, cég, politikai szereplő;
+  - [ ] a kötelező lektorú leckében a `"review"` és a `Szakmai ellenőrzés` blokk megvan;
+  - [ ] a jelentés tartalmazza: a modulok md5-jét, a `JELÖLT` blokkokat, a modul- és build-igényeket, és külön sorban
+    a briefben talált hibákat (`> tervjavítás:`).
