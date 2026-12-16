@@ -94,6 +94,14 @@ Letöltés után a repó [`index.html`](index.html)-je dupla kattintással is me
   3D-modell, weblap útja, CSS-kaszkád, akadálymentesség, e-aláírás, app-engedélyek; két új modullal
   (Python-részhalmaz értelmező – DigCode, bővített táblázatkezelő – DigSheet v1.2). Kötelező lektort kér az
   app-engedélyek (07) és az akadálymentesség (12) lecke. Ezzel minden tárgy elkészült a 9–10. évfolyamig
+- **Matematika 11–12.**, 16 lecke – [`leckek/matematika-11-12/`](leckek/matematika-11-12/),
+  [`pilot/matematika-11-12/`](pilot/matematika-11-12/) – NIM és „akkor és csak akkor”, kombinatorika
+  (pókerkezek, Pascal-háromszög), maradékok és számrendszerek, logaritmus (a legnagyobb ismert prím), radiokarbon
+  (Ötzi), sorozatok (búza a sakktáblán), kamat és hitel, szögfüggvények, szinusz- és koszinusztétel (Everest),
+  térelemek (Louvre-piramis), gömb és forgástestek (Arkhimédész), vektorok, kör és egyenes (helymeghatározás),
+  Simpson-paradoxon, független események (izzósor), lottó és várható érték. Az első sorozat, amelynek minden
+  leckéje **egyszerre**, párhuzamosan készült (43 perc falióra): új közös modul helyett 13 `JELÖLT` blokk vár
+  egységesítésre. Kötelező lektor nincs
 
 Ezzel a nyitóoldal 5–6. évfolyamos oszlopának mind az öt tárgya (matematika, magyar, történelem,
 természettudomány, digitális kultúra) kapott egy-egy sorozatot.
