@@ -1,0 +1,1153 @@
+/* GENERÁLT FÁJL — ne szerkeszd kézzel. Forrás: 05-vilagvalsag.md
+   Újragenerálás: python3 tools/build_lesson.py leckek/tortenelem-11-12/05-vilagvalsag.md */
+window.LESSON_CONTENT = {
+ "source": "05-vilagvalsag.md",
+ "title": "Hogyan zsugorodott harmadára a világkereskedelem? – a világválság, a munkanélküliség és az állami válaszok",
+ "titleLine": 1,
+ "meta": {
+  "subject": "Történelem",
+  "grade": "11–12.",
+  "topic": "5. A két világháború között"
+ },
+ "steps": [
+  {
+   "title": "Hányan maradtak munka nélkül?",
+   "html": "<p data-src=\"59\">1929 után jött a <b>gazdasági világválság</b>. Tippelj: 1933-ban az USA munkaerejének hány százaléka volt <b>munkanélküli</b> – dolgozna, de nem talál munkát?</p><p data-src=\"62\">24,9 %: <span class=\"key\">majdnem minden negyedik.</span> 1929-ben még csak 3,2 %. Ki számít munkanélkülinek? Erre az 5. lépés felel.</p>",
+   "line": 58,
+   "words": 36
+  },
+  {
+   "title": "Tőzsde hitelből",
+   "html": "<p data-src=\"79\">Az 1920-as években sokan <b>hitelből</b> vettek részvényt: az árnak gyakran csak 10 %-át fizették ki, a többit kölcsönkérték. Amíg az árak nőttek, ez nagy nyereséget hozott.</p><p data-src=\"82\"><span class=\"key\">Mi történik, ha az árfolyam 10 %-nál többet esik?</span> Húzd a csúszkát!</p><p class=\"note\" data-src=\"84\">A visszaesés már 1929. augusztus megindult – a tőzsdekrach csak felgyorsította.</p>",
+   "line": 78,
+   "words": 45
+  },
+  {
+   "title": "Dominók: a válság láncreakciója",
+   "html": "<p data-src=\"128\">A krach után a betétesek megrohanták a bankokat: <span class=\"key\">bankok százai zártak be</span>. Kevesebb lett a hitel és a pénz, kevesebbet vásároltak, a gyárak elbocsátottak – az elbocsátott még kevesebbet vett: <b>önerősítő kör</b>. Lökd meg az első dominót!</p><p class=\"note\" data-src=\"132\">Modell: a láncszemek valójában egyszerre hatottak; az aranyalap is szerepet játszott.</p>",
+   "line": 127,
+   "words": 47
+  },
+  {
+   "title": "A spirál: zsugorodó világkereskedelem",
+   "html": "<p data-src=\"164\">A Népszövetség havonta összesítette 75 ország behozatalát; Charles <b>Kindleberger</b> spirálba rajzolta: <span class=\"key\">a pont távolsága a középponttól a havi érték.</span> 1930-ban az USA megemelte vámjait, mások válaszoltak: <b>vámháború</b>. Kapcsold be!</p><p class=\"note\" data-src=\"168\">A vámháború súlya vitatott: sokak szerint a jövedelmek és az árak esése volt a fő ok.</p>",
+   "line": 163,
+   "words": 44
+  },
+  {
+   "title": "Ki számít munkanélkülinek?",
+   "html": "<p data-src=\"214\">Az 1930-as években az USA-ban <span class=\"key\">senki sem mérte rendszeresen a munkanélküliséget</span>: a sorokat közgazdászok számolták utólag. <b>Lebergott</b> a közmunkásokat munkanélkülinek vette, <b>Darby</b> dolgozónak. Kapcsolj!</p><p data-src=\"217\">A <b>New Deal</b> alatt csökkent, de 1938-ban újra nőtt.</p>",
+   "line": 213,
+   "words": 33
+  },
+  {
+   "title": "Három válasz ugyanarra a válságra",
+   "html": "<p data-src=\"308\">Az USA-ban a <b>New Deal</b> bankreformmal, közmunkával, társadalombiztosítással felelt; a nácik fegyverkezéssel és kényszerrel; a Szovjetunió <b>tervgazdasággal</b> és <b>kollektivizálással</b>. <span class=\"key\">Rendezd a kártyákat!</span></p><p class=\"note\" data-src=\"311\">Nem egyenértékűek: a New Deal-t választók, bíróság és sajtó ellenőrizte; a diktatúrákban terror volt.</p>",
+   "line": 307,
+   "words": 36
+  },
+  {
+   "title": "A kollektivizálás ára",
+   "html": "<p data-src=\"356\">A <b>kollektivizálás</b> a parasztokat <b>kolhozokba</b> kényszerítette; a módosabbakat <b>kuláknak</b> bélyegezték és deportálták. A gabonát erővel elvitték: 1932–33-ban <span class=\"key\">éhínség tört ki.</span> Ukrajnában ez a <b>holodomor</b>; Kazahsztánban a nomád kazahok tömegei haltak meg. Pontos szám nincs – kattints a becslésekre!</p><p class=\"note\" data-src=\"360\">A holodomor népirtásként való minősítéséről a történészek vitatkoznak; Ukrajna népirtásnak tekinti.</p>",
+   "line": 355,
+   "words": 48
+  },
+  {
+   "title": "Piac vagy terv – és a totális állam",
+   "html": "<p data-src=\"430\">Ki dönti el, mit gyártson egy üzem? A <b>piacgazdaságban</b> a vevők és a tulajdonos, a <b>tervgazdaságban</b> a központi terv – ehhez kellett az <b>államosítás</b>. A náci gazdaság magántulajdonra épült, de az állam a fegyverkezés felé terelte. <span class=\"key\">A két diktatúra <b>totális állam</b> volt.</span></p><p class=\"note\" data-src=\"434\">A két diktatúra eszméit és terrorját a tört 7–8/05 lecke vetette össze.</p>",
+   "line": 429,
+   "words": 54
+  },
+  {
+   "title": "Összefoglalás: egy válság, három út",
+   "html": "<p data-src=\"471\">A válság önerősítő kör volt: tőzsde → bankok → kereslet → munkanélküliség, és a vámháború ráadásként. A világkereskedelem értéke harmadára zsugorodott. <span class=\"key\">A válság ugyanaz volt, a válaszok – és az áruk – nagyon különböztek.</span></p><p class=\"note\" data-src=\"474\">Kérdés az osztálynak: mitől függhetett, hogy egy demokrácia túléli-e a válságot?</p>",
+   "line": 470,
+   "words": 40
+  }
+ ],
+ "labels": {
+  "forrás jel": "forrás",
+  "rekonstrukció jel": "rekonstrukció",
+  "monda jel": "hagyomány",
+  "becslés": "becslés",
+  "vázlatos": "vázlatos",
+  "illusztráció": "illusztráció",
+  "modell": "modell",
+  "vitatott": "vitatott",
+  "Kr. e.": "Kr. e.",
+  "Kr. u.": "Kr. u.",
+  "század": "század",
+  "év sablon": "# év",
+  "tippelj felirat": "Tippelj!",
+  "kísérlet felirat": "nézzük meg",
+  "magyarázat felirat": "magyarázat",
+  "a te tipped felirat": "a te tipped",
+  "jó tipp felirat": "Jó tipp!",
+  "rossz tipp felirat": "Sokan gondolják így – nézzük meg!",
+  "százalék sablon": "# %",
+  "millió sablon": "# millió",
+  "dollár sablon": "# $",
+  "hónapok": "jan., febr., márc., ápr., máj., jún., júl., aug., szept., okt., nov., dec.",
+  "hónap sablon": "#. #",
+  "tipp1 kérdés": "Az USA-ban 1933-ban a munkaerő hány százaléka volt munkanélküli?",
+  "tipp1 tized": "kb. minden tizedik",
+  "tipp1 negyed": "kb. minden negyedik",
+  "tipp1 fél": "kb. minden második",
+  "rács 1933": "1933: 100 munkavállalóból # munkanélküli",
+  "rács 1929": "1929: 100-ból #",
+  "jel munkanélküli": "munkanélküli",
+  "jel dolgozik": "dolgozik",
+  "előre 5": "De ki számít munkanélkülinek? → 5. lépés",
+  "forrás 1": "Lebergott-sor, idézi Margo (1993)",
+  "dow cím": "Dow Jones-index (New York-i tőzsde)",
+  "dow csúcs": "csúcs",
+  "dow mély": "mélypont",
+  "dow egység": "# pont",
+  "dow esés": "−# %",
+  "idő visszaesés": "kezdődik a visszaesés",
+  "idő krach": "fekete hétfő és kedd",
+  "idő mélypont": "a tőzsde mélypontja",
+  "idő Roosevelt": "Roosevelt elnök lesz",
+  "krach napok": "−# % és −# % két nap alatt",
+  "hitel cím": "Részvény hitelből",
+  "csúszka esés": "árfolyamesés",
+  "hitel részvény": "a részvény értéke",
+  "hitel kölcsön": "kölcsön a brókertől",
+  "hitel saját": "a saját pénzed",
+  "hitel van": "maradt # $ saját pénzed",
+  "hitel elfogyott": "elfogyott – a bróker eladja a részvényt",
+  "hitel tömeg": "ha mindenki elad, az ár tovább esik",
+  "tévhit 2": "A válság a tőzsdekrachhal kezdődött, és ott is ért véget.",
+  "lánc cím": "A válság láncreakciója",
+  "d tőzsde": "tőzsdekrach",
+  "d tőzsde sub": "1929. október",
+  "d bank": "bankcsődök",
+  "d bank sub": "bankpánikok #–#",
+  "d hitel": "kevesebb hitel és pénz",
+  "d hitel sub": "pénzmennyiség: kb. −# %",
+  "d kereslet": "kevesebb vásárlás",
+  "d kereslet sub": "autó, ház, gép",
+  "d termelés": "kevesebb termelés",
+  "d termelés sub": "gyárak állnak le",
+  "d munka": "elbocsátás",
+  "d munka sub": "1933: # munkanélküli",
+  "kör felirat": "önerősítő kör",
+  "gomb lökés": "Lökd meg az első dominót!",
+  "gomb újra": "Állítsd fel újra",
+  "lökés jel": "Kattints, vagy használd a gombot!",
+  "spirál cím": "A világkereskedelem spirálja",
+  "spirál sub": "# ország behozatala havonta, millió aranydollár",
+  "spirál jel": "sugár = a havi érték (nem a terület)",
+  "csúszka hónap": "hónap",
+  "kiírás érték": "# millió aranydollár",
+  "kiírás arány": "az induló érték # %-a",
+  "kiírás induló": "induló: #",
+  "gomb vám": "vámháború be / ki",
+  "vám cím": "#: USA-vámtörvény",
+  "vám név": "(Smoot–Hawley-törvény)",
+  "vám 2": "válaszul más államok is emeltek",
+  "érték cím": "1932, az 1929-es szint %-ában",
+  "érték": "érték",
+  "mennyiség": "mennyiség",
+  "ár": "ár (aranyban)",
+  "érték képlet": "# % × # % ≈ # %",
+  "tévhit 4": "Harmadannyi árut szállítottak.",
+  "forrás 4": "Népszövetség – Kindleberger (1973)",
+  "usa cím": "USA: munkanélküliség a munkaerő %-ában",
+  "gomb Lebergott": "Lebergott: a közmunkás munkanélküli",
+  "gomb Darby": "Darby: a közmunkás dolgozik",
+  "jel Lebergott": "Lebergott (#)",
+  "jel Darby": "Darby (#)",
+  "rés felirat": "#: # százalékpont a különbség",
+  "év tengely": "év",
+  "de cím": "Németország: regisztrált munkanélküliek",
+  "de sub": "évi átlag, millió fő",
+  "de hatalomátvétel": "náci hatalomátvétel",
+  "de csúcs": "csúcs: # (1932. február vége)",
+  "de jegyzet 1": "1935-től: munkaszolgálat, sorkatonaság",
+  "de jegyzet 2": "házassági kölcsön: a nő otthagyja az állását",
+  "tévhit 5": "A New Deal egy csapásra megoldotta a válságot.",
+  "forrás típus": "Honnan tudjuk?",
+  "forrás cím": "Utólag számolt sorok",
+  "forrás ki": "Ki számolta?",
+  "forrás ki v": "Lebergott (#) és Darby (#), közgazdászok",
+  "forrás mit": "Miből?",
+  "forrás mit v": "az 1930-as és 1940-es népszámlálásból, köztük becsléssel",
+  "forrás vita": "Mi a vita?",
+  "forrás vita v": "a közmunkás munkanélküli-e? (1940: # a munkaerőből)",
+  "zóna USA": "New Deal (USA)",
+  "zóna náci": "náci Németország",
+  "zóna szovjet": "Szovjetunió",
+  "k betét": "bankreform, betétbiztosítás (#)",
+  "k közmunka": "állami közmunkaprogramok",
+  "k tb": "társadalombiztosítás (#)",
+  "k fegyver": "fegyverkezés",
+  "k munkaszolgálat": "kötelező munkaszolgálat (#)",
+  "k házasság": "házassági kölcsön – a nő otthon marad",
+  "k terv": "első ötéves terv (#–#)",
+  "k kolhoz": "kényszerkollektivizálás",
+  "k gulag": "GULAG: kényszermunkatáborok",
+  "ár sor": "ár",
+  "ár USA": "államadósság; 1938-ban újra nő a munkanélküliség",
+  "ár náci": "háborús készülődés, kirekesztés és üldözés",
+  "ár szovjet": "éhínség, milliók halála (→ 7. lépés)",
+  "keret sor": "keret",
+  "keret USA": "demokrácia: választás, bíróság, szabad sajtó",
+  "keret diktatúra": "diktatúra: egy párt, terror, propaganda",
+  "gomb megoldás": "mutasd a megoldást",
+  "gomb újrakezd": "újrakezdem",
+  "tévhit 6": "A náci gazdaság csoda volt.",
+  "tévhit 6 cáfolat": "a munkanélküliség fegyverkezéssel, munkaszolgálattal és a nők kiszorításával is csökkent (→ 5. lépés)",
+  "idézet fordítás": "„Legfontosabb feladatunk, hogy munkát adjunk az embereknek.”",
+  "idézet forrás": "F. D. Roosevelt beiktatási beszéde, # · saját fordítás",
+  "h cím": "Hányan haltak meg? – becslések tartománya",
+  "h ukrán": "holodomor – Ukrán SZSZK, 1932–1934",
+  "h ukrán sub": "többlethalálozás, millió fő",
+  "h kazah": "kazah éhínség, 1930–1933",
+  "h kazah sub": "kazah áldozatok, millió fő; a kazahok #-a",
+  "h belső": "demográfiai rekonstrukciók",
+  "h külső": "korábbi becslések",
+  "h kazah gomb": "becslések",
+  "h tengely": "millió fő",
+  "b Conquest": "Conquest (#)",
+  "b Kulcsickij": "Kulcsickij (#)",
+  "b Vallin": "Vallin és mtsai (#)",
+  "b Rudnyickij": "Rudnyickij és mtsai (#)",
+  "b Pianciola": "Pianciola (#)",
+  "b Makszudov": "Makszudov (#)",
+  "m Conquest": "1932–33; a 20-as évek növekedését vetítette előre – túlbecsülhetett",
+  "m Kulcsickij": "1933–1936 vesztesége; ugyanez a módszer",
+  "m Vallin": "népszámlálások + anyakönyv, a deportáltak levonva",
+  "m Rudnyickij": "korév- és területi rekonstrukció, 1932–34",
+  "m Pianciola": "levéltári források, 1930–33",
+  "m Makszudov": "a migráció levonásával",
+  "forrás7 típus": "Honnan tudjuk?",
+  "forrás7 cím": "Anyakönyvezett halálesetek, Ukrajna",
+  "forrás7 sor 1": "1926–29 átlaga: # fő / év",
+  "forrás7 sor 2": "1933, belső jelentés (1935): # fő",
+  "forrás7 sor 3": "1933, a végleges anyakönyv: # fő",
+  "forrás7 mi": "Mi a gond?",
+  "forrás7 mi v": "sok halálesetet nem anyakönyveztek, az okát átírták",
+  "forrás7 mit": "Ezért:",
+  "forrás7 mit v": "a többlethalált népszámlálásokból számolják vissza",
+  "kattints7": "Kattints egy becslésre!",
+  "kulák felirat": "„kulák”: a módosabb paraszt bélyege – deportálás",
+  "t cím": "Ki dönt a gazdaságról?",
+  "t USA": "USA",
+  "t USA sub": "piacgazdaság, állami beavatkozással",
+  "t náci": "náci Németország",
+  "t náci sub": "nemzetiszocializmus",
+  "t szovjet": "Szovjetunió",
+  "t szovjet sub": "kommunista pártállam",
+  "t sor tulajdon": "tulajdon",
+  "t sor dönt": "ki dönt a termelésről?",
+  "t sor munka": "munkaerő",
+  "t sor politika": "politika",
+  "c tulajdon USA": "magántulajdon",
+  "c tulajdon náci": "magántulajdon, de állami irányítás",
+  "c tulajdon szovjet": "államosítás: állami tulajdon",
+  "c dönt USA": "vevők és tulajdonosok – a piac",
+  "c dönt náci": "az állam: fegyverkezés, négyéves terv (#)",
+  "c dönt szovjet": "a központi terv: tervgazdaság",
+  "c munka USA": "szabad szakszervezetek",
+  "c munka náci": "munkaszolgálat, a szakszervezetek helyett állami szervezet",
+  "c munka szovjet": "kolhoz, kényszermunka (GULAG)",
+  "c politika USA": "többpártrendszer, választás",
+  "c politika náci": "egypártrendszer, vezérkultusz, terror",
+  "c politika szovjet": "egypártrendszer, személyi kultusz, terror",
+  "totális felirat": "totális állam",
+  "totális sub": "egy párt, terror, propaganda, minden szféra ellenőrzése",
+  "kattints8": "Kattints egy oszlopra!",
+  "ö spirál": "harmadára zsugorodó kereskedelem",
+  "ö lánc": "önerősítő kör",
+  "ö válasz": "három válasz",
+  "ö USA": "New Deal: reform, demokráciában",
+  "ö náci": "náci Németország: fegyverkezés, terror",
+  "ö szovjet": "Szovjetunió: terv, kollektivizálás, éhínség",
+  "ö arány": "1933. márc.: az 1929. januári # %-a"
+ },
+ "data": {
+  "Dow csúcs napja": {
+   "t": "date",
+   "v": 1929,
+   "ymd": [
+    1929,
+    9,
+    3
+   ],
+   "a": 1929.6726,
+   "s": "1929. szeptember 3."
+  },
+  "Dow csúcs": {
+   "v": 381.17,
+   "u": "pont",
+   "d": 2
+  },
+  "Dow mélypont napja": {
+   "t": "date",
+   "v": 1932,
+   "ymd": [
+    1932,
+    7,
+    8
+   ],
+   "a": 1932.5178,
+   "s": "1932. július 8."
+  },
+  "Dow mélypont": {
+   "v": 41.22,
+   "u": "pont",
+   "d": 2
+  },
+  "fekete hétfő": {
+   "t": "date",
+   "v": 1929,
+   "ymd": [
+    1929,
+    10,
+    28
+   ],
+   "a": 1929.8233,
+   "s": "1929. október 28."
+  },
+  "fekete hétfő esése": {
+   "v": 13.0,
+   "u": "%",
+   "d": 0
+  },
+  "fekete kedd esése": {
+   "v": 12.0,
+   "u": "%",
+   "d": 0
+  },
+  "saját rész": {
+   "v": 10.0,
+   "u": "%",
+   "d": 0
+  },
+  "visszaesés kezdete": {
+   "t": "date",
+   "v": 1929,
+   "ymd": [
+    1929,
+    8,
+    null
+   ],
+   "a": 1929.6233,
+   "s": "1929. augusztus"
+  },
+  "Roosevelt beiktatása": {
+   "t": "date",
+   "v": 1933,
+   "ymd": [
+    1933,
+    3,
+    4
+   ],
+   "a": 1933.1712,
+   "s": "1933. március 4."
+  },
+  "bankpánik kezdete": {
+   "t": "year",
+   "v": 1930,
+   "a": 1930,
+   "s": "1930"
+  },
+  "bankpánik vége": {
+   "t": "year",
+   "v": 1931,
+   "a": 1931,
+   "s": "1931"
+  },
+  "pénzmennyiség csökkenése": {
+   "v": 30.0,
+   "u": "%",
+   "d": 0,
+   "est": true,
+   "s0": "30 %",
+   "s": "kb. 30 %"
+  },
+  "országok száma": {
+   "v": 75.0,
+   "u": "ország",
+   "d": 0
+  },
+  "Kindleberger-sor": {
+   "t": "list",
+   "v": [
+    2997.7,
+    2630.3,
+    2814.8,
+    3039.1,
+    2957.6,
+    2791.0,
+    2813.9,
+    2818.5,
+    2773.9,
+    2966.8,
+    2888.8,
+    2793.9,
+    2738.9,
+    2454.6,
+    2563.9,
+    2449.9,
+    2447.0,
+    2325.7,
+    2189.5,
+    2137.7,
+    2164.8,
+    2300.8,
+    2051.3,
+    2095.9,
+    1838.9,
+    1700.5,
+    1889.1,
+    1796.4,
+    1764.3,
+    1732.3,
+    1679.6,
+    1585.9,
+    1572.1,
+    1556.3,
+    1470.0,
+    1426.9,
+    1206.0,
+    1186.7,
+    1230.4,
+    1212.8,
+    1150.5,
+    1144.7,
+    993.7,
+    1004.6,
+    1029.6,
+    1090.4,
+    1093.3,
+    1121.2,
+    992.4,
+    944.0,
+    1056.9
+   ],
+   "u": "",
+   "d": 1,
+   "s": "2997,7; 2630,3; 2814,8; 3039,1; 2957,6; 2791,0; 2813,9; 2818,5; 2773,9; 2966,8; 2888,8; 2793,9; 2738,9; 2454,6; 2563,9; 2449,9; 2447,0; 2325,7; 2189,5; 2137,7; 2164,8; 2300,8; 2051,3; 2095,9; 1838,9; 1700,5; 1889,1; 1796,4; 1764,3; 1732,3; 1679,6; 1585,9; 1572,1; 1556,3; 1470,0; 1426,9; 1206,0; 1186,7; 1230,4; 1212,8; 1150,5; 1144,7; 993,7; 1004,6; 1029,6; 1090,4; 1093,3; 1121,2; 992,4; 944,0; 1056,9"
+  },
+  "sor kezdete": {
+   "t": "date",
+   "v": 1929,
+   "ymd": [
+    1929,
+    1,
+    null
+   ],
+   "a": 1929.0425,
+   "s": "1929. január"
+  },
+  "vámtörvény": {
+   "t": "date",
+   "v": 1930,
+   "ymd": [
+    1930,
+    6,
+    17
+   ],
+   "a": 1930.4589,
+   "s": "1930. június 17."
+  },
+  "érték 1932": {
+   "v": 39.1,
+   "u": "%",
+   "d": 1
+  },
+  "ár 1932": {
+   "v": 52.5,
+   "u": "%",
+   "d": 1
+  },
+  "mennyiség 1932": {
+   "v": 74.5,
+   "u": "%",
+   "d": 1
+  },
+  "érték 1934": {
+   "v": 33.9,
+   "u": "%",
+   "d": 1
+  },
+  "Lebergott 1929": {
+   "v": 3.2,
+   "u": "%",
+   "d": 1
+  },
+  "Lebergott 1930": {
+   "v": 8.7,
+   "u": "%",
+   "d": 1
+  },
+  "Lebergott 1931": {
+   "v": 15.9,
+   "u": "%",
+   "d": 1
+  },
+  "Lebergott 1932": {
+   "v": 23.6,
+   "u": "%",
+   "d": 1
+  },
+  "Lebergott 1933": {
+   "v": 24.9,
+   "u": "%",
+   "d": 1
+  },
+  "Lebergott 1934": {
+   "v": 21.7,
+   "u": "%",
+   "d": 1
+  },
+  "Lebergott 1935": {
+   "v": 20.1,
+   "u": "%",
+   "d": 1
+  },
+  "Lebergott 1936": {
+   "v": 16.9,
+   "u": "%",
+   "d": 1
+  },
+  "Lebergott 1937": {
+   "v": 14.3,
+   "u": "%",
+   "d": 1
+  },
+  "Lebergott 1938": {
+   "v": 19.0,
+   "u": "%",
+   "d": 1
+  },
+  "Lebergott 1939": {
+   "v": 17.2,
+   "u": "%",
+   "d": 1
+  },
+  "Lebergott 1940": {
+   "v": 14.6,
+   "u": "%",
+   "d": 1
+  },
+  "Darby 1929": {
+   "v": 3.2,
+   "u": "%",
+   "d": 1
+  },
+  "Darby 1930": {
+   "v": 8.7,
+   "u": "%",
+   "d": 1
+  },
+  "Darby 1931": {
+   "v": 15.3,
+   "u": "%",
+   "d": 1
+  },
+  "Darby 1932": {
+   "v": 22.9,
+   "u": "%",
+   "d": 1
+  },
+  "Darby 1933": {
+   "v": 20.6,
+   "u": "%",
+   "d": 1
+  },
+  "Darby 1934": {
+   "v": 16.0,
+   "u": "%",
+   "d": 1
+  },
+  "Darby 1935": {
+   "v": 14.2,
+   "u": "%",
+   "d": 1
+  },
+  "Darby 1936": {
+   "v": 9.9,
+   "u": "%",
+   "d": 1
+  },
+  "Darby 1937": {
+   "v": 9.1,
+   "u": "%",
+   "d": 1
+  },
+  "Darby 1938": {
+   "v": 12.5,
+   "u": "%",
+   "d": 1
+  },
+  "Darby 1939": {
+   "v": 11.3,
+   "u": "%",
+   "d": 1
+  },
+  "Darby 1940": {
+   "v": 9.5,
+   "u": "%",
+   "d": 1
+  },
+  "Lebergott sora": {
+   "t": "year",
+   "v": 1964,
+   "a": 1964,
+   "s": "1964"
+  },
+  "Darby sora": {
+   "t": "year",
+   "v": 1976,
+   "a": 1976,
+   "s": "1976"
+  },
+  "közmunka 1940": {
+   "v": 5.1,
+   "u": "%",
+   "d": 1
+  },
+  "Németország 1929": {
+   "v": 1898604.0,
+   "u": "fő",
+   "d": 0
+  },
+  "Németország 1930": {
+   "v": 3075580.0,
+   "u": "fő",
+   "d": 0
+  },
+  "Németország 1931": {
+   "v": 4519704.0,
+   "u": "fő",
+   "d": 0
+  },
+  "Németország 1932": {
+   "v": 5575492.0,
+   "u": "fő",
+   "d": 0
+  },
+  "Németország 1933": {
+   "v": 4804428.0,
+   "u": "fő",
+   "d": 0
+  },
+  "Németország 1934": {
+   "v": 2718309.0,
+   "u": "fő",
+   "d": 0
+  },
+  "Németország 1935": {
+   "v": 2151039.0,
+   "u": "fő",
+   "d": 0
+  },
+  "Németország 1936": {
+   "v": 1592655.0,
+   "u": "fő",
+   "d": 0
+  },
+  "Németország 1937": {
+   "v": 912312.0,
+   "u": "fő",
+   "d": 0
+  },
+  "Németország 1938": {
+   "v": 429461.0,
+   "u": "fő",
+   "d": 0
+  },
+  "Németország 1939": {
+   "v": 118915.0,
+   "u": "fő",
+   "d": 0
+  },
+  "Németország csúcs": {
+   "v": 6123429.0,
+   "u": "fő",
+   "d": 0
+  },
+  "náci hatalomátvétel": {
+   "t": "date",
+   "v": 1933,
+   "ymd": [
+    1933,
+    1,
+    30
+   ],
+   "a": 1933.0808,
+   "s": "1933. január 30."
+  },
+  "munkaszolgálat kötelező": {
+   "t": "year",
+   "v": 1935,
+   "a": 1935,
+   "s": "1935"
+  },
+  "betétbiztosítás": {
+   "t": "year",
+   "v": 1933,
+   "a": 1933,
+   "s": "1933"
+  },
+  "társadalombiztosítás": {
+   "t": "year",
+   "v": 1935,
+   "a": 1935,
+   "s": "1935"
+  },
+  "ötéves terv kezdete": {
+   "t": "year",
+   "v": 1928,
+   "a": 1928,
+   "s": "1928"
+  },
+  "ötéves terv vége": {
+   "t": "year",
+   "v": 1932,
+   "a": 1932,
+   "s": "1932"
+  },
+  "holodomor rekonstrukció": {
+   "t": "range",
+   "lo": 2600000.0,
+   "hi": 3900000.0,
+   "v": 3250000.0,
+   "u": "fő",
+   "d": 0,
+   "s": "2,6–3,9 millió fő"
+  },
+  "holodomor korábbi becslés": {
+   "t": "range",
+   "lo": 3500000.0,
+   "hi": 5000000.0,
+   "v": 4250000.0,
+   "u": "fő",
+   "d": 0,
+   "s": "3,5–5 millió fő"
+  },
+  "Conquest becslése": {
+   "v": 5000000.0,
+   "u": "fő",
+   "d": 0,
+   "s": "5 millió fő"
+  },
+  "Conquest éve": {
+   "t": "year",
+   "v": 1988,
+   "a": 1988,
+   "s": "1988"
+  },
+  "Kulcsickij becslése": {
+   "v": 3500000.0,
+   "u": "fő",
+   "d": 0,
+   "s": "3,5 millió fő"
+  },
+  "Kulcsickij éve": {
+   "t": "year",
+   "v": 1995,
+   "a": 1995,
+   "s": "1995"
+  },
+  "Vallin becslése": {
+   "v": 2600000.0,
+   "u": "fő",
+   "d": 0,
+   "s": "2,6 millió fő"
+  },
+  "Vallin éve": {
+   "t": "year",
+   "v": 2012,
+   "a": 2012,
+   "s": "2012"
+  },
+  "Rudnyickij becslése": {
+   "v": 3900000.0,
+   "u": "fő",
+   "d": 0,
+   "s": "3,9 millió fő"
+  },
+  "Rudnyickij éve": {
+   "t": "year",
+   "v": 2015,
+   "a": 2015,
+   "s": "2015"
+  },
+  "kazah éhínség": {
+   "t": "range",
+   "lo": 1300000.0,
+   "hi": 1500000.0,
+   "v": 1400000.0,
+   "u": "fő",
+   "d": 0,
+   "s": "1,3–1,5 millió fő"
+  },
+  "kazahok aránya": {
+   "t": "range",
+   "lo": 35.0,
+   "hi": 38.0,
+   "v": 36.5,
+   "u": "%",
+   "d": 0,
+   "s": "35–38 %"
+  },
+  "Pianciola éve": {
+   "t": "year",
+   "v": 2004,
+   "a": 2004,
+   "s": "2004"
+  },
+  "Makszudov becslése": {
+   "v": 1450000.0,
+   "u": "fő",
+   "d": 0,
+   "s": "1,45 millió fő"
+  },
+  "Makszudov éve": {
+   "t": "year",
+   "v": 1999,
+   "a": 1999,
+   "s": "1999"
+  },
+  "halálesetek 1926–29 átlag": {
+   "v": 518913.0,
+   "u": "fő",
+   "d": 0
+  },
+  "halálesetek 1933 jelentés": {
+   "v": 1850256.0,
+   "u": "fő",
+   "d": 0
+  },
+  "halálesetek 1933 végleges": {
+   "v": 2103999.0,
+   "u": "fő",
+   "d": 0
+  },
+  "négyéves terv": {
+   "t": "year",
+   "v": 1936,
+   "a": 1936,
+   "s": "1936"
+  }
+ },
+ "src": {
+  "Dow csúcs napja": 116,
+  "Dow csúcs": 117,
+  "Dow mélypont napja": 118,
+  "Dow mélypont": 119,
+  "fekete hétfő": 120,
+  "fekete hétfő esése": 121,
+  "fekete kedd esése": 122,
+  "saját rész": 123,
+  "visszaesés kezdete": 124,
+  "Roosevelt beiktatása": 125,
+  "bankpánik kezdete": 159,
+  "bankpánik vége": 160,
+  "pénzmennyiség csökkenése": 161,
+  "országok száma": 204,
+  "Kindleberger-sor": 205,
+  "sor kezdete": 206,
+  "vámtörvény": 207,
+  "érték 1932": 208,
+  "ár 1932": 209,
+  "mennyiség 1932": 210,
+  "érték 1934": 211,
+  "Lebergott 1929": 254,
+  "Lebergott 1930": 255,
+  "Lebergott 1931": 256,
+  "Lebergott 1932": 257,
+  "Lebergott 1933": 258,
+  "Lebergott 1934": 259,
+  "Lebergott 1935": 260,
+  "Lebergott 1936": 261,
+  "Lebergott 1937": 262,
+  "Lebergott 1938": 263,
+  "Lebergott 1939": 264,
+  "Lebergott 1940": 265,
+  "Darby 1929": 266,
+  "Darby 1930": 267,
+  "Darby 1931": 268,
+  "Darby 1932": 269,
+  "Darby 1933": 270,
+  "Darby 1934": 271,
+  "Darby 1935": 272,
+  "Darby 1936": 273,
+  "Darby 1937": 274,
+  "Darby 1938": 275,
+  "Darby 1939": 276,
+  "Darby 1940": 277,
+  "Lebergott sora": 278,
+  "Darby sora": 279,
+  "közmunka 1940": 280,
+  "Németország 1929": 292,
+  "Németország 1930": 293,
+  "Németország 1931": 294,
+  "Németország 1932": 295,
+  "Németország 1933": 296,
+  "Németország 1934": 297,
+  "Németország 1935": 298,
+  "Németország 1936": 299,
+  "Németország 1937": 300,
+  "Németország 1938": 301,
+  "Németország 1939": 302,
+  "Németország csúcs": 303,
+  "náci hatalomátvétel": 304,
+  "munkaszolgálat kötelező": 305,
+  "betétbiztosítás": 346,
+  "társadalombiztosítás": 347,
+  "ötéves terv kezdete": 348,
+  "ötéves terv vége": 349,
+  "holodomor rekonstrukció": 410,
+  "holodomor korábbi becslés": 411,
+  "Conquest becslése": 412,
+  "Conquest éve": 413,
+  "Kulcsickij becslése": 414,
+  "Kulcsickij éve": 415,
+  "Vallin becslése": 416,
+  "Vallin éve": 417,
+  "Rudnyickij becslése": 418,
+  "Rudnyickij éve": 419,
+  "kazah éhínség": 420,
+  "kazahok aránya": 421,
+  "Pianciola éve": 422,
+  "Makszudov becslése": 423,
+  "Makszudov éve": 424,
+  "halálesetek 1926–29 átlag": 425,
+  "halálesetek 1933 jelentés": 426,
+  "halálesetek 1933 végleges": 427,
+  "négyéves terv": 468,
+  "forrás jel": 34,
+  "rekonstrukció jel": 35,
+  "monda jel": 36,
+  "becslés": 37,
+  "vázlatos": 38,
+  "illusztráció": 39,
+  "modell": 40,
+  "vitatott": 41,
+  "Kr. e.": 42,
+  "Kr. u.": 43,
+  "század": 44,
+  "év sablon": 45,
+  "tippelj felirat": 46,
+  "kísérlet felirat": 47,
+  "magyarázat felirat": 48,
+  "a te tipped felirat": 49,
+  "jó tipp felirat": 50,
+  "rossz tipp felirat": 51,
+  "százalék sablon": 52,
+  "millió sablon": 53,
+  "dollár sablon": 54,
+  "hónapok": 55,
+  "hónap sablon": 56,
+  "tipp1 kérdés": 67,
+  "tipp1 tized": 68,
+  "tipp1 negyed": 69,
+  "tipp1 fél": 70,
+  "rács 1933": 71,
+  "rács 1929": 72,
+  "jel munkanélküli": 73,
+  "jel dolgozik": 74,
+  "előre 5": 75,
+  "forrás 1": 76,
+  "dow cím": 87,
+  "dow csúcs": 88,
+  "dow mély": 89,
+  "dow egység": 90,
+  "dow esés": 91,
+  "idő visszaesés": 92,
+  "idő krach": 93,
+  "idő mélypont": 94,
+  "idő Roosevelt": 95,
+  "krach napok": 96,
+  "hitel cím": 97,
+  "csúszka esés": 98,
+  "hitel részvény": 99,
+  "hitel kölcsön": 100,
+  "hitel saját": 101,
+  "hitel van": 102,
+  "hitel elfogyott": 103,
+  "hitel tömeg": 104,
+  "tévhit 2": 105,
+  "lánc cím": 135,
+  "d tőzsde": 136,
+  "d tőzsde sub": 137,
+  "d bank": 138,
+  "d bank sub": 139,
+  "d hitel": 140,
+  "d hitel sub": 141,
+  "d kereslet": 142,
+  "d kereslet sub": 143,
+  "d termelés": 144,
+  "d termelés sub": 145,
+  "d munka": 146,
+  "d munka sub": 147,
+  "kör felirat": 148,
+  "gomb lökés": 149,
+  "gomb újra": 150,
+  "lökés jel": 151,
+  "spirál cím": 171,
+  "spirál sub": 172,
+  "spirál jel": 173,
+  "csúszka hónap": 174,
+  "kiírás érték": 175,
+  "kiírás arány": 176,
+  "kiírás induló": 177,
+  "gomb vám": 178,
+  "vám cím": 179,
+  "vám név": 180,
+  "vám 2": 181,
+  "érték cím": 182,
+  "érték": 183,
+  "mennyiség": 184,
+  "ár": 185,
+  "érték képlet": 186,
+  "tévhit 4": 187,
+  "forrás 4": 188,
+  "usa cím": 222,
+  "gomb Lebergott": 223,
+  "gomb Darby": 224,
+  "jel Lebergott": 225,
+  "jel Darby": 226,
+  "rés felirat": 227,
+  "év tengely": 228,
+  "de cím": 229,
+  "de sub": 230,
+  "de hatalomátvétel": 231,
+  "de csúcs": 232,
+  "de jegyzet 1": 233,
+  "de jegyzet 2": 234,
+  "tévhit 5": 235,
+  "forrás típus": 236,
+  "forrás cím": 237,
+  "forrás ki": 238,
+  "forrás ki v": 239,
+  "forrás mit": 240,
+  "forrás mit v": 241,
+  "forrás vita": 242,
+  "forrás vita v": 243,
+  "zóna USA": 314,
+  "zóna náci": 315,
+  "zóna szovjet": 316,
+  "k betét": 317,
+  "k közmunka": 318,
+  "k tb": 319,
+  "k fegyver": 320,
+  "k munkaszolgálat": 321,
+  "k házasság": 322,
+  "k terv": 323,
+  "k kolhoz": 324,
+  "k gulag": 325,
+  "ár sor": 326,
+  "ár USA": 327,
+  "ár náci": 328,
+  "ár szovjet": 329,
+  "keret sor": 330,
+  "keret USA": 331,
+  "keret diktatúra": 332,
+  "gomb megoldás": 333,
+  "gomb újrakezd": 334,
+  "tévhit 6": 335,
+  "tévhit 6 cáfolat": 336,
+  "idézet fordítás": 337,
+  "idézet forrás": 338,
+  "h cím": 363,
+  "h ukrán": 364,
+  "h ukrán sub": 365,
+  "h kazah": 366,
+  "h kazah sub": 367,
+  "h belső": 368,
+  "h külső": 369,
+  "h kazah gomb": 370,
+  "h tengely": 371,
+  "b Conquest": 372,
+  "b Kulcsickij": 373,
+  "b Vallin": 374,
+  "b Rudnyickij": 375,
+  "b Pianciola": 376,
+  "b Makszudov": 377,
+  "m Conquest": 378,
+  "m Kulcsickij": 379,
+  "m Vallin": 380,
+  "m Rudnyickij": 381,
+  "m Pianciola": 382,
+  "m Makszudov": 383,
+  "forrás7 típus": 384,
+  "forrás7 cím": 385,
+  "forrás7 sor 1": 386,
+  "forrás7 sor 2": 387,
+  "forrás7 sor 3": 388,
+  "forrás7 mi": 389,
+  "forrás7 mi v": 390,
+  "forrás7 mit": 391,
+  "forrás7 mit v": 392,
+  "kattints7": 393,
+  "kulák felirat": 394,
+  "t cím": 437,
+  "t USA": 438,
+  "t USA sub": 439,
+  "t náci": 440,
+  "t náci sub": 441,
+  "t szovjet": 442,
+  "t szovjet sub": 443,
+  "t sor tulajdon": 444,
+  "t sor dönt": 445,
+  "t sor munka": 446,
+  "t sor politika": 447,
+  "c tulajdon USA": 448,
+  "c tulajdon náci": 449,
+  "c tulajdon szovjet": 450,
+  "c dönt USA": 451,
+  "c dönt náci": 452,
+  "c dönt szovjet": 453,
+  "c munka USA": 454,
+  "c munka náci": 455,
+  "c munka szovjet": 456,
+  "c politika USA": 457,
+  "c politika náci": 458,
+  "c politika szovjet": 459,
+  "totális felirat": 460,
+  "totális sub": 461,
+  "kattints8": 462,
+  "ö spirál": 477,
+  "ö lánc": 478,
+  "ö válasz": 479,
+  "ö USA": 480,
+  "ö náci": 481,
+  "ö szovjet": 482,
+  "ö arány": 483,
+  "Roosevelt": 353
+ },
+ "quotes": {
+  "Roosevelt": {
+   "s": "„Our greatest primary task is to put people to work.”",
+   "syl": 16,
+   "v": [
+    1,
+    2,
+    7,
+    8,
+    10,
+    16,
+    18,
+    23,
+    27,
+    31,
+    34,
+    38,
+    39,
+    42,
+    45,
+    48
+   ],
+   "ref": 0
+  }
+ },
+ "quoteSrc": [
+  "Franklin D. Roosevelt: Inaugural Address (1933. március 4.), Washington · szöveg: The American Presidency Project, https://www.presidency.ucsb.edu/documents/inaugural-address-8 · szerző † 1945 · közkincs (az USA szövetségi kormányának műve is) · a magyar szöveg saját fordítás"
+ ]
+};
