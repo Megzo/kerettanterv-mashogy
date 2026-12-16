@@ -87,6 +87,13 @@ Letöltés után a repó [`index.html`](index.html)-je dupla kattintással is me
   időmértékes és ütemhangsúlyos versséma – MagMetrum). Csak közkincs szöveget idéz; a régi magyar szöveget
   (vizsolyi Biblia, 1651-es Syrenaia, Balassi) betűhűen, saját átírással; jogvédett fordítás helyett saját
   nyersfordítással. Kötelező lektort kér a mítosz (05), a talentum (08) és az antik strófák (13) lecke
+- **Digitális kultúra 9–10.**, 17 lecke – [`leckek/digitalis-kultura-9-10/`](leckek/digitalis-kultura-9-10/),
+  [`pilot/digitalis-kultura-9-10/`](pilot/digitalis-kultura-9-10/) – programozás (értékadás, lebegőpontos
+  számok, elágazás és tesztelés, lista és hivatkozás, forgalmi szimuláció), táblázatkezelés és adatbázis
+  (formátum és érték, keresőfüggvények, lekérdezés), körlevél, hosszú dokumentum, raszter- és vektorgrafika,
+  3D-modell, weblap útja, CSS-kaszkád, akadálymentesség, e-aláírás, app-engedélyek; két új modullal
+  (Python-részhalmaz értelmező – DigCode, bővített táblázatkezelő – DigSheet v1.2). Kötelező lektort kér az
+  app-engedélyek (07) és az akadálymentesség (12) lecke. Ezzel minden tárgy elkészült a 9–10. évfolyamig
 
 Ezzel a nyitóoldal 5–6. évfolyamos oszlopának mind az öt tárgya (matematika, magyar, történelem,
 természettudomány, digitális kultúra) kapott egy-egy sorozatot.

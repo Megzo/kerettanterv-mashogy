@@ -27,3 +27,72 @@ A sorozat 2026-12-16-án indult, Team-előfizetéssel, a felhasználó egyéb mu
 | 09 | hosszu-dokumentum | 9 | ≥259 195 (hiányos: kontextus-összefoglalás) | ~34 perc | ✓ nincs hiba (21 állapot, `L.checks` 17) | DigDoc + saját oldaltördelő: tipp (mit javítasz kézzel egy új fejezet után?), két dolgozat – egy beszúrás (a kézi változat 0 → 19 hiba, a stílusos/mezős rendben marad; 24 → 26 oldal), stílus öröklés és tördelés (Címsor 1 méret-csúszka), tartalomjegyzék a címsorokból, mező (élőfej, élőláb, kereszthivatkozás), tévhit „Enterekkel tolom át” (±4 sor csúszka), szakasztörés fekvő melléklettel, lábjegyzet és forrás, összefoglaló. A TOC, oldalszám, fejezetszám, kereszthivatkozás a dokumentummodellből számolódik. Tervhibák: a brief 6. lépése fordított (beszúrásnál a cím lecsúszik, törlésnél kerül az előző oldal aljára); „lásd a 3. oldalon” → „#. alfejezet, #. oldal” (a/az névelő-egyeztetés elkerülése). Hiányok: a DigDoc nem tördel oldalakra, nincs mező/szakasz/lábjegyzet (DigPage-modul jelölt); lépésváltáskor a gombfelirat nem frissíthető biztonságosan (rögzített „… ↔ …” feliratok) |
 | 10 | raszter-vektor | 9 | ≥258 306 (hiányos: kontextus-összefoglalás) | ~30 perc (a valódi több) | ✓ nincs hiba (21 állapot) | DigPixel + DigBit + TortCards: tipp (miért nem vektoros a fénykép?), felbontás és fájlméret (1920 × 1080 × 24 bit = 6 220 800 bájt; nyomtatási méret dpi-csúszkával: 4000 px 300 dpi-vel 33,87 cm – koordinátor ellenőrizte), színmélység-sávok (1–24 bit, egyenesen arányos), tipp: átlátszó pixel = négy szám, alfa 0 (keverés képlettel; PNG/WebP alfa, GIF egy szín, JPEG nincs), vektor mint SVG-szöveg (260 bájt bármekkora méretben), raszterizálás mintapontokkal és élsimítással, tévhit: a vektorizálás visszaadja a rajzot (saját k-közép + foltkeresés: 4 színnel 409 folt / 33 kB, 16 színnel 1890 folt / 132 kB > 90 kB raszter – BFS-sel Pythonban újraszámolva), formátumválasztás kártyákkal. Források (2026-12-16): MDN képformátum-útmutató, W3C PNG 3rd ed., RFC 9649, SVG 2. A terv tényei helyesek; GIF-átlátszóság kiegészítve; nagyító helyett rámutatásos vizsgálat (nem ismétli a dk 5–6/13, 7–8/10 nagyítóját). Hiányok: a spec-feliratlista a `.md`-ből generálva → „fölösleges kulcs” ellenőrzés nem véd; a QA a kártyából kilógó szöveget és a bélyeg–rajz ütközést nem jelzi |
 | 11 | 3d-modell | 9 | ≥189 427 (hiányos: kontextus-összefoglalás) | ~35 perc | ✓ nincs hiba (35 állapot) | Mat3D v1.1 + saját festő: tipp (hány lapból áll a gömb? – 960 háromszög), kocka csúcs- és laplistája (8/12/6, háromszögekre 8/18/12, Euler = 2), tévhit-tipp: a felső lap törlése után üres a kocka (a test csak héj), transzformáció csúszkákkal (a csúcslista változik, a laplista nem; (1; 1; 1) 30°-kal → (0,37; 1,37; 1) – koordinátor ellenőrizte), vetítés oldalnézettel (x′ = f · x / z, perspektivikus ↔ párhuzamos), tipp: festő algoritmusa lépésenként + hátlap-eldobás, tipp: két átdöfő lapnál hibázik a festő (helyes kép a metszésvonalnál vágva; mélységpuffer említve), görbe felület lapszám-csúszkával, lapos ↔ simított árnyalás, 24 × 24 raszter. A saját vetítés és hátlap-eldobás 100 próbán egyezik a Mat3D-vel. Tervhiba: „a Mat3D a festő algoritmusát már alkalmazza” – nem (`S.draw` csak a hátlapokat rajzolja előbb); a kihúzás (extrudálás) kimaradt. Mat3D-igények: `S.drawSorted` (mélység szerint rendezett, több testre), simított árnyalás / háromszöglistás test, szaggatott `stroke` |
+
+## Összesítés
+
+- 18 al-ügynök (1 terv, 17 lecke), egyszerre legfeljebb 2, a terv 4.4 párjai szerint, de folyamatosan: ha az
+  egyik ügynök végzett, azonnal indult a következő. Javítókör egyik leckénél sem kellett; használati limitbe
+  nem futott. A koordinátor minden leckén újrafuttatta a buildet és a teljes QA-t, minden kontaktlapot
+  átnézett, ellenőrizte a modulok md5-jét, és szúrópróbával maga is számolt: 15 (dátumok: 5755 nap,
+  2038-07-31, 40617), 02 (`decimal`: 0,1 + 0,2), 06 (játék-RSA: 1505 → 723 → 1505, 17 · 2753 mod 3120 = 1),
+  12 (WCAG-kontraszt 4,54 / 4,48 / 5,13), 08 és 17 (rekordszámok), 10 (6 220 800 bájt, 33,87 / 141,1 cm),
+  11 (30°-os forgatás, 960 háromszög, Euler = 2).
+- Al-ügynök-tokenek összesen: **legalább 3 400 663** (ebből a terv 247 823). A 16 kivételével minden
+  leckeügynök kontextusa legalább egyszer összefoglalódott, ezért a valódi összeg nagyobb. Al-ügynök-munkaidő
+  a jelentések szerint: **~8 óra 40 perc** (terv ~26 perc + leckék ~496 perc; több ügynök jelezte, hogy a
+  valódi idő ennél hosszabb). Falióra a terv indulásától az utolsó leckéig kb. **5 óra 10 perc**
+  (2026-12-16 ~08:30 – 13:37), 2-es párhuzamossággal.
+- Egy lecke átlagosan: **~29 perc**, **~185 ezer** token (alulbecslés).
+- **Új modulok:** **DigCode v1.0** (01, Python-részhalmaz értelmező, kiértékelési szalag, változótábla,
+  memóriadiagram, md5 aac729d2) és **DigSheet v1.2** (16, FKERES/HAHIBA/SZUMHA/ÁTLAGHA/DÁTUM, formátumok,
+  md5 23988607). A többit (TtTipp, DigUI, DigDoc, DigBit, DigPixel, MatGraf, MatChart, BioPlot, TortCards,
+  Mat3D v1.1) bájtra azonosan vették át.
+- **Lektori review:**
+  - **kötelező:** 07 (app-engedélyek – online biztonság, hangnem), 12 (akadálymentesség; „fogyatékkal élő”
+    vs. „fogyatékossággal élő” – a kerettanterv az előbbit írja);
+  - ajánlott: 06 (e-aláírás – jogász: az e-személyi 2024-09-01 óta nem hordozhat aláíró adatot, Dáptv.
+    119. § (8); a 8. lépés „a nevedben írhat alá” mondatát érdemes átnézni), 02 (lebegőpontos ábrázolás),
+    04 (érték/hivatkozás szerinti átadás Pythonban);
+  - érdemes ránézni: 14 (a hálózati modell egyszerűsítései), 09 (címsorstílus-alapbeállítások programonként),
+    10 (dpi/ppi, a vektorizálás saját modellje, „beszkennelt festmény → JPEG” kártya), 11 (a festő és a
+    hátlap-eldobás állítása).
+  - **Egységesítendő:** a spec `"review"` mezőjét az ügynökök eltérően kezelték (07, 12: van; 02, 04, 06:
+    „Szakmai ellenőrzés” megjegyzés helyette; 13: törölve a build-figyelmeztetés miatt).
+- **A tervben talált hibák** (az ügynökök javították – a tanári review-nak érdemes elsőként látnia):
+  - szakmai pontatlanság: 06 (e-személyi aláíró adat; a dk 7–8/05-ben nincs kulcspár), 15 („levágódnak” →
+    kerekítés), 01 (`"5"` → `'5'` repr), 03 („mindenki kettest kapott” pontatlan), 04 („mintha cím
+    szerinti”), 05 („P = 0 mellett egyenletes” csak kezdőértéktől függően), 07 („csak a kamera-vaku”), 09 (a
+    6. lépés iránya fordított: beszúrásnál a cím lecsúszik), 11 („a Mat3D már festő algoritmust alkalmaz” –
+    nem);
+  - modulképesség rosszul feltételezve: 08 (a DigDoc `marks` nem mezőt mutat), 14 (a brief névfája a MatGraf
+    miatt nem rajzolható);
+  - ismétlés: 14 (a lakat-tévhit a dk 7–8/05-ben szó szerint megvan → helyette „404 = elromlott az
+    internet?”).
+  **Tanulság:** a briefek írásakor a korábbi sorozatok lépéseit tévhitszinten is össze kell vetni, és a
+  modulok képességét a forrásból, nem emlékezetből kell feltételezni.
+- **Ismert modul-, motor-, build- és QA-hiányok** (a leckékben megkerülve, egy karbantartási körben
+  javítandók):
+  - **DigCode:** a `sub` szalag nem tördel; a `call` előbb az egész programot futtatja; `mem()` új objektumai
+    22 px alatti felirattal pattannak be; a belső listára mutató nyíl az indexfeliratra fut; nincs
+    `class`/`self`; kellene `branches()`, pontos tizedes kifejtés / bitminta / ulp segéd.
+  - **DigSheet:** röntgen-réteg a modulba (15, 16, 17 is használná); szerkesztőléc ezres tagolása; `hide`
+    kerekítésjel nélkül; oszloprejtés, cellánkénti rejtett/sraffozott mód; logikai lámpaoszlop; `row`
+    dátum/logikai értelmezése; `sortAnim` csonkolás; `view` sorablak; `bar` `s:22` → 19 px.
+  - **DigDoc:** kötőjelnél is tör, nincs nem törő kötőjel; nem tördel oldalakra, nincs mező/szakasz/lábjegyzet
+    (DigPage-modul jelölt, 09).
+  - **DigUI:** hiányzó ikonok (mikrofon, fotó, naptár, játékvezérlő, frissítés, táska, épület, dokumentum,
+    szerver, monitor); a `mail` nem rajzol kártyahátteret.
+  - **Mat3D:** `S.drawSorted` (mélység szerint rendezett rajz több testre), simított árnyalás /
+    háromszöglistás test, szaggatott `stroke`.
+  - **MatGraf:** `tree` `r: 0` → 16; `layout` gyerek nélküli belső csomópontja 0 magas; nincs `bind({ga})`.
+  - **TtTipp:** az `'auto'` visszajelzés ~y 310-ig ér; „a te tipped” cinóber papíron 4,44 kontraszt.
+  - **TortCards:** 7 kártya 3 sorba tör.
+  - **Motor:** `L.tx`-nek nincs „legfeljebb n sor” opciója; `wrap` + `b: 'middle'` a blokkot igazítja; helyi
+    `F` elfedi a `Lesson.FONTS`-ot; lépésváltáskor a gombfelirat nem frissíthető biztonságosan.
+  - **Build:** B1 (`»` behúzás), B2 (`.mx` stílusból hiányzik a `font-style: normal`), B3 (tizedespont
+    kódfeliratban); `[[` törtnek értelmeződik, a `\[` escape-ből nem tűnik el a `\`; a feliratkorlát alapból
+    32; nincs névelő-egyeztetés számokhoz (a/az); a `"review"` figyelmeztetés; ha a spec-feliratlistát a
+    `.md`-ből generálják (10, 14), a „fölösleges kulcs” ellenőrzés nem véd.
+  - **QA:** nem jelzi a pecsét/rajz–felirat átfedést, a rajzolt dobozból kilógó vászonszöveget és a
+    csomóponton/feliraton átvágó vonalat; a csak időt állító állapotra „set() nem hatott”-at ír; nem ismeri
+    az `st` kulcsú állapotot; a csúszka árnyéka hamis „pill takar” jelzést ad.
